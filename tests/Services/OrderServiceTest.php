@@ -7,9 +7,9 @@ namespace Tests\Services;
 use App\Schema\Initializer;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
 use RuntimeException;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for order placement (PRD R10/R14/R15, SDD §8): the

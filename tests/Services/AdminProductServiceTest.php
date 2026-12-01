@@ -6,8 +6,8 @@ namespace Tests\Services;
 
 use App\Schema\Initializer;
 use App\Services\AdminProductService;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for administrator product management (PRD R20, R23):

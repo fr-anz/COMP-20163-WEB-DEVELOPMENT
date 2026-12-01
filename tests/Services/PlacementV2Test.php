@@ -8,10 +8,10 @@ use App\Schema\Initializer;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
 use App\Services\PaymentProofService;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
-use Nyholm\Psr7\Stream;
-use Nyholm\Psr7\UploadedFile;
+use Illuminate\Http\UploadedFile;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\Uploads;
 
 /**
  * Boundary tests for checkout v2 placement (PRD R13, R15, R44, N4, N11;
@@ -251,13 +251,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
     {
         $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.' . $type);
 
-        return new UploadedFile(
-            Stream::create($bytes),
-            strlen($bytes),
-            UPLOAD_ERR_OK,
-            'receipt.' . $type,
-            'image/' . $type
-        );
+        return Uploads::make($bytes, 'receipt.' . $type, 'image/' . $type);
     }
 
     /**

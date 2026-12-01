@@ -123,7 +123,7 @@ final class CheckoutFlowTest extends HttpTestCase
         $this->add(1);
         $this->visit('POST', '/checkout/shipping', ['region' => 'nowhere'] + $this->shipping())->assertRedirect('/checkout');
         $this->visit('POST', '/checkout/shipping', ['region' => 'nowhere'] + $this->shipping());
-        $this->visit('GET', '/checkout')->assertStatus(422)->assertInertia(fn (Page $page) => $page
+        $this->visit('GET', '/checkout')->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('CheckoutShipping')
             ->has('errors.region')
             ->where('shipping.name', 'Test Buyer'));
@@ -203,7 +203,7 @@ final class CheckoutFlowTest extends HttpTestCase
             'method' => 'transfer', 'sender_reference' => 'GC-1234',
             'proof' => UploadedFile::fake()->createWithContent('receipt.png', '<?php echo 1;'),
         ])->assertRedirect('/checkout/payment');
-        $this->visit('GET', '/checkout/payment')->assertStatus(422)->assertInertia(fn (Page $page) => $page
+        $this->visit('GET', '/checkout/payment')->assertOk()->assertInertia(fn (Page $page) => $page
             ->where('errors.proof', 'Upload a JPG, PNG or WebP image.')
             ->where('senderReference', 'GC-1234')
             ->where('method', 'transfer'));

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\CartService;
+use App\Services\ShippingService;
 use App\Support\Translator;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -18,7 +19,9 @@ class HandleInertiaRequests extends Middleware
 
     /**
      * Props every page receives: the active language and its strings, the
-     * cart count for the header bag, and one-shot flash messages.
+     * bag for the header and drawer, and one-time notices. Staff screens
+     * (admin, weaver) also get their notice, the signed-in email, the
+     * shipping region names and noindex SEO defaults.
      *
      * @return array<string, mixed>
      */
@@ -36,6 +39,25 @@ class HandleInertiaRequests extends Middleware
             'cart' => fn () => $this->isStaff($request) ? null : app(CartService::class)->cart(),
             // One-time confirmation or error after a cart change.
             'toast' => fn () => $request->session()->get('toast'),
+            ...($this->isStaff($request) ? $this->staff($request) : []),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function staff(Request $request): array
+    {
+        $weaver = $request->is('weaver', 'weaver/*');
+
+        return [
+            'meta' => [
+                'title' => config('app.name') . ($weaver ? ' weaver' : ' admin'),
+                'description' => 'Habi staff area.',
+                'noindex' => true,
+                'ogType' => 'website',
+            ],
+            'flash' => fn () => $request->session()->get('flash'),
+            'regions' => ShippingService::REGIONS,
+            $weaver ? 'staffEmail' : 'adminEmail' => (string) $request->session()->get($weaver ? 'weaver_email' : 'admin_email', ''),
         ];
     }
 

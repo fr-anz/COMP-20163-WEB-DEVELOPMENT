@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Schema\HeritageUpgrade;
-use App\Http\Staff\ErrorPage as ErrorHandler;
 use App\Services\AdminActionException;
 use App\Services\AdminProductService;
 use App\Services\ImageUploadService;
 use App\Services\StockService;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\UploadedFileInterface;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -26,26 +25,25 @@ use Throwable;
  * in each dialog URL and form action so closing or saving returns to the
  * same filtered list.
  */
-final class AdminProductController
+final class AdminProductController extends AdminScreen
 {
     public function __construct(
-        private readonly AdminResponder $view,
         private readonly AdminProductService $products,
         private readonly StockService $stock,
         private readonly ImageUploadService $uploads,
     ) {
     }
 
-    public function index(ServerRequestInterface $request, ResponseInterface $response)
+    public function index(Request $request): Response
     {
-        return $this->renderProducts($request, $response, null);
+        return $this->renderProducts($request, null);
     }
 
-    public function createForm(ServerRequestInterface $request, ResponseInterface $response)
+    public function createForm(Request $request): Response
     {
-        $feedback = $this->view->takeFeedback('product-new');
+        $feedback = $this->takeFeedback('product-new');
 
-        return $this->renderProducts($request, $response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderProducts($request, [
             'type' => 'product',
             'product' => null,
             'values' => $feedback['values'] ?? $this->products->formValues(null),
@@ -54,27 +52,27 @@ final class AdminProductController
         ]);
     }
 
-    public function create(ServerRequestInterface $request, ResponseInterface $response)
+    public function create(Request $request): Response
     {
-        $result = $this->products->validate(AdminResponder::body($request), null);
+        $result = $this->products->validate(self::body($request), null);
         $values = $result['values'];
         $errors = $result['errors'];
-        $file = $request->getUploadedFiles()['image'] ?? null;
-        $file = $file instanceof UploadedFileInterface ? $file : null;
+        $file = $request->file('image');
+        $file = $file instanceof UploadedFile ? $file : null;
         $image = $this->checkImage($file, $errors);
         if ($image === null && !isset($errors['image']) && $values['demo_image'] === '') {
             $errors['image'] = 'Upload an image or choose a demo illustration.';
         }
         $form = '/admin/products/new' . $this->query($request);
         if ($errors !== []) {
-            $this->view->feedback('product-new', $values, $errors);
+            $this->feedback('product-new', $values, $errors);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
 
         $path = $image === null ? $values['demo_image'] : $this->uploads->store($image);
         try {
-            $this->products->create($values, $path, $this->view->adminId());
+            $this->products->create($values, $path, $this->adminId());
         } catch (Throwable $failure) {
             if ($image !== null) {
                 $this->uploads->discard($path);
@@ -82,31 +80,26 @@ final class AdminProductController
             if (!$failure instanceof AdminActionException) {
                 throw $failure;
             }
-            $this->view->feedback('product-new', $values, [$failure->field ?? 'name' => $failure->getMessage()]);
+            $this->feedback('product-new', $values, [$failure->field ?? 'name' => $failure->getMessage()]);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
-        $this->view->flash('success', sprintf(
+        $this->flash('success', sprintf(
             '%s was added with %d in stock.',
             $values['name'],
             (int) $values['stock']
         ));
 
-        return $this->view->redirect($response, '/admin/products' . $this->query($request));
+        return $this->redirect('/admin/products' . $this->query($request));
     }
 
-    public function editForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
-        $feedback = $this->view->takeFeedback('product-' . $product['id']);
+    public function editForm(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
+        $feedback = $this->takeFeedback('product-' . $product['id']);
 
-        return $this->renderProducts($request, $response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderProducts($request, [
             'type' => 'product',
             'product' => $product,
             'values' => $feedback['values'] ?? $this->products->formValues($product),
@@ -115,22 +108,20 @@ final class AdminProductController
         ]);
     }
 
-    public function update(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function update(Request $request, string $id): Response
     {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
-        $result = $this->products->validate(AdminResponder::body($request), $product['id']);
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
+        $result = $this->products->validate(self::body($request), $product['id']);
         $values = $result['values'];
         $errors = $result['errors'];
-        $file = $request->getUploadedFiles()['image'] ?? null;
-        $image = $this->checkImage($file instanceof UploadedFileInterface ? $file : null, $errors);
+        $file = $request->file('image');
+        $image = $this->checkImage($file instanceof UploadedFile ? $file : null, $errors);
         $form = '/admin/products/' . $product['id'] . '/edit' . $this->query($request);
         if ($errors !== []) {
-            $this->view->feedback('product-' . $product['id'], $values, $errors);
+            $this->feedback('product-' . $product['id'], $values, $errors);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
 
         $path = $image === null ? ($values['demo_image'] === '' ? null : $values['demo_image'])
@@ -144,120 +135,89 @@ final class AdminProductController
             if (!$failure instanceof AdminActionException) {
                 throw $failure;
             }
-            $this->view->feedback('product-' . $product['id'], $values, [
+            $this->feedback('product-' . $product['id'], $values, [
                 $failure->field ?? 'name' => $failure->getMessage(),
             ]);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
-        $this->view->flash('success', sprintf('%s was saved.', $values['name']));
+        $this->flash('success', sprintf('%s was saved.', $values['name']));
 
-        return $this->view->redirect($response, '/admin/products' . $this->query($request));
+        return $this->redirect('/admin/products' . $this->query($request));
     }
 
-    public function archiveForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
+    public function archiveForm(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
 
-        return $this->renderProducts($request, $response, ['type' => 'archive', 'product' => $product]);
+        return $this->renderProducts($request, ['type' => 'archive', 'product' => $product]);
     }
 
-    public function archive(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->setActive($request, $response, (int) $args['id'], false);
+    public function archive(Request $request, string $id): Response
+    {
+        return $this->setActive($request, (int) $id, false);
     }
 
-    public function restore(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->setActive($request, $response, (int) $args['id'], true);
+    public function restore(Request $request, string $id): Response
+    {
+        return $this->setActive($request, (int) $id, true);
     }
 
     /** Approves a weaver's pending listing (R40): it goes live in the storefront. */
-    public function approve(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
+    public function approve(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
         try {
             $this->products->approve($product['id']);
-            $this->view->flash('success', sprintf('%s was approved and is now in the storefront.', $product['name']));
+            $this->flash('success', sprintf('%s was approved and is now in the storefront.', $product['name']));
         } catch (AdminActionException $failure) {
-            $this->view->flash('error', $failure->getMessage());
+            $this->flash('error', $failure->getMessage());
         }
 
-        return $this->view->redirect($response, '/admin/products' . $this->query($request));
+        return $this->redirect('/admin/products' . $this->query($request));
     }
 
-    public function deactivateForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
+    public function deactivateForm(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
 
-        return $this->renderProducts($request, $response, ['type' => 'deactivate', 'product' => $product]);
+        return $this->renderProducts($request, ['type' => 'deactivate', 'product' => $product]);
     }
 
     /** Deactivates a pending or active listing (R40); Restore brings it back. */
-    public function deactivate(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
+    public function deactivate(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
         try {
             $this->products->deactivateListing($product['id']);
-            $this->view->flash('success', sprintf(
+            $this->flash('success', sprintf(
                 '%s was deactivated and hidden from the storefront. The weaver can no longer edit it.',
                 $product['name']
             ));
         } catch (AdminActionException $failure) {
-            $this->view->flash('error', $failure->getMessage());
+            $this->flash('error', $failure->getMessage());
         }
 
-        return $this->view->redirect($response, '/admin/products' . $this->query($request));
+        return $this->redirect('/admin/products' . $this->query($request));
     }
 
-    public function inventory(ServerRequestInterface $request, ResponseInterface $response)
+    public function inventory(Request $request): Response
     {
-        return $this->renderInventory($request, $response, null);
+        return $this->renderInventory($request, null);
     }
 
-    public function adjustForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
-        $feedback = $this->view->takeFeedback('adjust-' . $product['id']);
-        $query = $request->getQueryParams();
+    public function adjustForm(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
+        $feedback = $this->takeFeedback('adjust-' . $product['id']);
+        $query = $request->query();
 
-        return $this->renderInventory($request, $response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderInventory($request, [
             'type' => 'adjust',
             'product' => $product,
             'values' => $feedback['values'] ?? [
@@ -269,13 +229,11 @@ final class AdminProductController
         ]);
     }
 
-    public function review(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function review(Request $request, string $id): Response
     {
-        $product = $this->products->find((int) $args['id']);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
-        $query = $request->getQueryParams();
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
+        $query = $request->query();
         $values = [
             'change' => is_string($query['change'] ?? null) ? $query['change'] : '',
             'reason' => is_string($query['reason'] ?? null) ? $query['reason'] : '',
@@ -284,7 +242,7 @@ final class AdminProductController
         try {
             $preview = $this->stock->preview($product['id'], $values['change'], $values['reason'], $values['note']);
         } catch (AdminActionException $invalid) {
-            return $this->renderInventory($request, $response->withStatus(422), [
+            return $this->renderInventory($request, [
                 'type' => 'adjust',
                 'product' => $product,
                 'values' => $values,
@@ -292,7 +250,7 @@ final class AdminProductController
             ]);
         }
 
-        return $this->renderInventory($request, $response, [
+        return $this->renderInventory($request, [
             'type' => 'review',
             'product' => $product,
             'values' => $values,
@@ -300,10 +258,10 @@ final class AdminProductController
         ]);
     }
 
-    public function adjust(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function adjust(Request $request, string $id): Response
     {
-        $id = (int) $args['id'];
-        $body = AdminResponder::body($request);
+        $id = (int) $id;
+        $body = self::body($request);
         $values = [
             'change' => is_string($body['change'] ?? null) ? $body['change'] : '',
             'reason' => is_string($body['reason'] ?? null) ? $body['reason'] : '',
@@ -319,34 +277,34 @@ final class AdminProductController
                 $values['change'],
                 $values['reason'],
                 $values['note'],
-                $this->view->adminId()
+                $this->adminId()
             );
         } catch (AdminActionException $failure) {
             if (isset($failure->context['current_stock'])) {
                 // Re-review against the new live stock instead of applying blindly.
-                $this->view->flash('error', $failure->getMessage());
+                $this->flash('error', $failure->getMessage());
 
-                return $this->view->redirect($response, '/admin/inventory/' . $id . '/review?'
+                return $this->redirect('/admin/inventory/' . $id . '/review?'
                     . http_build_query(array_merge($values, $list)));
             }
             if ($failure->field === null) {
-                $this->view->flash('error', $failure->getMessage());
+                $this->flash('error', $failure->getMessage());
 
-                return $this->view->redirect($response, '/admin/inventory' . $this->query($request));
+                return $this->redirect('/admin/inventory' . $this->query($request));
             }
-            $this->view->feedback('adjust-' . $id, $values, [$failure->field => $failure->getMessage()]);
+            $this->feedback('adjust-' . $id, $values, [$failure->field => $failure->getMessage()]);
 
-            return $this->view->redirect($response, '/admin/inventory/' . $id . '/adjust' . $this->query($request));
+            return $this->redirect('/admin/inventory/' . $id . '/adjust' . $this->query($request));
         }
         $product = $this->products->find($id);
-        $this->view->flash('success', sprintf(
+        $this->flash('success', sprintf(
             'Stock for %s changed from %d to %d. The change is in the stock audit.',
             $product['name'] ?? 'the product',
             $result['old_stock'],
             $result['new_stock']
         ));
 
-        return $this->view->redirect($response, '/admin/inventory' . $this->query($request));
+        return $this->redirect('/admin/inventory' . $this->query($request));
     }
 
     /**
@@ -354,7 +312,7 @@ final class AdminProductController
      *
      * @return array{bytes: string, extension: string}|null
      */
-    private function checkImage(?UploadedFileInterface $file, array &$errors): ?array
+    private function checkImage(?UploadedFile $file, array &$errors): ?array
     {
         if (!ImageUploadService::provided($file)) {
             return null;
@@ -369,33 +327,27 @@ final class AdminProductController
     }
 
     private function setActive(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
+        Request $request,
         int $id,
-        bool $active,
+        bool $active
     ) {
         $product = $this->products->find($id);
-        if ($product === null) {
-            return $this->notFound($response);
-        }
+        abort_if($product === null, 404);
         $this->products->setActive($id, $active);
-        $this->view->flash('success', $active
+        $this->flash('success', $active
             ? sprintf('%s is visible in the storefront again.', $product['name'])
             : sprintf('%s was archived and hidden from the storefront. Order history is kept.', $product['name']));
 
-        return $this->view->redirect($response, '/admin/products' . $this->query($request));
+        return $this->redirect('/admin/products' . $this->query($request));
     }
 
     /**
      * @param array<string, mixed>|null $dialog
      */
-    private function renderProducts(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        ?array $dialog,
-    ) {
-        return $this->view->render($response, 'products', array_merge(
-            $this->products->list($request->getQueryParams()),
+    private function renderProducts(Request $request, ?array $dialog)
+    {
+        return $this->page('products', array_merge(
+            $this->products->list($request->query()),
             [
                 'active_nav' => 'products',
                 'list_query' => $this->query($request),
@@ -408,13 +360,10 @@ final class AdminProductController
     /**
      * @param array<string, mixed>|null $dialog
      */
-    private function renderInventory(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        ?array $dialog,
-    ) {
-        return $this->view->render($response, 'inventory', array_merge(
-            $this->products->list($request->getQueryParams()),
+    private function renderInventory(Request $request, ?array $dialog)
+    {
+        return $this->page('inventory', array_merge(
+            $this->products->list($request->query()),
             [
                 'active_nav' => 'inventory',
                 'list_query' => $this->query($request),
@@ -449,9 +398,9 @@ final class AdminProductController
      *
      * @return array<string, string>
      */
-    private function listQuery(ServerRequestInterface $request): array
+    private function listQuery(Request $request): array
     {
-        $query = $request->getQueryParams();
+        $query = $request->query();
         $kept = [];
         if (is_string($query['q'] ?? null) && trim($query['q']) !== '') {
             $kept['q'] = trim($query['q']);
@@ -466,19 +415,13 @@ final class AdminProductController
         return $kept;
     }
 
-    private function query(ServerRequestInterface $request): string
+    private function query(Request $request): string
     {
         $kept = $this->listQuery($request);
 
         return $kept === [] ? '' : '?' . http_build_query($kept);
     }
 
-    private function notFound(ResponseInterface $response)
-    {
-        $response->getBody()->write(ErrorHandler::page(404));
-
-        return $response->withStatus(404)->withHeader('Content-Type', 'text/html; charset=UTF-8');
-    }
 
     /**
      * Options keyed by numeric id as [id, label] pairs: a JSON object would

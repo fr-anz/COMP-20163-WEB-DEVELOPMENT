@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Schema;
 
 use App\Schema\Initializer;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * A2 boundary: once the demo data exists, later boots must preserve every

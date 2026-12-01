@@ -5,9 +5,9 @@ namespace App\Providers;
 use App\Services\AdminProductService;
 use App\Services\ImageUploadService;
 use App\Services\PaymentProofService;
-use App\Support\LaravelSessionStore;
-use App\Support\SessionStore;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use PDO;
@@ -25,8 +25,8 @@ class AppServiceProvider extends ServiceProvider
             return $pdo;
         });
 
-        $this->app->bind(\Psr\Http\Message\StreamFactoryInterface::class, \Nyholm\Psr7\Factory\Psr17Factory::class);
-        $this->app->bind(SessionStore::class, fn ($app) => new LaravelSessionStore($app['session.store']));
+        // Services that keep state in the visitor's session (cart, checkout) receive Laravel's session store.
+        $this->app->bind(Session::class, fn ($app) => $app['session.store']);
 
         // Files outside public/: administrator uploads and payment proofs live
         // in the data directory (a mounted volume in production).
@@ -37,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Numeric ids in every route ({id} in admin and weaver URLs).
+        Route::pattern('id', '[0-9]+');
+
         // Behind Caddy the app sees plain HTTP from the proxy. In production
         // the canonical and Open Graph URLs use APP_URL (https://…) instead.
         $root = (string) config('app.url');

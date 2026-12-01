@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Support\Translator;
-use Psr\Http\Message\UploadedFileInterface;
+use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
 /**
@@ -41,7 +41,7 @@ final class PaymentProofService
      *
      * @throws CheckoutException With reason invalid and a field-level message.
      */
-    public function stage(?UploadedFileInterface $file): string
+    public function stage(?UploadedFile $file): string
     {
         if (!ImageUploadService::provided($file)) {
             throw new CheckoutException(

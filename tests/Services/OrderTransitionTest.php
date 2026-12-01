@@ -8,9 +8,9 @@ use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\OrderService;
 use App\Services\PaymentProofService;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
 use PDOException;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Merged order and payment transitions (PRD R22, R44; SDD §15.4): reject

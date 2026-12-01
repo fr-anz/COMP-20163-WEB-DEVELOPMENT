@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Support\Translator;
-use Psr\Http\Message\UploadedFileInterface;
+use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
 /**
@@ -45,7 +45,7 @@ final class ImageUploadService
     }
 
     /** True when a file was chosen at all (an empty file input is not an upload). */
-    public static function provided(?UploadedFileInterface $file): bool
+    public static function provided(?UploadedFile $file): bool
     {
         return $file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE;
     }
@@ -58,7 +58,7 @@ final class ImageUploadService
      *
      * @throws AdminActionException With field "image".
      */
-    public function validate(UploadedFileInterface $file): array
+    public function validate(UploadedFile $file): array
     {
         $error = $file->getError();
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
@@ -68,13 +68,11 @@ final class ImageUploadService
             throw new AdminActionException(Translator::translate('upload.error.failed'), 'image');
         }
         $size = $file->getSize();
-        if ($size !== null && $size > self::MAX_BYTES) {
+        if ($size !== false && $size > self::MAX_BYTES) {
             throw new AdminActionException(Translator::translate('upload.error.too_large'), 'image');
         }
 
-        $stream = $file->getStream();
-        $stream->rewind();
-        $bytes = $stream->read(self::MAX_BYTES + 1);
+        $bytes = (string) @file_get_contents($file->getPathname(), false, null, 0, self::MAX_BYTES + 1);
         if (strlen($bytes) > self::MAX_BYTES) {
             throw new AdminActionException(Translator::translate('upload.error.too_large'), 'image');
         }

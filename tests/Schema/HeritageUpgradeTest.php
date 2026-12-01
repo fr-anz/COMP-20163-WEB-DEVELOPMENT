@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Schema;
 
 use App\Schema\Initializer;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * M9 upgrade boundary (SDD §15.9): a v1 database in the current production

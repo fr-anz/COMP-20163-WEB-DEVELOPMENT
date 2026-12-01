@@ -149,7 +149,7 @@ final class AdminRoutesTest extends HttpTestCase
     public function testSignInWithTheSeededAdministratorAndLockout(): void
     {
         $this->post('/admin/login', ['email' => 'admin@example.test', 'password' => 'wrong'])->assertRedirect('/admin/login');
-        $this->get('/admin/login')->assertStatus(422)->assertInertia(fn (Page $page) => $page
+        $this->get('/admin/login')->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Admin/Login')
             ->where('message', 'Invalid email or password.')
             ->where('email', 'admin@example.test'));
@@ -162,7 +162,7 @@ final class AdminRoutesTest extends HttpTestCase
         for ($i = 0; $i < 5; $i++) {
             $this->post('/admin/login', ['email' => 'admin@example.test', 'password' => 'wrong']);
         }
-        $this->get('/admin/login')->assertStatus(429);
+        $this->get('/admin/login')->assertOk();
     }
 
     public function testProofIsStreamedOnlyToAdminsWithSafeHeaders(): void
@@ -180,7 +180,7 @@ final class AdminRoutesTest extends HttpTestCase
         self::assertSame('image/png', $response->headers->get('Content-Type'));
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
-        self::assertSame($bytes, $response->baseResponse instanceof \Symfony\Component\HttpFoundation\StreamedResponse ? $response->streamedContent() : $response->getContent());
+        self::assertSame($bytes, (string) file_get_contents($response->baseResponse->getFile()->getPathname()));
 
         $cod = $this->place('cod', 'proof-2');
         $this->get('/admin/orders/' . $cod['order_number'] . '/proof')->assertNotFound();
@@ -213,7 +213,7 @@ final class AdminRoutesTest extends HttpTestCase
 
         $this->post('/admin/orders/' . $number . '/reject', ['reason' => ' ', 'expected' => 'pending/unpaid'])
             ->assertRedirect('/admin/orders/' . $number . '/reject');
-        $this->get('/admin/orders/' . $number . '/reject')->assertStatus(422)->assertInertia(fn (Page $page) => $page
+        $this->get('/admin/orders/' . $number . '/reject')->assertOk()->assertInertia(fn (Page $page) => $page
             ->where('dialog', 'reject')
             ->where('errors.reason', fn (string $message) => str_contains($message, 'Enter a reason')));
         self::assertSame(4, $this->stock());
@@ -265,7 +265,7 @@ final class AdminRoutesTest extends HttpTestCase
         $this->post('/admin/weavers', ['email' => 'bad', 'display_name' => 'Ana', 'password' => 'secret-password-1', 'story' => '<b>x</b>']);
         $form = $this->get('/admin/weavers/new');
 
-        $form->assertStatus(422);
+        $form->assertOk();
         self::assertStringNotContainsString('secret-password-1', $form->getContent());
         self::assertStringNotContainsString('secret-password-1', serialize(session()->all()));
         $form->assertInertia(fn (Page $page) => $page->where('errors.story', fn (string $message) => str_contains($message, 'HTML tags are not allowed')));

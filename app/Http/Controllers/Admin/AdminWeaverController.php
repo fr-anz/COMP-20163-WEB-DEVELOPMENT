@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Staff\ErrorPage as ErrorHandler;
 use App\Services\AdminActionException;
 use App\Services\AdminWeaverService;
 use App\Services\ImageUploadService;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\UploadedFileInterface;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -20,38 +19,37 @@ use Throwable;
  * is shown once in the next flash and never again; entered passwords are
  * never echoed or kept in form feedback.
  */
-final class AdminWeaverController
+final class AdminWeaverController extends AdminScreen
 {
     public function __construct(
-        private readonly AdminResponder $view,
         private readonly AdminWeaverService $weavers,
         private readonly ImageUploadService $uploads,
     ) {
     }
 
-    public function index(ServerRequestInterface $request, ResponseInterface $response)
+    public function index(Request $request): Response
     {
-        return $this->renderList($response, null);
+        return $this->renderList(null);
     }
 
-    public function createForm(ServerRequestInterface $request, ResponseInterface $response)
+    public function createForm(Request $request): Response
     {
-        return $this->renderForm($response, null);
+        return $this->renderForm(null);
     }
 
-    public function create(ServerRequestInterface $request, ResponseInterface $response)
+    public function create(Request $request): Response
     {
-        $result = $this->weavers->validate(AdminResponder::body($request), null);
+        $result = $this->weavers->validate(self::body($request), null);
         $errors = $result['errors'];
         $photo = $this->checkPhoto($request, $errors);
         if ($errors !== []) {
-            $this->view->feedback('weaver-new', array_merge($result['values'], ['password' => '']), $errors);
+            $this->feedback('weaver-new', array_merge($result['values'], ['password' => '']), $errors);
 
-            return $this->view->redirect($response, '/admin/weavers/new');
+            return $this->redirect('/admin/weavers/new');
         }
         $path = $photo === null ? null : $this->uploads->store($photo);
         try {
-            $created = $this->weavers->create($result['values'], $this->view->adminId(), $path);
+            $created = $this->weavers->create($result['values'], $this->adminId(), $path);
         } catch (Throwable $failure) {
             if ($path !== null) {
                 $this->uploads->discard($path);
@@ -59,13 +57,13 @@ final class AdminWeaverController
             if (!$failure instanceof AdminActionException) {
                 throw $failure;
             }
-            $this->view->feedback('weaver-new', array_merge($result['values'], ['password' => '']), [
+            $this->feedback('weaver-new', array_merge($result['values'], ['password' => '']), [
                 $failure->field ?? 'email' => $failure->getMessage(),
             ]);
 
-            return $this->view->redirect($response, '/admin/weavers/new');
+            return $this->redirect('/admin/weavers/new');
         }
-        $this->view->flash('success', $created['password'] === null
+        $this->flash('success', $created['password'] === null
             ? sprintf('%s can now sign in at /weaver/login.', $result['values']['display_name'])
             : sprintf(
                 '%s can now sign in at /weaver/login with the temporary password %s — share it now;'
@@ -74,33 +72,28 @@ final class AdminWeaverController
                 $created['password']
             ));
 
-        return $this->view->redirect($response, '/admin/weavers');
+        return $this->redirect('/admin/weavers');
     }
 
-    public function editForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $weaver = $this->weavers->find((int) $args['id']);
-
-        return $weaver === null ? $this->notFound($response) : $this->renderForm($response, $weaver);
-    }
-
-    public function update(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function editForm(Request $request, string $id): Response
     {
-        $weaver = $this->weavers->find((int) $args['id']);
-        if ($weaver === null) {
-            return $this->notFound($response);
-        }
+        $weaver = $this->weavers->find((int) $id);
+
+        return $weaver === null ? $this->notFound() : $this->renderForm($weaver);
+    }
+
+    public function update(Request $request, string $id): Response
+    {
+        $weaver = $this->weavers->find((int) $id);
+        abort_if($weaver === null, 404);
         $form = '/admin/weavers/' . $weaver['id'] . '/edit';
-        $result = $this->weavers->validate(AdminResponder::body($request), $weaver['id']);
+        $result = $this->weavers->validate(self::body($request), $weaver['id']);
         $errors = $result['errors'];
         $photo = $this->checkPhoto($request, $errors);
         if ($errors !== []) {
-            $this->view->feedback('weaver-' . $weaver['id'], $result['values'], $errors);
+            $this->feedback('weaver-' . $weaver['id'], $result['values'], $errors);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
         $path = $photo === null ? null : $this->uploads->store($photo);
         try {
@@ -112,55 +105,45 @@ final class AdminWeaverController
             if (!$failure instanceof AdminActionException) {
                 throw $failure;
             }
-            $this->view->feedback('weaver-' . $weaver['id'], $result['values'], [
+            $this->feedback('weaver-' . $weaver['id'], $result['values'], [
                 $failure->field ?? 'email' => $failure->getMessage(),
             ]);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
-        $this->view->flash('success', sprintf('%s was saved.', $result['values']['display_name']));
+        $this->flash('success', sprintf('%s was saved.', $result['values']['display_name']));
 
-        return $this->view->redirect($response, '/admin/weavers');
+        return $this->redirect('/admin/weavers');
     }
 
-    public function passwordForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $weaver = $this->weavers->find((int) $args['id']);
-        if ($weaver === null) {
-            return $this->notFound($response);
-        }
-        $feedback = $this->view->takeFeedback('weaver-password-' . $weaver['id']);
+    public function passwordForm(Request $request, string $id): Response
+    {
+        $weaver = $this->weavers->find((int) $id);
+        abort_if($weaver === null, 404);
+        $feedback = $this->takeFeedback('weaver-password-' . $weaver['id']);
 
-        return $this->renderList($response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderList([
             'type' => 'password',
             'weaver' => $weaver,
             'errors' => $feedback['errors'] ?? [],
         ]);
     }
 
-    public function setPassword(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $weaver = $this->weavers->find((int) $args['id']);
-        if ($weaver === null) {
-            return $this->notFound($response);
-        }
-        $password = AdminResponder::body($request)['password'] ?? '';
+    public function setPassword(Request $request, string $id): Response
+    {
+        $weaver = $this->weavers->find((int) $id);
+        abort_if($weaver === null, 404);
+        $password = self::body($request)['password'] ?? '';
         try {
             $generated = $this->weavers->setPassword($weaver['id'], is_string($password) ? $password : '');
         } catch (AdminActionException $failure) {
-            $this->view->feedback('weaver-password-' . $weaver['id'], [], [
+            $this->feedback('weaver-password-' . $weaver['id'], [], [
                 $failure->field ?? 'password' => $failure->getMessage(),
             ]);
 
-            return $this->view->redirect($response, '/admin/weavers/' . $weaver['id'] . '/password');
+            return $this->redirect('/admin/weavers/' . $weaver['id'] . '/password');
         }
-        $this->view->flash('success', $generated === null
+        $this->flash('success', $generated === null
             ? sprintf('The password for %s was changed.', $weaver['display_name'])
             : sprintf(
                 'The new temporary password for %s is %s — share it now; it is not shown again.',
@@ -168,55 +151,44 @@ final class AdminWeaverController
                 $generated
             ));
 
-        return $this->view->redirect($response, '/admin/weavers');
+        return $this->redirect('/admin/weavers');
     }
 
-    public function deactivateForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $weaver = $this->weavers->find((int) $args['id']);
+    public function deactivateForm(Request $request, string $id): Response
+    {
+        $weaver = $this->weavers->find((int) $id);
 
         return $weaver === null || !$weaver['is_active']
-            ? $this->notFound($response)
-            : $this->renderList($response, ['type' => 'deactivate', 'weaver' => $weaver]);
+            ? $this->notFound()
+            : $this->renderList(['type' => 'deactivate', 'weaver' => $weaver]);
     }
 
-    public function deactivate(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->setActive($response, (int) $args['id'], false);
+    public function deactivate(Request $request, string $id): Response
+    {
+        return $this->setActive((int) $id, false);
     }
 
-    public function reactivate(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->setActive($response, (int) $args['id'], true);
+    public function reactivate(Request $request, string $id): Response
+    {
+        return $this->setActive((int) $id, true);
     }
 
-    private function setActive(ResponseInterface $response, int $id, bool $active)
+    private function setActive(int $id, bool $active)
     {
         $weaver = $this->weavers->find($id);
-        if ($weaver === null) {
-            return $this->notFound($response);
-        }
+        abort_if($weaver === null, 404);
         $this->weavers->setActive($id, $active);
-        $this->view->flash('success', $active
+        $this->flash('success', $active
             ? sprintf('%s can sign in again.', $weaver['display_name'])
             : sprintf('%s was deactivated and can no longer sign in. Their orders are kept.', $weaver['display_name']));
 
-        return $this->view->redirect($response, '/admin/weavers');
+        return $this->redirect('/admin/weavers');
     }
 
     /** @param array<string, mixed>|null $dialog */
-    private function renderList(ResponseInterface $response, ?array $dialog)
+    private function renderList(?array $dialog)
     {
-        return $this->view->render($response, 'weavers', [
+        return $this->page('weavers', [
             'active_nav' => 'weavers',
             'weavers' => $this->weavers->list(),
             'dialog' => $dialog,
@@ -225,11 +197,11 @@ final class AdminWeaverController
     }
 
     /** @param array<string, mixed>|null $weaver */
-    private function renderForm(ResponseInterface $response, ?array $weaver)
+    private function renderForm(?array $weaver)
     {
-        $feedback = $this->view->takeFeedback($weaver === null ? 'weaver-new' : 'weaver-' . $weaver['id']);
+        $feedback = $this->takeFeedback($weaver === null ? 'weaver-new' : 'weaver-' . $weaver['id']);
 
-        return $this->view->render($response->withStatus($feedback === null ? 200 : 422), 'weaver-form', [
+        return $this->page('weaver-form', [
             'active_nav' => 'weavers',
             'weaver' => $weaver,
             'values' => $feedback['values'] ?? $this->weavers->formValues($weaver),
@@ -244,10 +216,10 @@ final class AdminWeaverController
      *
      * @return array{bytes: string, extension: string}|null
      */
-    private function checkPhoto(ServerRequestInterface $request, array &$errors): ?array
+    private function checkPhoto(Request $request, array &$errors): ?array
     {
-        $file = $request->getUploadedFiles()['photo'] ?? null;
-        if (!$file instanceof UploadedFileInterface || !ImageUploadService::provided($file)) {
+        $file = $request->file('photo');
+        if (!$file instanceof UploadedFile || !ImageUploadService::provided($file)) {
             return null;
         }
         try {
@@ -259,10 +231,4 @@ final class AdminWeaverController
         }
     }
 
-    private function notFound(ResponseInterface $response)
-    {
-        $response->getBody()->write(ErrorHandler::page(404));
-
-        return $response->withStatus(404)->withHeader('Content-Type', 'text/html; charset=UTF-8');
-    }
 }

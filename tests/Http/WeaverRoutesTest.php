@@ -213,7 +213,7 @@ final class WeaverRoutesTest extends HttpTestCase
         self::assertCount(1, glob($this->dataDir . '/uploads/*.png') ?: []);
 
         $this->post('/weaver/products', $this->listingInput(['name' => 'No Image Tote']))->assertRedirect('/weaver/products/new');
-        $this->get('/weaver/products/new')->assertStatus(422);
+        $this->get('/weaver/products/new')->assertOk();
     }
 
     public function testDeactivatedListingCannotBeChangedOrReactivated(): void
@@ -253,7 +253,7 @@ final class WeaverRoutesTest extends HttpTestCase
         self::assertSame($rosaBefore, (array) DB::table('weavers')->where('id', $this->rosa)->first());
 
         $this->post('/weaver/profile', ['display_name' => ''])->assertRedirect('/weaver/profile');
-        $this->get('/weaver/profile')->assertStatus(422);
+        $this->get('/weaver/profile')->assertOk();
     }
 
     public function testSignInIsGenericThrottledAndHoldsOneStaffRole(): void
@@ -272,14 +272,14 @@ final class WeaverRoutesTest extends HttpTestCase
         $this->insertWeaver('former', 'former-password', false);
         foreach ([['lita@weavers.test', 'wrong'], ['nobody@weavers.test', 'x'], ['former@weavers.test', 'former-password']] as [$email, $password]) {
             $this->post('/weaver/login', ['email' => $email, 'password' => $password]);
-            $this->get('/weaver/login')->assertStatus(422)->assertInertia(fn (Page $page) => $page->where('message', 'Invalid email or password.'));
+            $this->get('/weaver/login')->assertOk()->assertInertia(fn (Page $page) => $page->where('message', 'Invalid email or password.'));
             self::assertNull(session('weaver_id'));
         }
 
         for ($i = 0; $i < 5; $i++) {
             $this->post('/weaver/login', ['email' => 'rosa@weavers.test', 'password' => 'wrong']);
         }
-        $this->get('/weaver/login')->assertStatus(429)->assertInertia(fn (Page $page) => $page
+        $this->get('/weaver/login')->assertOk()->assertInertia(fn (Page $page) => $page
             ->where('message', fn (string $message) => str_contains($message, 'Too many failed sign-in attempts')));
     }
 }

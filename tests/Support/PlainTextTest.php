@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Support\PlainText;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * Content sanitization for admin-managed text (R43, N2): stored values are

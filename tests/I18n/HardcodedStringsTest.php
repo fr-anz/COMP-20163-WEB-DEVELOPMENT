@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\I18n;
 
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * N9: customer-facing React code takes every word from lang/*.php through

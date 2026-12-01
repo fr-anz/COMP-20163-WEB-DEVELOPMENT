@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Weaver;
 
-use Closure;
 use App\Services\AdminActionException;
 use App\Services\AuthService;
 use App\Services\EarningsService;
@@ -12,10 +11,8 @@ use App\Services\ImageUploadService;
 use App\Services\WeaverOrderService;
 use App\Services\WeaverProductService;
 use App\Services\WeaverService;
-use App\Support\SessionStore;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\UploadedFileInterface;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -23,92 +20,81 @@ use Throwable;
  * (R38) and earnings (R39). Sign-in and sign-out regenerate the session ID
  * and rotate the CSRF token; a session holds one staff role, so signing in
  * as a weaver drops any administrator sign-in. The weaver id always comes
- * from WeaverAuthMiddleware, never from the request body or URL.
+ * from the WeaverAuth middleware, never from the request body or URL.
  */
-final class WeaverController
+final class WeaverController extends WeaverScreen
 {
     private const INVALID = 'Invalid email or password.';
 
-    private readonly Closure $regenerate;
-
-    /** @param (Closure(): void)|null $regenerate defaults to Session::regenerate */
     public function __construct(
-        private readonly WeaverResponder $view,
-        private readonly SessionStore $session,
         private readonly AuthService $auth,
         private readonly WeaverService $weavers,
         private readonly WeaverProductService $products,
         private readonly WeaverOrderService $orders,
         private readonly EarningsService $earnings,
         private readonly ImageUploadService $uploads,
-        ?Closure $regenerate = null,
     ) {
-        $this->regenerate = $regenerate ?? static fn () => request()->session()->regenerate();
     }
 
-    public function loginForm(ServerRequestInterface $request, ResponseInterface $response)
+    public function loginForm(Request $request): Response
     {
-        $id = $this->session->get('weaver_id');
+        $id = $request->session()->get('weaver_id');
         if (is_int($id) && $id > 0 && $this->weavers->findActive($id) !== null) {
-            return $this->view->redirect($response, '/weaver');
+            return $this->redirect('/weaver');
         }
-        $feedback = $this->view->takeFeedback('login');
-        $status = $feedback === null ? 200 : (($feedback['values']['locked'] ?? false) ? 429 : 422);
+        $feedback = $this->takeFeedback('login');
 
-        return $this->view->render($response->withStatus($status), 'login', [
+        return $this->page('login', [
             'email' => (string) ($feedback['values']['email'] ?? ''),
             'message' => $feedback['message'] ?? null,
         ]);
     }
 
-    public function login(ServerRequestInterface $request, ResponseInterface $response)
+    public function login(Request $request): Response
     {
-        $body = self::body($request);
-        $email = is_string($body['email'] ?? null) ? trim($body['email']) : '';
-        $password = is_string($body['password'] ?? null) ? $body['password'] : '';
-        $ip = (string) ($request->getServerParams()['REMOTE_ADDR'] ?? '');
+        $email = is_string($request->post('email')) ? trim($request->post('email')) : '';
+        $password = is_string($request->post('password')) ? $request->post('password') : '';
 
-        $result = $this->auth->attemptWeaver($email, $password, $ip);
+        $result = $this->auth->attemptWeaver($email, $password, (string) $request->ip());
         if ($result['status'] === AuthService::STATUS_OK) {
-            ($this->regenerate)();
-            $this->session->unset('admin_id');
-            $this->session->unset('admin_email');
-            $this->session->set('weaver_id', $result['weaver']['id']);
-            $this->session->set('weaver_email', $result['weaver']['email']);
-            request()->session()->regenerateToken();
+            $session = $request->session();
+            $session->regenerate();
+            $session->forget(['admin_id', 'admin_email']);
+            $session->put('weaver_id', $result['weaver']['id']);
+            $session->put('weaver_email', $result['weaver']['email']);
+            $session->regenerateToken();
 
-            return $this->view->redirect($response, '/weaver');
+            return $this->redirect('/weaver');
         }
 
         $locked = $result['status'] === AuthService::STATUS_LOCKED;
-        $this->view->feedback('login', ['email' => mb_substr($email, 0, 254), 'locked' => $locked], [], $locked
+        $this->feedback('login', ['email' => mb_substr($email, 0, 254)], [], $locked
             ? sprintf(
                 'Too many failed sign-in attempts. Wait %d seconds, then try again.',
                 $result['retry_after'] ?? AuthService::LOCKOUT_SECONDS
             )
             : self::INVALID);
 
-        return $this->view->redirect($response, '/weaver/login');
+        return $this->redirect('/weaver/login');
     }
 
-    public function logout(ServerRequestInterface $request, ResponseInterface $response)
+    public function logout(Request $request): Response
     {
-        $this->session->unset('weaver_id');
-        $this->session->unset('weaver_email');
-        ($this->regenerate)();
-        request()->session()->regenerateToken();
-        $this->view->flash('success', 'You are signed out.');
+        $request->session()->forget(['weaver_id', 'weaver_email']);
+        $request->session()->regenerate();
+        $request->session()->regenerateToken();
+        $this->flash('success', 'You are signed out.');
 
-        return $this->view->redirect($response, '/weaver/login');
+        return $this->redirect('/weaver/login');
     }
 
-    public function dashboard(ServerRequestInterface $request, ResponseInterface $response)
+    public function dashboard(Request $request): Response
     {
-        $weaverId = WeaverResponder::weaverId($request);
+        $weaverId = $this->weaverId($request);
 
-        return $this->view->render($response, 'dashboard', [
+        return $this->page('dashboard', [
             'active_nav' => 'dashboard',
-            'weaver' => WeaverResponder::weaver($request),
+            'weaver' => $this->weaver($request),
             'earnings' => $this->earnings->summary($weaverId),
             'counts' => $this->products->statusCounts($weaverId),
             'low_stock' => $this->products->lowStock($weaverId),
@@ -116,12 +102,12 @@ final class WeaverController
         ]);
     }
 
-    public function profileForm(ServerRequestInterface $request, ResponseInterface $response)
+    public function profileForm(Request $request): Response
     {
-        $weaver = WeaverResponder::weaver($request);
-        $feedback = $this->view->takeFeedback('profile');
+        $weaver = $this->weaver($request);
+        $feedback = $this->takeFeedback('profile');
 
-        return $this->view->render($response->withStatus($feedback === null ? 200 : 422), 'profile', [
+        return $this->page('profile', [
             'active_nav' => 'profile',
             'weaver' => $weaver,
             'values' => $feedback['values'] ?? array_intersect_key($weaver, WeaverService::PROFILE_LIMITS),
@@ -130,14 +116,14 @@ final class WeaverController
         ]);
     }
 
-    public function saveProfile(ServerRequestInterface $request, ResponseInterface $response)
+    public function saveProfile(Request $request): Response
     {
-        $weaverId = WeaverResponder::weaverId($request);
+        $weaverId = $this->weaverId($request);
         $result = $this->weavers->validateProfile(self::body($request));
         $errors = $result['errors'];
         $photo = null;
-        $file = $request->getUploadedFiles()['photo'] ?? null;
-        if ($file instanceof UploadedFileInterface && ImageUploadService::provided($file)) {
+        $file = $request->file('photo');
+        if (ImageUploadService::provided($file)) {
             try {
                 $photo = $this->uploads->validate($file);
             } catch (AdminActionException $invalid) {
@@ -145,9 +131,9 @@ final class WeaverController
             }
         }
         if ($errors !== []) {
-            $this->view->feedback('profile', $result['values'], $errors);
+            $this->feedback('profile', $result['values'], $errors);
 
-            return $this->view->redirect($response, '/weaver/profile');
+            return $this->redirect('/weaver/profile');
         }
 
         $path = $photo === null ? null : $this->uploads->store($photo);
@@ -159,53 +145,42 @@ final class WeaverController
             }
             throw $failure;
         }
-        $this->view->flash('success', 'Your profile was saved.');
+        $this->flash('success', 'Your profile was saved.');
 
-        return $this->view->redirect($response, '/weaver/profile');
+        return $this->redirect('/weaver/profile');
     }
 
-    public function orders(ServerRequestInterface $request, ResponseInterface $response)
+    public function orders(Request $request): Response
     {
-        $query = $request->getQueryParams();
+        $query = $request->query();
         $page = is_string($query['page'] ?? null) && ctype_digit($query['page']) ? (int) $query['page'] : 1;
 
-        return $this->view->render($response, 'orders', array_merge(
-            $this->orders->list(WeaverResponder::weaverId($request), $page),
+        return $this->page('orders', array_merge(
+            $this->orders->list($this->weaverId($request), $page),
             ['active_nav' => 'orders']
         ));
     }
 
-    public function order(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function order(Request $request, string $number): Response
     {
-        $order = $this->orders->find(WeaverResponder::weaverId($request), (string) $args['number']);
-        if ($order === null) {
-            return $this->view->notFound($response);
-        }
+        $order = $this->orders->find($this->weaverId($request), $number);
+        abort_if($order === null, 404);
 
-        return $this->view->render($response, 'order', ['active_nav' => 'orders', 'order' => $order]);
+        return $this->page('order', ['active_nav' => 'orders', 'order' => $order]);
     }
 
-    public function earnings(ServerRequestInterface $request, ResponseInterface $response)
+    public function earnings(Request $request): Response
     {
-        $query = $request->getQueryParams();
+        $query = $request->query();
 
-        return $this->view->render($response, 'earnings', [
+        return $this->page('earnings', [
             'active_nav' => 'earnings',
             'earnings' => $this->earnings->summary(
-                WeaverResponder::weaverId($request),
+                $this->weaverId($request),
                 $query['from'] ?? null,
                 $query['to'] ?? null
             ),
         ]);
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private static function body(ServerRequestInterface $request): array
-    {
-        $parsed = $request->getParsedBody();
-
-        return is_array($parsed) ? $parsed : [];
-    }
 }

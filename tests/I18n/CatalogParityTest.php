@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\I18n;
 
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * N9: lang/en.php and lang/fil.php have identical key sets, every value is a

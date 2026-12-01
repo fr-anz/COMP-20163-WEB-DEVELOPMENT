@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Schema;
 
 use App\Schema\Initializer;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class FirstBootTest extends IsolatedDatabaseTestCase
 {

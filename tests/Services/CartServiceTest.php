@@ -6,29 +6,30 @@ namespace Tests\Services;
 
 use App\Schema\Initializer;
 use App\Services\CartService;
-use App\Support\SessionStore;
+use Illuminate\Contracts\Session\Session;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\Sessions;
 
 /**
  * Boundary tests for the real service risks: live-stock clamping, sold-out
  * / inactive / deleted removal, the cumulative add cap, malformed input and
- * session persistence semantics (same array = same session, fresh array =
- * fresh session).
+ * session persistence semantics (same session store = same cart, a fresh
+ * store = an empty cart).
  */
 final class CartServiceTest extends IsolatedDatabaseTestCase
 {
     private CartService $cart;
 
     /** @var array<string, mixed> */
-    private array $session;
+    private Session $session;
 
     protected function setUp(): void
     {
         parent::setUp();
         Initializer::initialize($this->database(), $this->migrationsDir());
 
-        $this->session = [];
-        $this->cart = new CartService($this->database(), new SessionStore($this->session));
+        $this->session = Sessions::fresh();
+        $this->cart = new CartService($this->database(), $this->session);
     }
 
     public function testAddClampsToLiveStockWithIntegerTotals(): void
@@ -229,7 +230,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
         $id = $this->productId('sinag-tote');
         $this->cart->add($id, 2);
 
-        $sameSession = new CartService($this->database(), new SessionStore($this->session));
+        $sameSession = new CartService($this->database(), $this->session);
         $cart = $sameSession->cart();
 
         self::assertSame(2, $cart['count']);
@@ -241,8 +242,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
         $id = $this->productId('sinag-tote');
         $this->cart->add($id, 2);
 
-        $freshSession = [];
-        $fresh = new CartService($this->database(), new SessionStore($freshSession));
+        $fresh = new CartService($this->database(), Sessions::fresh());
 
         self::assertSame(0, $fresh->cart()['count']);
         self::assertSame(2, $this->cart->cart()['count']);

@@ -7,9 +7,9 @@ namespace Tests\Services;
 use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\OrderService;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
 use PDOException;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for the administrator order workflow (PRD R22, SDD §15.4):

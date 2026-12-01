@@ -4,41 +4,35 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Staff\ErrorPage as ErrorHandler;
 use App\Services\CustomerService;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Admin customer records (R42): customers grouped by checkout email with
  * search, and one customer's contact details and orders. The detail URL
  * carries an opaque key, never the email address.
  */
-final class AdminCustomerController
+final class AdminCustomerController extends AdminScreen
 {
     public function __construct(
-        private readonly AdminResponder $view,
         private readonly CustomerService $customers,
     ) {
     }
 
-    public function index(ServerRequestInterface $request, ResponseInterface $response)
+    public function index(Request $request): Response
     {
-        return $this->view->render($response, 'customers', array_merge(
-            $this->customers->list($request->getQueryParams()),
+        return $this->page('customers', array_merge(
+            $this->customers->list($request->query()),
             ['active_nav' => 'customers']
         ));
     }
 
-    public function show(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function show(Request $request, string $key): Response
     {
-        $customer = $this->customers->find((string) $args['key']);
-        if ($customer === null) {
-            $response->getBody()->write(ErrorHandler::page(404));
+        $customer = $this->customers->find($key);
+        abort_if($customer === null, 404);
 
-            return $response->withStatus(404)->withHeader('Content-Type', 'text/html; charset=UTF-8');
-        }
-
-        return $this->view->render($response, 'customer', ['active_nav' => 'customers', 'customer' => $customer]);
+        return $this->page('customer', ['active_nav' => 'customers', 'customer' => $customer]);
     }
 }

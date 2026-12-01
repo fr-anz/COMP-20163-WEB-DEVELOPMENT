@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Services;
 
 use App\Services\PaymentSimulator;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * Boundary tests for the simulated gateway (PRD R13/R14, SDD §9): Luhn

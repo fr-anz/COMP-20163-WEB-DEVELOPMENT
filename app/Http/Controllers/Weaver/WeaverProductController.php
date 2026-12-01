@@ -9,9 +9,8 @@ use App\Services\AdminProductService;
 use App\Services\ImageUploadService;
 use App\Services\StockService;
 use App\Services\WeaverProductService;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\UploadedFileInterface;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
@@ -25,34 +24,33 @@ use Throwable;
  * reviewed value as expected_stock and are audited with the weaver as
  * actor. Admin-deactivated listings are shown read-only.
  */
-final class WeaverProductController
+final class WeaverProductController extends WeaverScreen
 {
     public function __construct(
-        private readonly WeaverResponder $view,
         private readonly WeaverProductService $products,
         private readonly StockService $stock,
         private readonly ImageUploadService $uploads,
     ) {
     }
 
-    public function index(ServerRequestInterface $request, ResponseInterface $response)
+    public function index(Request $request): Response
     {
-        return $this->renderProducts($request, $response, null);
+        return $this->renderProducts($request, null);
     }
 
-    public function createForm(ServerRequestInterface $request, ResponseInterface $response)
+    public function createForm(Request $request): Response
     {
-        $feedback = $this->view->takeFeedback('product-new');
+        $feedback = $this->takeFeedback('product-new');
 
-        return $this->renderProducts($request, $response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderProducts($request, [
             'type' => 'product',
             'product' => null,
-            'values' => $feedback['values'] ?? $this->products->formValues(null, WeaverResponder::weaver($request)),
+            'values' => $feedback['values'] ?? $this->products->formValues(null, $this->weaver($request)),
             'errors' => $feedback['errors'] ?? [],
         ]);
     }
 
-    public function create(ServerRequestInterface $request, ResponseInterface $response)
+    public function create(Request $request): Response
     {
         $result = $this->products->validate(self::body($request), true);
         $values = $result['values'];
@@ -62,65 +60,58 @@ final class WeaverProductController
             $errors['image'] = 'Upload a photo of the bag.';
         }
         if ($errors !== []) {
-            $this->view->feedback('product-new', $values, $errors);
+            $this->feedback('product-new', $values, $errors);
 
-            return $this->view->redirect($response, '/weaver/products/new');
+            return $this->redirect('/weaver/products/new');
         }
 
         $path = $this->uploads->store($image);
         try {
-            $this->products->create(WeaverResponder::weaverId($request), $values, $path);
+            $this->products->create($this->weaverId($request), $values, $path);
         } catch (Throwable $failure) {
             $this->uploads->discard($path);
             throw $failure;
         }
-        $this->view->flash('success', sprintf(
+        $this->flash('success', sprintf(
             '%s was added and is pending review. It appears in the shop once Habi approves it.',
             $values['name']
         ));
 
-        return $this->view->redirect($response, '/weaver/products');
+        return $this->redirect('/weaver/products');
     }
 
-    public function editForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
-        $feedback = $this->view->takeFeedback('product-' . $product['id']);
+    public function editForm(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $feedback = $this->takeFeedback('product-' . $product['id']);
 
-        return $this->renderProducts($request, $response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderProducts($request, [
             'type' => 'product',
             'product' => $product,
-            'values' => $feedback['values'] ?? $this->products->formValues($product, WeaverResponder::weaver($request)),
+            'values' => $feedback['values'] ?? $this->products->formValues($product, $this->weaver($request)),
             'errors' => $feedback['errors'] ?? [],
         ]);
     }
 
-    public function update(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function update(Request $request, string $id): Response
     {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
         $result = $this->products->validate(self::body($request), false);
         $values = $result['values'];
         $errors = $result['errors'];
         $image = $this->checkImage($request, $errors);
         $form = '/weaver/products/' . $product['id'] . '/edit';
         if ($errors !== []) {
-            $this->view->feedback('product-' . $product['id'], $values, $errors);
+            $this->feedback('product-' . $product['id'], $values, $errors);
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
 
         $path = $image === null ? null : $this->uploads->store($image);
         try {
-            $this->products->update(WeaverResponder::weaverId($request), $product['id'], $values, $path);
+            $this->products->update($this->weaverId($request), $product['id'], $values, $path);
         } catch (Throwable $failure) {
             if ($path !== null) {
                 $this->uploads->discard($path);
@@ -128,113 +119,91 @@ final class WeaverProductController
             if (!$failure instanceof AdminActionException) {
                 throw $failure;
             }
-            $this->view->flash('error', $failure->getMessage());
+            $this->flash('error', $failure->getMessage());
 
-            return $this->view->redirect($response, $form);
+            return $this->redirect($form);
         }
-        $this->view->flash('success', sprintf('%s was saved.', $values['name']));
+        $this->flash('success', sprintf('%s was saved.', $values['name']));
 
-        return $this->view->redirect($response, '/weaver/products');
+        return $this->redirect('/weaver/products');
     }
 
-    public function archiveForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
+    public function archiveForm(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
 
-        return $this->renderProducts($request, $response, ['type' => 'archive', 'product' => $product]);
+        return $this->renderProducts($request, ['type' => 'archive', 'product' => $product]);
     }
 
-    public function archive(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
+    public function archive(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
         try {
-            $this->products->archive(WeaverResponder::weaverId($request), $product['id']);
-            $this->view->flash('success', sprintf(
+            $this->products->archive($this->weaverId($request), $product['id']);
+            $this->flash('success', sprintf(
                 '%s was removed from the shop. Its order history is kept.',
                 $product['name']
             ));
         } catch (AdminActionException $refused) {
-            $this->view->flash('error', $refused->getMessage());
+            $this->flash('error', $refused->getMessage());
         }
 
-        return $this->view->redirect($response, '/weaver/products');
+        return $this->redirect('/weaver/products');
     }
 
-    public function availability(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
+    public function availability(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
         $available = (self::body($request)['available'] ?? '') === '1';
         try {
-            $this->products->setAvailable(WeaverResponder::weaverId($request), $product['id'], $available);
-            $this->view->flash('success', $available
+            $this->products->setAvailable($this->weaverId($request), $product['id'], $available);
+            $this->flash('success', $available
                 ? sprintf('%s is available again.', $product['name'])
                 : sprintf('%s is marked sold out.', $product['name']));
         } catch (AdminActionException $refused) {
-            $this->view->flash('error', $refused->getMessage());
+            $this->flash('error', $refused->getMessage());
         }
 
-        return $this->view->redirect($response, '/weaver/stock');
+        return $this->redirect('/weaver/stock');
     }
 
-    public function stockList(ServerRequestInterface $request, ResponseInterface $response)
+    public function stockList(Request $request): Response
     {
-        return $this->renderStock($request, $response, null);
+        return $this->renderStock($request, null);
     }
 
-    public function adjustForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
-        $feedback = $this->view->takeFeedback('adjust-' . $product['id']);
+    public function adjustForm(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $feedback = $this->takeFeedback('adjust-' . $product['id']);
 
-        return $this->renderStock($request, $response->withStatus($feedback === null ? 200 : 422), [
+        return $this->renderStock($request, [
             'type' => 'adjust',
             'product' => $product,
-            'values' => $feedback['values'] ?? self::stockValues($request->getQueryParams()),
+            'values' => $feedback['values'] ?? self::stockValues($request->query()),
             'errors' => $feedback['errors'] ?? [],
         ]);
     }
 
-    public function review(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function review(Request $request, string $id): Response
     {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
-        $values = self::stockValues($request->getQueryParams());
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $values = self::stockValues($request->query());
         try {
             $preview = $this->stock->preview(
                 $product['id'],
                 $values['change'],
                 $values['reason'],
                 $values['note'],
-                WeaverResponder::weaverId($request)
+                $this->weaverId($request)
             );
         } catch (AdminActionException $invalid) {
-            return $this->renderStock($request, $response->withStatus(422), [
+            return $this->renderStock($request, [
                 'type' => 'adjust',
                 'product' => $product,
                 'values' => $values,
@@ -242,7 +211,7 @@ final class WeaverProductController
             ]);
         }
 
-        return $this->renderStock($request, $response, [
+        return $this->renderStock($request, [
             'type' => 'review',
             'product' => $product,
             'values' => $values,
@@ -250,13 +219,11 @@ final class WeaverProductController
         ]);
     }
 
-    public function adjust(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function adjust(Request $request, string $id): Response
     {
-        $product = $this->product($request, $args);
-        if ($product === null) {
-            return $this->view->notFound($response);
-        }
-        $id = $product['id'];
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $id = (int) $product['id'];
         $body = self::body($request);
         $values = self::stockValues($body);
         $expected = is_string($body['expected_stock'] ?? null) && ctype_digit($body['expected_stock'])
@@ -264,7 +231,7 @@ final class WeaverProductController
         try {
             $result = $this->stock->adjustAsWeaver(
                 $id,
-                WeaverResponder::weaverId($request),
+                $this->weaverId($request),
                 $expected,
                 $values['change'],
                 $values['reason'],
@@ -272,44 +239,39 @@ final class WeaverProductController
             );
         } catch (AdminActionException $failure) {
             if (isset($failure->context['current_stock'])) {
-                $this->view->flash('error', $failure->getMessage());
+                $this->flash('error', $failure->getMessage());
 
-                return $this->view->redirect(
-                    $response,
-                    '/weaver/stock/' . $id . '/review?' . http_build_query($values)
-                );
+                return $this->redirect('/weaver/stock/' . $id . '/review?' . http_build_query($values));
             }
             if ($failure->field === null) {
-                $this->view->flash('error', $product['listing_status'] === 'deactivated'
+                $this->flash('error', $product['listing_status'] === 'deactivated'
                     ? 'This listing was deactivated by Habi and can no longer be changed.'
                     : $failure->getMessage());
 
-                return $this->view->redirect($response, '/weaver/stock');
+                return $this->redirect('/weaver/stock');
             }
-            $this->view->feedback('adjust-' . $id, $values, [$failure->field => $failure->getMessage()]);
+            $this->feedback('adjust-' . $id, $values, [$failure->field => $failure->getMessage()]);
 
-            return $this->view->redirect($response, '/weaver/stock/' . $id . '/adjust');
+            return $this->redirect('/weaver/stock/' . $id . '/adjust');
         }
-        $this->view->flash('success', sprintf(
+        $this->flash('success', sprintf(
             'Stock for %s changed from %d to %d.',
             $product['name'],
             $result['old_stock'],
             $result['new_stock']
         ));
 
-        return $this->view->redirect($response, '/weaver/stock');
+        return $this->redirect('/weaver/stock');
     }
 
     /**
      * The signed-in weaver's product named in the URL, or null (404).
      *
-     * @param array<string, string> $args
-     *
      * @return array<string, mixed>|null
      */
-    private function product(ServerRequestInterface $request, array $args): ?array
+    private function product(Request $request, string $id): ?array
     {
-        return $this->products->find(WeaverResponder::weaverId($request), (int) ($args['id'] ?? 0));
+        return $this->products->find($this->weaverId($request), (int) $id);
     }
 
     /**
@@ -317,10 +279,10 @@ final class WeaverProductController
      *
      * @return array{bytes: string, extension: string}|null
      */
-    private function checkImage(ServerRequestInterface $request, array &$errors): ?array
+    private function checkImage(Request $request, array &$errors): ?array
     {
-        $file = $request->getUploadedFiles()['image'] ?? null;
-        if (!$file instanceof UploadedFileInterface || !ImageUploadService::provided($file)) {
+        $file = $request->file('image');
+        if (!ImageUploadService::provided($file)) {
             return null;
         }
         try {
@@ -335,14 +297,11 @@ final class WeaverProductController
     /**
      * @param array<string, mixed>|null $dialog
      */
-    private function renderProducts(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        ?array $dialog,
-    ) {
-        return $this->view->render($response, 'products', [
+    private function renderProducts(Request $request, ?array $dialog)
+    {
+        return $this->page('products', [
             'active_nav' => 'products',
-            'products' => $this->products->list(WeaverResponder::weaverId($request)),
+            'products' => $this->products->list($this->weaverId($request)),
             'dialog' => $dialog,
             'listing_labels' => WeaverProductService::LISTING_LABELS,
             'options' => [
@@ -355,14 +314,11 @@ final class WeaverProductController
     /**
      * @param array<string, mixed>|null $dialog
      */
-    private function renderStock(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        ?array $dialog,
-    ) {
-        return $this->view->render($response, 'stock', [
+    private function renderStock(Request $request, ?array $dialog)
+    {
+        return $this->page('stock', [
             'active_nav' => 'stock',
-            'products' => $this->products->list(WeaverResponder::weaverId($request)),
+            'products' => $this->products->list($this->weaverId($request)),
             'dialog' => $dialog,
             'listing_labels' => WeaverProductService::LISTING_LABELS,
             'reasons' => StockService::REASONS,
@@ -383,13 +339,4 @@ final class WeaverProductController
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private static function body(ServerRequestInterface $request): array
-    {
-        $parsed = $request->getParsedBody();
-
-        return is_array($parsed) ? $parsed : [];
-    }
 }

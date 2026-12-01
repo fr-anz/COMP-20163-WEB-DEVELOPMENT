@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\SessionStore;
 use App\Support\Translator;
+use Illuminate\Contracts\Session\Session;
 use PDO;
 
 /**
@@ -38,7 +38,7 @@ final class CartService
 
     public function __construct(
         private readonly PDO $pdo,
-        private readonly SessionStore $session,
+        private readonly Session $session,
     ) {
     }
 
@@ -218,13 +218,13 @@ final class CartService
      */
     public function setMessage(string $message): void
     {
-        $this->session->set(self::MESSAGE_KEY, $message);
+        $this->session->put(self::MESSAGE_KEY, $message);
     }
 
     public function consumeMessage(): ?string
     {
         $message = $this->session->get(self::MESSAGE_KEY);
-        $this->session->unset(self::MESSAGE_KEY);
+        $this->session->forget(self::MESSAGE_KEY);
 
         if (is_string($message) && $message !== '') {
             return $message;
@@ -305,7 +305,7 @@ final class CartService
 
         $notices = $this->mergeNotices(array_merge($corrections, $extraCorrections));
         $this->writeQuantities($kept);
-        $this->session->set(self::NOTICES_KEY, $notices);
+        $this->session->put(self::NOTICES_KEY, $notices);
 
         return [
             'lines' => $lines,
@@ -416,10 +416,10 @@ final class CartService
             $checkout = $this->session->get('checkout', []);
             if (is_array($checkout)) {
                 unset($checkout['payment'], $checkout['fingerprint'], $checkout['idempotency_key'], $checkout['lines']);
-                $this->session->set('checkout', $checkout);
+                $this->session->put('checkout', $checkout);
             }
         }
-        $this->session->set(self::CART_KEY, $quantities);
+        $this->session->put(self::CART_KEY, $quantities);
     }
 
     /**

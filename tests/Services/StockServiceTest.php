@@ -7,8 +7,8 @@ namespace Tests\Services;
 use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\StockService;
-use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for administrator stock adjustments (PRD R18, R21): every

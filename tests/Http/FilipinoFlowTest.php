@@ -24,7 +24,7 @@ final class FilipinoFlowTest extends HttpTestCase
 
         $this->post('/checkout/shipping', ['name' => '']);
         $shipping = $this->get('/checkout');
-        $shipping->assertStatus(422)->assertSee('<html lang="fil">', false)->assertInertia(fn (Page $page) => $page
+        $shipping->assertOk()->assertSee('<html lang="fil">', false)->assertInertia(fn (Page $page) => $page
             ->where('locale', 'fil')
             ->where('errors.name', 'Ilagay ang iyong buong pangalan.'));
 

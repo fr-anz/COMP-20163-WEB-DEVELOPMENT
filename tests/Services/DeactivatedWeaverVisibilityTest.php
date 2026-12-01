@@ -10,8 +10,8 @@ use App\Services\CartService;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
 use App\Services\ProductService;
-use App\Support\SessionStore;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\Sessions;
 
 /**
  * Bags of a deactivated weaver leave the storefront, cart and checkout; bags
@@ -36,8 +36,7 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
         $rosa = (int) $pdo->query("SELECT weaver_id FROM products WHERE slug = 'lupa-satchel'")->fetchColumn();
         $price = (int) $pdo->query("SELECT price_centavos FROM products WHERE slug = 'lupa-satchel'")->fetchColumn();
 
-        $session = [];
-        $cart = new CartService($pdo, new SessionStore($session));
+        $cart = new CartService($pdo, Sessions::fresh());
         self::assertTrue($cart->add($lupa, 1)['ok'], 'Visible before deactivation.');
 
         $pdo->prepare('UPDATE weavers SET is_active = 0 WHERE id = ?')->execute([$rosa]);
@@ -83,8 +82,7 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
         self::assertNotNull($this->products->getBySlug('maya-clutch'));
         self::assertContains('maya-clutch', array_column($this->products->list()['products'], 'slug'));
 
-        $session = [];
-        $cart = new CartService($pdo, new SessionStore($session));
+        $cart = new CartService($pdo, Sessions::fresh());
         self::assertTrue($cart->add($this->productId('maya-clutch'), 1)['ok']);
     }
 

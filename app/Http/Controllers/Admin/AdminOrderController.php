@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Staff\ErrorPage as ErrorHandler;
 use App\Services\AdminActionException;
 use App\Services\CustomerService;
 use App\Services\OrderService;
 use App\Services\PaymentProofService;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Message\StreamFactoryInterface;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Admin orders (R22, R44, N11): filtered list; detail with items grouped by
@@ -21,22 +19,20 @@ use Psr\Http\Message\StreamFactoryInterface;
  * a required reason. Every form sends the "status/payment" state it was
  * rendered for, so a stale view is refused with "review it again".
  */
-final class AdminOrderController
+final class AdminOrderController extends AdminScreen
 {
     private const PROOF_TYPES = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
 
     public function __construct(
-        private readonly AdminResponder $view,
         private readonly OrderService $orders,
-        private readonly ?PaymentProofService $proofs = null,
-        private readonly ?StreamFactoryInterface $streams = null,
+        private readonly PaymentProofService $proofs,
     ) {
     }
 
-    public function index(ServerRequestInterface $request, ResponseInterface $response)
+    public function index(Request $request): Response
     {
-        return $this->view->render($response, 'orders', array_merge(
-            $this->orders->listForAdmin($request->getQueryParams()),
+        return $this->page('orders', array_merge(
+            $this->orders->listForAdmin($request->query()),
             [
                 'active_nav' => 'orders',
                 'statuses' => OrderService::ADMIN_STATUSES,
@@ -46,107 +42,85 @@ final class AdminOrderController
         ));
     }
 
-    public function show(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function show(Request $request, string $number): Response
     {
-        return $this->renderOrder($response, (string) $args['number'], null);
+        return $this->renderOrder($number, null);
     }
 
-    public function cancelForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->renderOrder($response, (string) $args['number'], 'cancel');
+    public function cancelForm(Request $request, string $number): Response
+    {
+        return $this->renderOrder($number, 'cancel');
     }
 
-    public function rejectForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->renderOrder($response, (string) $args['number'], 'reject');
+    public function rejectForm(Request $request, string $number): Response
+    {
+        return $this->renderOrder($number, 'reject');
     }
 
-    public function refuseForm(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        return $this->renderOrder($response, (string) $args['number'], 'refuse');
+    public function refuseForm(Request $request, string $number): Response
+    {
+        return $this->renderOrder($number, 'refuse');
     }
 
-    public function updateStatus(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $body = AdminResponder::body($request);
+    public function updateStatus(Request $request, string $number): Response
+    {
+        $body = self::body($request);
         $target = is_string($body['status'] ?? null) ? $body['status'] : '';
 
-        $number = (string) $args['number'];
-
-        return $this->act($request, $response, $number, null, function (
+        return $this->act($request, $number, null, function (
             string $number,
             ?string $expected
         ) use (
             $target
         ): string {
-            $this->orders->advanceStatus($number, $target, $this->view->adminId(), $expected);
+            $this->orders->advanceStatus($number, $target, $this->adminId(), $expected);
 
             return sprintf('Order %s is now %s.', $number, $target);
         });
     }
 
-    public function reject(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function reject(Request $request, string $number): Response
     {
         $reason = self::reason($request);
 
-        $number = (string) $args['number'];
-
-        return $this->act($request, $response, $number, 'reject', function (
+        return $this->act($request, $number, 'reject', function (
             string $number,
             ?string $expected
         ) use (
             $reason
         ): string {
-            $this->orders->reject($number, $this->view->adminId(), $reason, $expected);
+            $this->orders->reject($number, $this->adminId(), $reason, $expected);
 
             return sprintf('Order %s was rejected and its stock restored. See the stock audit.', $number);
         });
     }
 
-    public function cancel(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function cancel(Request $request, string $number): Response
     {
         $reason = self::reason($request);
 
-        $number = (string) $args['number'];
-
-        return $this->act($request, $response, $number, 'cancel', function (
+        return $this->act($request, $number, 'cancel', function (
             string $number,
             ?string $expected
         ) use (
             $reason
         ): string {
-            $this->orders->cancel($number, $this->view->adminId(), $reason, $expected);
+            $this->orders->cancel($number, $this->adminId(), $reason, $expected);
 
             return sprintf('Order %s was cancelled and its stock restored. See the stock audit.', $number);
         });
     }
 
     /** Payment transitions: action accept | refuse (reason) | cod_paid. */
-    public function payment(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        array $args,
-    ) {
-        $action = AdminResponder::body($request)['action'] ?? '';
+    public function payment(Request $request, string $number): Response
+    {
+        $action = self::body($request)['action'] ?? '';
         $reason = self::reason($request);
-        $admin = $this->view->adminId();
+        $admin = $this->adminId();
 
         return $this->act(
             $request,
-            $response,
-            (string) $args['number'],
+            $number,
             $action === 'refuse' ? 'refuse' : null,
             function (string $number, ?string $expected) use ($action, $reason, $admin): string {
                 switch ($action) {
@@ -174,28 +148,25 @@ final class AdminOrderController
 
     /**
      * Streams an order's proof of payment to a signed-in administrator only
-     * (N11; AdminAuthMiddleware guards the path). Unknown orders, orders
+     * (N11; the AdminAuth middleware guards the path). Unknown orders, orders
      * without a proof and missing files are 404.
      */
-    public function proof(ServerRequestInterface $request, ResponseInterface $response, array $args)
+    public function proof(Request $request, string $number): Response
     {
-        $order = $this->orders->findByNumber((string) $args['number']);
+        $order = $this->orders->findByNumber($number);
         $proof = $order === null ? null : $this->orders->proofFor((int) $order['id']);
-        $path = $proof === null || $this->proofs === null ? null : $this->proofs->locate($proof['path']);
+        $path = $proof === null ? null : $this->proofs->locate($proof['path']);
         $type = $path === null ? null : (self::PROOF_TYPES[pathinfo($path, PATHINFO_EXTENSION)] ?? null);
-        if ($path === null || $type === null || $this->streams === null) {
-            return $this->notFound($response);
-        }
+        abort_if($path === null || $type === null, 404);
 
-        return $response
-            ->withBody($this->streams->createStreamFromFile($path, 'rb'))
-            ->withHeader('Content-Type', $type)
-            ->withHeader('Content-Length', (string) filesize($path))
-            ->withHeader('Content-Disposition', 'inline')
-            ->withHeader('Cache-Control', 'no-store, private')
-            ->withHeader('X-Content-Type-Options', 'nosniff')
-            ->withHeader('Content-Security-Policy', "default-src 'none'; sandbox")
-            ->withHeader('X-Robots-Tag', 'noindex, nofollow');
+        return response()->file($path, [
+            'Content-Type' => $type,
+            'Content-Disposition' => 'inline',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'X-Robots-Tag' => 'noindex, nofollow',
+        ]);
     }
 
     /**
@@ -204,37 +175,30 @@ final class AdminOrderController
      *
      * @param callable(string, ?string): string $work returns the success message
      */
-    private function act(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        string $number,
-        ?string $dialog,
-        callable $work,
-    ) {
-        $expected = AdminResponder::body($request)['expected'] ?? null;
+    private function act(Request $request, string $number, ?string $dialog, callable $work): Response
+    {
+        $expected = self::body($request)['expected'] ?? null;
         $detail = '/admin/orders/' . rawurlencode($number);
         try {
-            $this->view->flash('success', $work($number, is_string($expected) ? $expected : null));
+            $this->flash('success', $work($number, is_string($expected) ? $expected : null));
         } catch (AdminActionException $failure) {
             if ($failure->field === 'reason' && $dialog !== null) {
-                $this->view->feedback('order-' . $dialog, ['reason' => self::reason($request)], [
+                $this->feedback('order-' . $dialog, ['reason' => self::reason($request)], [
                     'reason' => $failure->getMessage(),
                 ]);
 
-                return $this->view->redirect($response, $detail . '/' . $dialog);
+                return $this->redirect($detail . '/' . $dialog);
             }
-            $this->view->flash('error', $failure->getMessage());
+            $this->flash('error', $failure->getMessage());
         }
 
-        return $this->view->redirect($response, $detail);
+        return $this->redirect($detail);
     }
 
-    private function renderOrder(ResponseInterface $response, string $number, ?string $dialog)
+    private function renderOrder(string $number, ?string $dialog): Response
     {
         $order = $this->orders->findByNumber($number);
-        if ($order === null) {
-            return $this->notFound($response);
-        }
+        abort_if($order === null, 404);
         $status = (string) $order['status'];
         $payment = (string) $order['payment_status'];
         $method = (string) $order['payment_method'];
@@ -252,7 +216,7 @@ final class AdminOrderController
             'cancel' => $actions['cancel'], 'reject' => $actions['reject'], 'refuse' => $actions['review_payment'],
         ];
         $dialog = $dialog !== null && ($allowed[$dialog] ?? false) ? $dialog : null;
-        $feedback = $dialog === null ? null : $this->view->takeFeedback('order-' . $dialog);
+        $feedback = $dialog === null ? null : $this->takeFeedback('order-' . $dialog);
 
         $groups = [];
         foreach ($order['items'] as $item) {
@@ -264,7 +228,7 @@ final class AdminOrderController
             $groups[$key]['subtotal'] += (int) $item['line_total_centavos'];
         }
 
-        return $this->view->render($response->withStatus($feedback === null ? 200 : 422), 'order', [
+        return $this->page('order', [
             'active_nav' => 'orders',
             'order' => $order,
             'groups' => array_values($groups),
@@ -280,17 +244,11 @@ final class AdminOrderController
         ]);
     }
 
-    private static function reason(ServerRequestInterface $request): string
+    private static function reason(Request $request): string
     {
-        $reason = AdminResponder::body($request)['reason'] ?? '';
+        $reason = self::body($request)['reason'] ?? '';
 
         return is_string($reason) ? mb_substr($reason, 0, OrderService::MAX_REASON_LENGTH * 2) : '';
     }
 
-    private function notFound(ResponseInterface $response)
-    {
-        $response->getBody()->write(ErrorHandler::page(404));
-
-        return $response->withStatus(404)->withHeader('Content-Type', 'text/html; charset=UTF-8');
-    }
 }

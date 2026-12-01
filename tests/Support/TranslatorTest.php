@@ -6,7 +6,7 @@ namespace Tests\Support;
 
 use App\Support\MissingTranslationException;
 use App\Support\Translator;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * Translator contract (R33, N9): flat catalogs with {name} placeholders,
@@ -38,6 +38,7 @@ final class TranslatorTest extends TestCase
     {
         Translator::reset();
         Translator::failOnMissing(true);
+        parent::tearDown();
     }
 
     public function testTranslatesWithNamedPlaceholders(): void

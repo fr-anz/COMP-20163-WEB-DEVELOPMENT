@@ -1,90 +1,95 @@
 <?php
 
 /*
- * Admin routes (R17–R23, PRD 2.0 admin). The controllers are the Slim app's,
- * run through PsrAction; everything except sign-in needs AdminAuth.
+ * Admin routes (R17–R23 and the PRD 2.0 admin). Everything except sign-in
+ * needs a signed-in administrator; every response is marked noindex.
  */
 
-use App\Http\Controllers\Admin\AdminCategoryController as Categories;
-use App\Http\Controllers\Admin\AdminController as Admin;
-use App\Http\Controllers\Admin\AdminCustomerController as Customers;
-use App\Http\Controllers\Admin\AdminJournalController as Journal;
-use App\Http\Controllers\Admin\AdminOrderController as Orders;
-use App\Http\Controllers\Admin\AdminProductController as Products;
-use App\Http\Controllers\Admin\AdminWeaverController as Weavers;
+use App\Http\Controllers\Admin\AdminCategoryController;
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\AdminCustomerController;
+use App\Http\Controllers\Admin\AdminJournalController;
+use App\Http\Controllers\Admin\AdminOrderController;
+use App\Http\Controllers\Admin\AdminProductController;
+use App\Http\Controllers\Admin\AdminWeaverController;
 use App\Http\Middleware\AdminAuth;
-use App\Http\Staff\PsrAction;
+use App\Http\Middleware\NoIndex;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/admin/login', PsrAction::to(Admin::class, 'loginForm'));
-Route::post('/admin/login', PsrAction::to(Admin::class, 'login'));
+Route::middleware(NoIndex::class)->prefix('admin')->group(function (): void {
+    Route::get('/login', [AdminController::class, 'loginForm']);
+    Route::post('/login', [AdminController::class, 'login']);
 
-Route::middleware(AdminAuth::class)->group(function (): void {
-    $routes = [
-        ['POST', '/admin/logout', Admin::class, 'logout'],
-        ['GET', '/admin', Admin::class, 'dashboard'],
-        ['GET', '/admin/audit', Admin::class, 'audit'],
+    Route::middleware(AdminAuth::class)->group(function (): void {
+        Route::post('/logout', [AdminController::class, 'logout']);
+        Route::get('/', [AdminController::class, 'dashboard']);
+        Route::get('/audit', [AdminController::class, 'audit']);
 
-        ['GET', '/admin/products', Products::class, 'index'],
-        ['GET', '/admin/products/new', Products::class, 'createForm'],
-        ['POST', '/admin/products', Products::class, 'create'],
-        ['GET', '/admin/products/{id}/edit', Products::class, 'editForm'],
-        ['POST', '/admin/products/{id}', Products::class, 'update'],
-        ['GET', '/admin/products/{id}/archive', Products::class, 'archiveForm'],
-        ['POST', '/admin/products/{id}/archive', Products::class, 'archive'],
-        ['POST', '/admin/products/{id}/restore', Products::class, 'restore'],
-        ['POST', '/admin/products/{id}/stock', Products::class, 'adjust'],
-        ['POST', '/admin/products/{id}/approve', Products::class, 'approve'],
-        ['GET', '/admin/products/{id}/deactivate', Products::class, 'deactivateForm'],
-        ['POST', '/admin/products/{id}/deactivate', Products::class, 'deactivate'],
-        ['GET', '/admin/inventory', Products::class, 'inventory'],
-        ['GET', '/admin/inventory/{id}/adjust', Products::class, 'adjustForm'],
-        ['GET', '/admin/inventory/{id}/review', Products::class, 'review'],
+        Route::controller(AdminProductController::class)->group(function (): void {
+            Route::get('/products', 'index');
+            Route::get('/products/new', 'createForm');
+            Route::post('/products', 'create');
+            Route::get('/products/{id}/edit', 'editForm');
+            Route::post('/products/{id}', 'update');
+            Route::get('/products/{id}/archive', 'archiveForm');
+            Route::post('/products/{id}/archive', 'archive');
+            Route::post('/products/{id}/restore', 'restore');
+            Route::post('/products/{id}/stock', 'adjust');
+            Route::post('/products/{id}/approve', 'approve');
+            Route::get('/products/{id}/deactivate', 'deactivateForm');
+            Route::post('/products/{id}/deactivate', 'deactivate');
+            Route::get('/inventory', 'inventory');
+            Route::get('/inventory/{id}/adjust', 'adjustForm');
+            Route::get('/inventory/{id}/review', 'review');
+        });
 
-        ['GET', '/admin/orders', Orders::class, 'index'],
-        ['GET', '/admin/orders/{number}', Orders::class, 'show'],
-        ['GET', '/admin/orders/{number}/cancel', Orders::class, 'cancelForm'],
-        ['POST', '/admin/orders/{number}/status', Orders::class, 'updateStatus'],
-        ['POST', '/admin/orders/{number}/cancel', Orders::class, 'cancel'],
-        ['GET', '/admin/orders/{number}/reject', Orders::class, 'rejectForm'],
-        ['POST', '/admin/orders/{number}/reject', Orders::class, 'reject'],
-        ['GET', '/admin/orders/{number}/refuse', Orders::class, 'refuseForm'],
-        ['POST', '/admin/orders/{number}/payment', Orders::class, 'payment'],
-        ['GET', '/admin/orders/{number}/proof', Orders::class, 'proof'],
+        Route::controller(AdminOrderController::class)->group(function (): void {
+            Route::get('/orders', 'index');
+            Route::get('/orders/{number}', 'show');
+            Route::get('/orders/{number}/cancel', 'cancelForm');
+            Route::post('/orders/{number}/status', 'updateStatus');
+            Route::post('/orders/{number}/cancel', 'cancel');
+            Route::get('/orders/{number}/reject', 'rejectForm');
+            Route::post('/orders/{number}/reject', 'reject');
+            Route::get('/orders/{number}/refuse', 'refuseForm');
+            Route::post('/orders/{number}/payment', 'payment');
+            Route::get('/orders/{number}/proof', 'proof');
+        });
 
-        ['GET', '/admin/weavers', Weavers::class, 'index'],
-        ['GET', '/admin/weavers/new', Weavers::class, 'createForm'],
-        ['POST', '/admin/weavers', Weavers::class, 'create'],
-        ['GET', '/admin/weavers/{id}/edit', Weavers::class, 'editForm'],
-        ['POST', '/admin/weavers/{id}', Weavers::class, 'update'],
-        ['GET', '/admin/weavers/{id}/password', Weavers::class, 'passwordForm'],
-        ['POST', '/admin/weavers/{id}/password', Weavers::class, 'setPassword'],
-        ['GET', '/admin/weavers/{id}/deactivate', Weavers::class, 'deactivateForm'],
-        ['POST', '/admin/weavers/{id}/deactivate', Weavers::class, 'deactivate'],
-        ['POST', '/admin/weavers/{id}/reactivate', Weavers::class, 'reactivate'],
+        Route::controller(AdminWeaverController::class)->group(function (): void {
+            Route::get('/weavers', 'index');
+            Route::get('/weavers/new', 'createForm');
+            Route::post('/weavers', 'create');
+            Route::get('/weavers/{id}/edit', 'editForm');
+            Route::post('/weavers/{id}', 'update');
+            Route::get('/weavers/{id}/password', 'passwordForm');
+            Route::post('/weavers/{id}/password', 'setPassword');
+            Route::get('/weavers/{id}/deactivate', 'deactivateForm');
+            Route::post('/weavers/{id}/deactivate', 'deactivate');
+            Route::post('/weavers/{id}/reactivate', 'reactivate');
+        });
 
-        ['GET', '/admin/categories', Categories::class, 'index'],
-        ['GET', '/admin/categories/new', Categories::class, 'createForm'],
-        ['POST', '/admin/categories', Categories::class, 'create'],
-        ['GET', '/admin/categories/{id}/edit', Categories::class, 'editForm'],
-        ['POST', '/admin/categories/{id}', Categories::class, 'update'],
-        ['POST', '/admin/categories/{id}/deactivate', Categories::class, 'deactivate'],
-        ['POST', '/admin/categories/{id}/reactivate', Categories::class, 'reactivate'],
+        Route::controller(AdminCategoryController::class)->group(function (): void {
+            Route::get('/categories', 'index');
+            Route::get('/categories/new', 'createForm');
+            Route::post('/categories', 'create');
+            Route::get('/categories/{id}/edit', 'editForm');
+            Route::post('/categories/{id}', 'update');
+            Route::post('/categories/{id}/deactivate', 'deactivate');
+            Route::post('/categories/{id}/reactivate', 'reactivate');
+        });
 
-        ['GET', '/admin/customers', Customers::class, 'index'],
-        ['GET', '/admin/customers/{key}', Customers::class, 'show'],
+        Route::get('/customers', [AdminCustomerController::class, 'index']);
+        Route::get('/customers/{key}', [AdminCustomerController::class, 'show'])->where('key', '[a-f0-9]{64}');
 
-        ['GET', '/admin/journal', Journal::class, 'index'],
-        ['GET', '/admin/journal/new', Journal::class, 'createForm'],
-        ['POST', '/admin/journal', Journal::class, 'create'],
-        ['GET', '/admin/journal/{id}/edit', Journal::class, 'editForm'],
-        ['POST', '/admin/journal/{id}', Journal::class, 'update'],
-        ['POST', '/admin/journal/{id}/publish', Journal::class, 'publish'],
-        ['POST', '/admin/journal/{id}/unpublish', Journal::class, 'unpublish'],
-    ];
-
-    foreach ($routes as [$method, $uri, $controller, $action]) {
-        Route::match([$method], $uri, PsrAction::to($controller, $action))
-            ->where(['id' => '[0-9]+', 'key' => '[a-f0-9]{64}']);
-    }
+        Route::controller(AdminJournalController::class)->group(function (): void {
+            Route::get('/journal', 'index');
+            Route::get('/journal/new', 'createForm');
+            Route::post('/journal', 'create');
+            Route::get('/journal/{id}/edit', 'editForm');
+            Route::post('/journal/{id}', 'update');
+            Route::post('/journal/{id}/publish', 'publish');
+            Route::post('/journal/{id}/unpublish', 'unpublish');
+        });
+    });
 });
