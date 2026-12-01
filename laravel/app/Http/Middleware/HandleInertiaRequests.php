@@ -2,42 +2,45 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\CartService;
+use App\Support\Translator;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    /**
-     * The root template that's loaded on the first page visit.
-     *
-     * @see https://inertiajs.com/server-side-setup#root-template
-     *
-     * @var string
-     */
     protected $rootView = 'app';
 
-    /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
 
     /**
-     * Define the props that are shared by default.
-     *
-     * @see https://inertiajs.com/shared-data
+     * Props every page receives: the active language and its strings, the
+     * cart count for the header bag, and one-shot flash messages.
      *
      * @return array<string, mixed>
      */
     public function share(Request $request): array
     {
+        $translator = Translator::current();
+
         return [
             ...parent::share($request),
-            //
+            'appName' => config('app.name'),
+            'locale' => $translator->locale(),
+            'translations' => $translator->catalog(),
+            'cartCount' => fn () => $this->isStaff($request) ? 0 : (int) (app(CartService::class)->cart()['count'] ?? 0),
+            'flash' => [
+                'message' => fn () => $request->session()->get('message'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ];
+    }
+
+    private function isStaff(Request $request): bool
+    {
+        return $request->is('admin', 'admin/*', 'weaver', 'weaver/*');
     }
 }

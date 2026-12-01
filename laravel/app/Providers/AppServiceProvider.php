@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Services\AdminProductService;
+use App\Services\ImageUploadService;
+use App\Services\PaymentProofService;
+use App\Support\LaravelSessionStore;
+use App\Support\SessionStore;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use PDO;
@@ -18,6 +23,14 @@ class AppServiceProvider extends ServiceProvider
 
             return $pdo;
         });
+
+        $this->app->bind(SessionStore::class, fn ($app) => new LaravelSessionStore($app['session.store']));
+
+        // Files outside public/: administrator uploads and payment proofs live
+        // in the data directory (a mounted volume in production).
+        $this->app->bind(ImageUploadService::class, fn () => new ImageUploadService(config('habi.data_dir') . '/uploads'));
+        $this->app->bind(PaymentProofService::class, fn () => new PaymentProofService(config('habi.data_dir') . '/proofs'));
+        $this->app->bind(AdminProductService::class, fn ($app) => new AdminProductService($app[PDO::class], public_path()));
     }
 
     public function boot(): void

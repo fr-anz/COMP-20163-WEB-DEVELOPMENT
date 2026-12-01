@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | L0–L1 done on branch `feat/laravel-inertia` (2026-12-01) |
+| Status | L0–L2 done on branch `feat/laravel-inertia` (2026-12-01) |
 | Decision | D11 in `.context/decisions.md` |
 | Target | Laravel 13 · Inertia 3 · React 19 + TypeScript · SQLite · Vite |
 | Rule | Behaviour stays the same. PRD 2.0 (R#/N#) is the spec; this is a port, not a redesign. |
@@ -42,7 +42,7 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
 |---|---|---|
 | **L0** ✅ | Laravel + Inertia + React/TS skeleton, Habi CSS, fonts and images, one test page | — |
 | **L1** ✅ | Schema migration, services, translator, seeders; 197 ported service/schema/i18n tests pass; a copied Slim database migrates with its data kept | N7 |
-| **L2** | Shell layout (header, footer, cart drawer, language switch), SEO meta, error pages, EN/FIL | R26, R33, N1 |
+| **L2** ✅ | Shell layout (header, mobile menu, footer, EN \| FIL), server-printed SEO tags, standalone error pages, `t()`/`tn()` for React, hard-coded-text check | R26, R33, N1 |
 | **L3** | Storefront: home story, catalog + filters, product page with the 3D viewer, weavers, journal | R1–R6, R29–R31 |
 | **L4** | Cart and checkout v2 (COD, transfer, card simulator), order page, tracking | R7–R16 |
 | **L5** | Admin: login, dashboard, products, orders and payment transitions, proofs, weavers, categories, customers, journal | R17–R23 |
@@ -52,9 +52,9 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
 
 ## Decisions to make on the way
 
-- **CSS (before L2).** `app.css` is a frozen Tailwind v4 *output* file: only the utility classes already used by the Twig views
-  exist. React pages may only use those classes until the file is turned back into a Tailwind v4 source (`@theme` tokens from
-  the `theme` layer, components kept, utilities generated). Recommended: do that conversion at the start of L2.
+- **CSS (decided in L2).** `app.css` is a frozen Tailwind v4 *output* file: only the utility classes the Twig views used exist.
+  The port copies the Twig markup and classes 1:1, so every class exists and nothing drifts. New UI after the migration
+  either reuses existing classes or adds rules to `app.css`; turning it back into a Tailwind source is optional later work.
 - **SEO (L2).** Inertia renders pages in the browser. R26 needs title, description and Open Graph tags in the server HTML.
   Plan: pages pass a `meta` prop and `app.blade.php` prints the tags; Inertia SSR (a Node process) is not needed and would
   strain the e2-micro VM.
@@ -72,8 +72,9 @@ Not ported, with where they go:
 | Slim test | Replaced by |
 |---|---|
 | `Services/CheckoutFlowTest`, `CheckoutV2FlowTest` (drive the Slim controller) | L4 feature tests |
-| `Http/*`, `Middleware/*`, `Views/ContentMacrosTest` | feature tests in the phase that ports the page |
-| `I18n/HardcodedStringsTest` (scans Twig and customer JS) | L2: the same check over `resources/js` |
+| `Http/LanguageSwitchTest`, `Middleware/LocaleMiddlewareTest`, `Middleware/ErrorHandlerTest` | `tests/Http/ShellTest` (L2) |
+| other `Http/*`, `Middleware/*`, `Views/ContentMacrosTest` | feature tests in the phase that ports the page |
+| `I18n/HardcodedStringsTest` (scans Twig and customer JS) | same check over customer `.tsx` files (L2) |
 | `CartServiceTest::testCsrfToken…`, `Support/EnvTest`, `TranslationExtensionTest`, `Console/ReseedCommandTest` | dropped: Laravel's CSRF, env, React `t()` and `db:seed` replace that code |
 
 ## Commands (in `laravel/`)

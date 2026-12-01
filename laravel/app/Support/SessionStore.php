@@ -9,7 +9,7 @@ namespace App\Support;
  * array by reference keeps the store live: writes through the wrapper land in
  * $_SESSION immediately, and tests can share state by wrapping the same array.
  */
-final class SessionStore
+class SessionStore
 {
     /** @var array<string, mixed> */
     private array $data;

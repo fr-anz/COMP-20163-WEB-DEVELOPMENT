@@ -162,6 +162,20 @@ final class Translator
      *
      * @return array<string, string>
      */
+    /**
+     * Every string in the active language, with English filling any gap: the
+     * catalog the React pages read through t().
+     *
+     * @return array<string, string>
+     */
+    public function catalog(): array
+    {
+        return array_merge(
+            $this->catalogs[self::DEFAULT_LOCALE] ?? [],
+            $this->catalogs[$this->locale] ?? []
+        );
+    }
+
     public function prefixed(string $prefix): array
     {
         $strings = [];
