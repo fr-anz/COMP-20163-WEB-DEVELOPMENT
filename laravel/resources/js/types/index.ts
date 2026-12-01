@@ -3,8 +3,8 @@ export type SharedProps = {
     appName: string;
     locale: 'en' | 'fil';
     translations: Record<string, string>;
-    cartCount: number;
-    flash: { message?: string | null; error?: string | null };
+    cart: Cart | null;
+    toast: { id: string; text: string; error: boolean } | null;
     errors: Record<string, string>;
 };
 
@@ -68,4 +68,46 @@ export type Article = {
     cover_path: string | null;
     published_on: string | null;
     published_label: string | null;
+};
+
+export type CartLine = {
+    product_id: number;
+    slug: string;
+    name: string;
+    image_path: string;
+    materials: string;
+    price_centavos: number;
+    stock: number;
+    quantity: number;
+    line_total_centavos: number;
+};
+
+/** CartService::cart(): the authoritative bag. */
+export type Cart = {
+    lines: CartLine[];
+    count: number;
+    subtotal_centavos: number;
+    notices: string[];
+};
+
+export type OrderItem = { name_snapshot: string; qty: number };
+export type OrderEvent = { field: 'status' | 'payment_status'; old_value: string | null; new_value: string; created_at: string; time_label?: string; time_iso?: string };
+
+export type Order = {
+    order_number: string;
+    status: string;
+    payment_method: string;
+    payment_status: string;
+    payment_brand: string | null;
+    payment_last4: string | null;
+    customer_name: string;
+    shipping_address1: string;
+    shipping_address2: string;
+    shipping_city: string;
+    shipping_postal_code: string;
+    shipping_region: string;
+    total_centavos: number;
+    rejection_reason?: string | null;
+    items: OrderItem[];
+    events?: OrderEvent[];
 };

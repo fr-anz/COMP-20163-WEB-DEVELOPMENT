@@ -14,6 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // The ported services validate and trim raw strings themselves (as in
+        // the Slim app); Laravel's trim/empty-to-null rewriting would change
+        // what they see.
+        $middleware->remove([
+            \Illuminate\Foundation\Http\Middleware\TrimStrings::class,
+            \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        ]);
         $middleware->encryptCookies(except: [SetLocale::COOKIE]);
         $middleware->web(append: [
             SetLocale::class,

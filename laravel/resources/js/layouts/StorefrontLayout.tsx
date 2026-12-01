@@ -4,6 +4,8 @@ import Icon from '@/components/Icon';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import PageHead from '@/components/PageHead';
 import Wordmark from '@/components/Wordmark';
+import CartDrawer from '@/components/cart/CartDrawer';
+import Toasts from '@/components/cart/Toasts';
 import { useT } from '@/lib/i18n';
 import type { Meta, SharedProps } from '@/types';
 
@@ -32,7 +34,10 @@ type Props = {
  */
 export default function StorefrontLayout({ children, meta, activeNav, overlays }: Props) {
     const { t, tn } = useT();
-    const { appName, cartCount } = usePage<SharedProps>().props;
+    const { appName, cart } = usePage<SharedProps>().props;
+    const cartCount = cart?.count ?? 0;
+    const drawer = useRef<HTMLDialogElement>(null);
+    const drawerOpener = useRef<HTMLElement | null>(null);
     const menu = useRef<HTMLDialogElement>(null);
     const opener = useRef<HTMLButtonElement>(null);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -54,7 +59,45 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
         }
         const onClose = () => {
             setMenuOpen(false);
-            opener.current?.focus();
+            // Never pull focus out of the cart drawer opened from the menu.
+            if (!document.querySelector('dialog[open]')) {
+                opener.current?.focus();
+            }
+        };
+        dialog.addEventListener('close', onClose);
+        return () => dialog.removeEventListener('close', onClose);
+    }, []);
+
+    // The bag control stays a /cart link; with <dialog> support it opens the
+    // drawer instead (closing the mobile menu first), and focus returns to
+    // the header bag when the drawer closes.
+    const openDrawer = (event: React.MouseEvent<Element>) => {
+        const dialog = drawer.current;
+        if (!dialog || typeof dialog.showModal !== 'function') {
+            return;
+        }
+        event.preventDefault();
+        drawerOpener.current = event.currentTarget.closest('#mobile-menu')
+            ? document.querySelector<HTMLElement>('header [data-cart-bag]')
+            : (event.currentTarget as HTMLElement);
+        closeMenu();
+        dialog.showModal();
+        dialog.querySelector<HTMLElement>('[data-cart-close]')?.focus();
+    };
+    const closeDrawer = () => {
+        if (drawer.current?.open) {
+            drawer.current.close();
+        }
+    };
+
+    useEffect(() => {
+        const dialog = drawer.current;
+        if (!dialog) {
+            return;
+        }
+        const onClose = () => {
+            drawerOpener.current?.focus();
+            drawerOpener.current = null;
         };
         dialog.addEventListener('close', onClose);
         return () => dialog.removeEventListener('close', onClose);
@@ -114,7 +157,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                         <Link href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="icon-btn relative">
                             <Icon name="search" />
                         </Link>
-                        <Link href="/cart" data-cart-bag className="icon-btn relative" aria-label={bagLabel} title={bagTitle}>
+                        <Link href="/cart" data-cart-bag className="icon-btn relative" aria-label={bagLabel} title={bagTitle} onClick={openDrawer}>
                             <Icon name="bag" />
                             <span
                                 className="absolute top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-sm bg-action px-1 text-[11px] font-bold text-on-action"
@@ -162,7 +205,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                                 </li>
                             ))}
                             <li className="mt-2 border-t border-line pt-2">
-                                <Link href="/cart" className="flex h-12 w-full items-center gap-3 rounded-control px-3 text-left font-medium hover:bg-inset">
+                                <Link href="/cart" data-cart-bag className="flex h-12 w-full items-center gap-3 rounded-control px-3 text-left font-medium hover:bg-inset" onClick={openDrawer}>
                                     <Icon name="bag" /> {t('shell.your_bag')}
                                     {cartCount > 0 && <span className="sr-only">, {tn('shell.items', cartCount)}</span>}
                                 </Link>
@@ -226,6 +269,8 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 </div>
             </footer>
 
+            {cart && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}
+            <Toasts />
             {overlays}
         </>
     );

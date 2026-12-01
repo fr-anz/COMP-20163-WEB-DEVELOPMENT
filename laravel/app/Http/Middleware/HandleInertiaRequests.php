@@ -31,11 +31,11 @@ class HandleInertiaRequests extends Middleware
             'appName' => config('app.name'),
             'locale' => $translator->locale(),
             'translations' => $translator->catalog(),
-            'cartCount' => fn () => $this->isStaff($request) ? 0 : (int) (app(CartService::class)->cart()['count'] ?? 0),
-            'flash' => [
-                'message' => fn () => $request->session()->get('message'),
-                'error' => fn () => $request->session()->get('error'),
-            ],
+            // The authoritative bag (lines, count, subtotal, stock notices) for
+            // the header badge and the cart drawer; null on staff screens.
+            'cart' => fn () => $this->isStaff($request) ? null : app(CartService::class)->cart(),
+            // One-time confirmation or error after a cart change.
+            'toast' => fn () => $request->session()->get('toast'),
         ];
     }
 
