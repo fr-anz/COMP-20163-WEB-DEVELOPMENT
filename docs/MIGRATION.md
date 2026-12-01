@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | L0 skeleton done on branch `feat/laravel-inertia` (2026-12-01) |
+| Status | L0–L1 done on branch `feat/laravel-inertia` (2026-12-01) |
 | Decision | D11 in `.context/decisions.md` |
 | Target | Laravel 13 · Inertia 3 · React 19 + TypeScript · SQLite · Vite |
 | Rule | Behaviour stays the same. PRD 2.0 (R#/N#) is the spec; this is a port, not a redesign. |
@@ -23,9 +23,9 @@ Inertia lets pages be written as React components while routing, validation, aut
 
 | Slim app | Laravel app |
 |---|---|
-| `migrations/*.sql`, `HeritageUpgrade.php` | `database/migrations/*` with the **same table and column names**, so the production SQLite file can be copied over at cutover |
-| `seed/`, `Bootstrap/Seeder.php`, `SampleContent.php` | `database/seeders/*` |
-| `src/Services/*` (raw PDO) | `app/Models/*` (Eloquent) + `app/Services/*` for the business rules (stock, orders, transitions, earnings) |
+| `migrations/*.sql`, `Initializer`, `HeritageUpgrade.php` | `database/sql/*.sql` + `app/Schema/*`, run by one Laravel migration (`create_habi_schema`). Same tables and columns; an existing Slim database (v1 or v2) is upgraded in place, never reseeded. |
+| `Bootstrap/Seeder.php`, `SampleContent.php`, `ProductCatalog.php` | `app/Seed/*`, called by `DatabaseSeeder` only when there is no administrator yet |
+| `src/Services/*` (raw PDO) | `app/Services/*`, moved **unchanged** (namespace only) and given Laravel's SQLite PDO handle. Behaviour and their tests stay identical; queries can move to Eloquent later where that makes them easier to read. |
 | `src/Controllers/*` + `*Routes.php` | `routes/web.php` + `app/Http/Controllers/*` + Form Requests for validation |
 | `CsrfMiddleware`, `Session`, `AuthService` | Laravel's built-in CSRF, sessions, rate limiting and auth guards (`admin`, `weaver`) |
 | `Translator`, `LocaleMiddleware`, `lang/*.php` | `lang/en`, `lang/fil` + a locale middleware; the active catalog is shared to React as an Inertia prop |
@@ -41,7 +41,7 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
 | Phase | Scope | PRD |
 |---|---|---|
 | **L0** ✅ | Laravel + Inertia + React/TS skeleton, Habi CSS, fonts and images, one test page | — |
-| **L1** | Schema as Laravel migrations, Eloquent models, seeders (4 products, weavers, journal); data-copy check against a Slim SQLite file | N7 |
+| **L1** ✅ | Schema migration, services, translator, seeders; 197 ported service/schema/i18n tests pass; a copied Slim database migrates with its data kept | N7 |
 | **L2** | Shell layout (header, footer, cart drawer, language switch), SEO meta, error pages, EN/FIL | R26, R33, N1 |
 | **L3** | Storefront: home story, catalog + filters, product page with the 3D viewer, weavers, journal | R1–R6, R29–R31 |
 | **L4** | Cart and checkout v2 (COD, transfer, card simulator), order page, tracking | R7–R16 |
@@ -62,6 +62,19 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
   is accepted unless the owner says otherwise.
 - **Server for production (L8).** Laravel 13 needs PHP 8.3+. Options: `php artisan serve` with `PHP_CLI_SERVER_WORKERS` (closest
   to today) or FrankenPHP. Choose at L8.
+
+## Test parity
+
+Ported in L1: `tests/Services/*` (except the two checkout-controller tests), `tests/Bootstrap/*` → `tests/Schema/*`,
+`PlainTextTest`, `TranslatorTest`, `CatalogParityTest` (now scans `app/` and `resources/js/`).
+Not ported, with where they go:
+
+| Slim test | Replaced by |
+|---|---|
+| `Services/CheckoutFlowTest`, `CheckoutV2FlowTest` (drive the Slim controller) | L4 feature tests |
+| `Http/*`, `Middleware/*`, `Views/ContentMacrosTest` | feature tests in the phase that ports the page |
+| `I18n/HardcodedStringsTest` (scans Twig and customer JS) | L2: the same check over `resources/js` |
+| `CartServiceTest::testCsrfToken…`, `Support/EnvTest`, `TranslationExtensionTest`, `Console/ReseedCommandTest` | dropped: Laravel's CSRF, env, React `t()` and `db:seed` replace that code |
 
 ## Commands (in `laravel/`)
 

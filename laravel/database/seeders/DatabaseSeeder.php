@@ -2,24 +2,25 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Seed\Seeder as HabiSeeder;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Seeds the demo admin, weavers, catalog and journal once. A database that
+     * already has an administrator (for example a copied production file) is
+     * never reseeded.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (DB::table('admins')->exists()) {
+            $this->command?->info('Habi data already present; nothing seeded.');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+            return;
+        }
+
+        DB::transaction(fn () => HabiSeeder::seed(DB::connection()->getPdo()));
     }
 }
