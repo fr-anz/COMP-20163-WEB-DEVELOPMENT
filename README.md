@@ -49,7 +49,7 @@ An existing Slim database (v1 or v2) can be used as is: point `DB_DATABASE` at i
 
 ## Data and intentional reset
 
-Money is integer centavos (₱1 = 100). Product images use the published reference's SVG illustration family; each product has a procedural `three_config` for the 3D viewer. Schema: [`database/sql/`](database/sql/) run by the `create_habi_schema` migration ([`app/Schema/`](app/Schema/)); seed content: [`app/Seed/`](app/Seed/).
+Money is integer centavos (₱1 = 100). Product images use the published reference's SVG illustration family; each product has a procedural `three_config` for the 3D viewer. Schema: the [`create_habi_schema`](database/migrations/2026_12_01_000000_create_habi_schema.php) migration (it also upgrades databases from before PRD 2.0 through [`app/Database/SchemaV2Upgrade.php`](app/Database/SchemaV2Upgrade.php)); seed content: [`database/seeders/`](database/seeders/).
 
 ```sh
 php artisan migrate:fresh --seed
@@ -254,10 +254,9 @@ product description/story, weaver story, category name and journal title/excerpt
 to English when empty; the sample data has no Filipino content yet, and the Filipino UI copy
 still needs a fluent speaker's review (BUILD M14).
 
-Adding a string: add the same key to `lang/en.php` and `lang/fil.php` (flat `area.name => text`,
-`{name}` placeholders, `key.one`/`key.other` for plurals), then use `const { t, tn } = useT()` and
-`t('area.name', { name: x })` in a React component, or `Translator::translate('area.name', ['name' => $x])`
-in PHP. Every page receives the active language's strings. `php artisan test` fails on keys missing
+Adding a string: add the same key to `lang/en.json` and `lang/fil.json` (flat `"area.name": "text"`,
+`:name` placeholders, `key.one`/`key.other` for plurals), then use `const { t, tn } = useT()` and
+`t('area.name', { name: x })` in a React component, or `__('area.name', ['name' => $x])` in PHP. Every page receives the active language's strings. `php artisan test` fails on keys missing
 from either catalog (`tests/I18n/CatalogParityTest`) and on hard-coded customer text in React
 components (`tests/I18n/HardcodedStringsTest`).
 
@@ -340,7 +339,7 @@ lookups from one client lock it for 60 seconds. Results show status, payment sta
 event history, items, total and the delivery city/region only.
 
 **Sample transfer accounts (fictional, shown by the transfer method):** defined in
-[`app/Seed/SampleContent.php`](app/Seed/SampleContent.php). The institutions and
+[`database/seeders/SampleContent.php`](database/seeders/SampleContent.php). The institutions and
 numbers do not exist; never replace them with a real account in this repository.
 
 | Method | Provider | Account name | Number |

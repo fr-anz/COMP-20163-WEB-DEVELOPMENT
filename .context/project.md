@@ -7,8 +7,8 @@ Completion = live habi.theavenir.dev + PRD 2.0 R#/N# verified + evaluation (M15)
 (D11, L0–L8); M15 open; status in state.md and docs/BUILD.md.
 Constraints/conventions: PHP 8.3+ Laravel 13 + Inertia 3 + React/TS (D11, docs/MIGRATION.md), Composer/npm allowed, PSR-12, no real
 payments, no secrets in repo; follow .context/rules.md; docs pipeline in docs/ (PRD owns R# IDs).
-Structure: routes/, app/Http (controllers; Admin/Weaver via app/Http/Staff/PsrAction), app/Services, app/Schema +
-database/sql (schema), app/Seed, resources/js/Pages (React), lang/en.php|fil.php, tests/.
+Structure: routes/{web,admin,weaver}.php, app/Http (controllers, middleware), app/Services, app/Database +
+database/migrations (schema), database/seeders, resources/js/Pages (React), lang/{en,fil}.json, tests/.
 Planning docs in docs/; PRD owns R# IDs, DSD owns visual/asset policy and implemented shell APIs.
 Commands: `composer install && npm install`; `.env` per README; `php artisan migrate && php artisan db:seed`;
 `composer run dev`; `php artisan test`; `vendor/bin/pint --test`; `npx tsc --noEmit`; `npm run build`; `docker build -t habi .`.

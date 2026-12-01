@@ -1,5 +1,7 @@
 # DSD — Habi Design System
 
+> **Implementation note (D11/D12, 2026-12-01):** the app now runs on Laravel + Inertia/React. Design rules here still apply; file and class names that refer to Slim, Twig or `src/` map to their Laravel equivalents as listed in [MIGRATION.md](MIGRATION.md#where-things-are-now).
+
 | | |
 |---|---|
 | Version | 2.2 · 2026-11-21 (PRD 2.0 planned screens added in §4) |
