@@ -25,7 +25,7 @@ final class HardcodedStringsTest extends TestCase
             if (!$file->isFile() || $file->getExtension() !== 'tsx' || basename($path) === 'Icon.tsx') {
                 continue;
             }
-            if (preg_match('#/(Pages/(Admin|Weaver)|layouts/(Admin|Weaver)|components/(admin|weaver))#', $path) === 1) {
+            if (preg_match('#/(Pages/(Admin|Weaver)|layouts/(Admin|Weaver|Staff)|components/(admin|weaver))#', $path) === 1) {
                 continue;
             }
             $files[] = $path;

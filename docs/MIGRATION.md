@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | L0–L4 done on branch `feat/laravel-inertia` (2026-12-01) |
+| Status | L0–L5 done on branch `feat/laravel-inertia` (2026-12-01) |
 | Decision | D11 in `.context/decisions.md` |
 | Target | Laravel 13 · Inertia 3 · React 19 + TypeScript · SQLite · Vite |
 | Rule | Behaviour stays the same. PRD 2.0 (R#/N#) is the spec; this is a port, not a redesign. |
@@ -45,10 +45,18 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
 | **L2** ✅ | Shell layout (header, mobile menu, footer, EN \| FIL), server-printed SEO tags, standalone error pages, `t()`/`tn()` for React, hard-coded-text check | R26, R33, N1 |
 | **L3** ✅ | Storefront: home story (motion in `lib/storyMotion.ts`), catalog + filters, product page with the 3D viewer (`lib/productViewer.ts` + `viewer/*`, Three.js 0.160.1 from npm), weavers, journal, uploads | R1–R6, R29–R31 |
 | **L4** ✅ | Cart (shared to every page, drawer, toasts, one change at a time), checkout v2 (COD, transfer + proof, card simulator), order page, tracking | R7–R16 |
-| **L5** | Admin: login, dashboard, products, orders and payment transitions, proofs, weavers, categories, customers, journal | R17–R23 |
+| **L5** ✅ | Admin: sign-in, dashboard, products, inventory, audit, orders and payment transitions, proofs, weavers, categories, customers, journal (controllers run through `PsrAction`) | R17–R23 |
 | **L6** | Weaver portal: login, listings, stock, orders, earnings, profile | weaver R# |
 | **L7** | Parity pass: every Slim test has a Laravel counterpart; 360 px and keyboard checks | N# |
 | **L8** | Cutover: move to root, Dockerfile (PHP 8.3+, Node build stage), CI, deploy, production data copy with backup | N6 |
+
+## Admin and weaver controllers
+
+The Slim admin and weaver controllers are kept as they were (PSR-7 `request, response, args` methods; only return types
+dropped) and live in `app/Http/Controllers/Admin` and `.../Weaver`. `App\Http\Staff\PsrAction` builds the PSR-7 request
+from Laravel's, calls the method and converts the answer; `StaffResponder` renders `Pages/Admin/*` or `Pages/Weaver/*` with
+the same flash/feedback session keys. This kept every rule and message identical; rewriting them as plain Laravel
+controllers is optional clean-up for later.
 
 ## Behaviour notes
 
@@ -81,6 +89,7 @@ Not ported, with where they go:
 | `Http/LanguageSwitchTest`, `Middleware/LocaleMiddlewareTest`, `Middleware/ErrorHandlerTest` | `tests/Http/ShellTest` (L2) |
 | `Http/HeritagePagesTest`, storefront half of `FilipinoPagesTest` | `tests/Http/StorefrontPagesTest` (L3) |
 | `Views/ContentMacrosTest` | dropped: React escapes text itself; `components/Content.tsx` keeps the same paragraph and source rules |
+| `Http/AdminRoutesTest`, `Middleware/AdminAuthMiddlewareTest` | `tests/Http/AdminRoutesTest` (L5) |
 | other `Http/*`, `Middleware/*` | feature tests in the phase that ports the page |
 | `I18n/HardcodedStringsTest` (scans Twig and customer JS) | same check over customer `.tsx` files (L2) |
 | `CartServiceTest::testCsrfToken…`, `Support/EnvTest`, `TranslationExtensionTest`, `Console/ReseedCommandTest` | dropped: Laravel's CSRF, env, React `t()` and `db:seed` replace that code |

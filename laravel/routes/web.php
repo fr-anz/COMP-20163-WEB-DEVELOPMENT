@@ -40,4 +40,6 @@ Route::get('/order/{orderNumber}', [CheckoutController::class, 'confirmation']);
 Route::get('/track', [TrackController::class, 'form']);
 Route::post('/track', [TrackController::class, 'lookup']);
 
+require __DIR__ . '/admin.php';
+
 Route::fallback(fn () => abort(404));

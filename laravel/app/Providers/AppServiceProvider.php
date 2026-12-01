@@ -24,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
             return $pdo;
         });
 
+        $this->app->bind(\Psr\Http\Message\StreamFactoryInterface::class, \Nyholm\Psr7\Factory\Psr17Factory::class);
         $this->app->bind(SessionStore::class, fn ($app) => new LaravelSessionStore($app['session.store']));
 
         // Files outside public/: administrator uploads and payment proofs live
