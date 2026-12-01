@@ -41,5 +41,6 @@ Route::get('/track', [TrackController::class, 'form']);
 Route::post('/track', [TrackController::class, 'lookup']);
 
 require __DIR__ . '/admin.php';
+require __DIR__ . '/weaver.php';
 
 Route::fallback(fn () => abort(404));
