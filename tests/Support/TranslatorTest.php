@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Support;
+namespace Tests\Support;
 
-use Habi\Support\MissingTranslationException;
-use Habi\Support\Translator;
+use App\Support\MissingTranslationException;
+use App\Support\Translator;
 use PHPUnit\Framework\TestCase;
 
 /**

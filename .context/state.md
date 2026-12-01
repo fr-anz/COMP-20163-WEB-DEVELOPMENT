@@ -1,7 +1,7 @@
 # State
 
 Updated: 2026-12-01.
-Objective: D11 — port Habi from Slim to Laravel 13 + Inertia 3 + React/TS in `laravel/` (docs/MIGRATION.md). Slim app at root stays live until L8 cutover.
-Progress: branch `feat/laravel-inertia` (from `dev` adac949): L0 skeleton (Inertia root view, React/TS entry, Habi CSS/fonts/images, Home test page, Tailwind removed). D11 recorded; PRD §8, project.md, BUILD pointer updated (the Slim Docker allowlist already excludes `laravel/`).
-Checks: in `laravel/` — `npx tsc --noEmit` OK, `npm run build` OK, `php artisan test` 2/2, curl `/` renders the Inertia page and fonts return 200. No browser check.
-Blocker/next: owner review + commit; then L1 (schema, models, seeders). Decide CSS source conversion before L2. Still open from M14: Filipino review, M15 evaluation, dev → main release.
+Objective: D11 Laravel + Inertia migration — done through L8 on branch `feat/laravel-inertia` (not merged, not deployed).
+Progress: commits L0–L8: schema/services/seed (L1), shell+SEO+EN/FIL (L2), storefront (L3), cart/checkout/track (L4), admin (L5), weaver (L6), parity (L7), cutover to repo root + Docker/CI/Render/README (L8). Slim app removed from the tree; it remains on `dev`/`main`.
+Checks: 296 PHPUnit tests pass (also without `.env`); Pint, `tsc`, `composer validate --strict`, `npm run build` clean; curl drive of all 57 screens + React server-render of each, no errors; entrypoint run locally on a Slim DB copy (backup, migrate, no reseed, https canonical). Not run: real browser (Playwright download blocked), `docker build` (no local daemon).
+Blocker/next: owner review → merge to `dev` (CI builds/boots image) → backup `/srv/habi/data` → release; manual browser pass (3D viewer, dialogs, 360 px). Still open: M15, Filipino review.

@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
 use RuntimeException;
 

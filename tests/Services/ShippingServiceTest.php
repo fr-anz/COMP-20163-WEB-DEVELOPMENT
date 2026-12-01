@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\ShippingService;
+use App\Services\ShippingService;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 

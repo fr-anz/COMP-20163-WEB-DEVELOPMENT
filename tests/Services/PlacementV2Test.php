@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Services\PaymentProofService;
-use Habi\Support\Env;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use App\Services\PaymentProofService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 use Nyholm\Psr7\Stream;
 use Nyholm\Psr7\UploadedFile;
 use PDO;
@@ -192,7 +191,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     public function testConcurrentLastItemPlacementsNeverOversellForAnyMethod(): void
     {
-        $dsn = (string) Env::get('DB_DSN');
+        $dsn = $this->dsn();
         foreach (['cod', 'transfer', 'card'] as $method) {
             $product = $this->insertProduct('race-' . $method, 'Race ' . $method, 70000, 1);
             $startAt = sprintf('%.6F', microtime(true) + 1.0);

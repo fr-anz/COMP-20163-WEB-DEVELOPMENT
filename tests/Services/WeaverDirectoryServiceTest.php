@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\WeaverDirectoryService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\HeritageUpgrade;
+use App\Schema\Initializer;
+use App\Services\WeaverDirectoryService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class WeaverDirectoryServiceTest extends IsolatedDatabaseTestCase
 {

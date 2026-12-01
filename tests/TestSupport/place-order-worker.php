@@ -6,12 +6,14 @@ declare(strict_types=1);
 // a product from its own database connection, after a shared start time,
 // and prints ok/stock/<class> on stdout.
 
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Services\PaymentProofService;
-use Habi\Support\Database;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use App\Services\PaymentProofService;
+use App\Support\Translator;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
+Translator::setCurrent(Translator::fromDirectory(dirname(__DIR__, 2) . '/lang'));
 
 [, $dsn, $proofDirectory, $productId, $price, $method, $key, $proof, $startAt] = $argv;
 
@@ -26,7 +28,7 @@ $shipping = [
     'region' => 'metro_manila',
 ];
 
-$orders = new OrderService(Database::connection($dsn), new PaymentProofService($proofDirectory));
+$orders = new OrderService(IsolatedDatabaseTestCase::connect($dsn), new PaymentProofService($proofDirectory));
 while (microtime(true) < (float) $startAt) {
     usleep(1000);
 }

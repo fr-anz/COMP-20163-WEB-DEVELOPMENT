@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\CheckoutException;
-use Habi\Services\PaymentProofService;
+use App\Services\CheckoutException;
+use App\Services\PaymentProofService;
 use Nyholm\Psr7\Stream;
 use Nyholm\Psr7\UploadedFile;
 use PHPUnit\Framework\TestCase;

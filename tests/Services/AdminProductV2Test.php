@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\AdminProductService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Schema\HeritageUpgrade;
+use App\Schema\Initializer;
+use App\Services\AdminActionException;
+use App\Services\AdminProductService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Product form v2 (PRD R20, R29, R40, R41): a real active weaver is

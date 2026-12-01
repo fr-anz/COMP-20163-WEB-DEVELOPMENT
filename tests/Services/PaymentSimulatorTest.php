@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\PaymentSimulator;
+use App\Services\PaymentSimulator;
 use PHPUnit\Framework\TestCase;
 
 /**

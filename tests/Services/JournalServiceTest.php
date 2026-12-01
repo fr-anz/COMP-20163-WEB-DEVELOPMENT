@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\JournalService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\JournalService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class JournalServiceTest extends IsolatedDatabaseTestCase
 {

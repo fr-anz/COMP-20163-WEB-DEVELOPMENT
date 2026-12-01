@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\ProductService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\HeritageUpgrade;
+use App\Schema\Initializer;
+use App\Services\ProductService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class ProductServiceTest extends IsolatedDatabaseTestCase
 {

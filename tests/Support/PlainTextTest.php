@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Support;
+namespace Tests\Support;
 
-use Habi\Support\PlainText;
+use App\Support\PlainText;
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\AdminActionException;
-use Habi\Services\ImageUploadService;
+use App\Services\AdminActionException;
+use App\Services\ImageUploadService;
 use Nyholm\Psr7\Stream;
 use Nyholm\Psr7\UploadedFile;
 use PHPUnit\Framework\TestCase;

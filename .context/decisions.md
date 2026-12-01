@@ -63,3 +63,8 @@
 - **Reason:** the professor now allows other languages (user, 2026-12-01). The owner finds the hand-built Slim plumbing hard to read and mostly vibecodes; Laravel provides auth, CSRF, validation, migrations and translations built in, and Inertia lets the UI be written in React.
 - **Alternatives considered:** Next.js + TypeScript (full rewrite, loses PHP services and tests); staying on Slim; Symfony (verbose).
 - **Consequences:** PRD §8's PHP-only constraint is lifted; DSD's "no React runtime or Tailwind build" rule no longer holds for the new app; M15 waits for or runs on the new app.
+
+## D12 — 2026-12-01 — made during the migration (D11) — Laravel cutover details
+- **Decision:** admin and weaver controllers keep their Slim (PSR-7) methods behind `App\Http\Staff\PsrAction`; services stay plain PHP on Laravel's PDO; `app.css` stays the frozen Tailwind output; SEO tags are printed by Blade from a `meta` prop (no Inertia SSR server); Laravel's TrimStrings/ConvertEmptyStringsToNull are removed; production runs PHP's built-in server via `docker/entrypoint.sh`, which creates/keeps `APP_KEY` on the volume and backs up a Slim database once before migrating.
+- **Reason:** keep every rule, message and test identical while porting; avoid a Node process on the e2-micro VM; keep the one-volume deployment.
+- **Consequences:** rewriting the staff controllers as plain Laravel controllers and services as Eloquent is optional later clean-up (docs/MIGRATION.md).

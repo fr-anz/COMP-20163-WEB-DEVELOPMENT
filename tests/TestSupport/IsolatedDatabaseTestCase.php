@@ -2,48 +2,38 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\TestSupport;
+namespace Tests\TestSupport;
 
-use Habi\Support\Database;
-use Habi\Support\Env;
 use PDO;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
- * Gives every test an isolated temporary SQLite database and a controlled
- * environment, independent of the developer's real .env file.
+ * Service tests from the Slim app: each test gets its own SQLite file and a
+ * plain PDO handle (the ported services take PDO), with the demo admin
+ * credentials in config so Initializer can seed.
  */
 abstract class IsolatedDatabaseTestCase extends TestCase
 {
-    private const MANAGED_KEYS = [
-        'DB_DSN',
-        'ADMIN_SEED_EMAIL',
-        'ADMIN_SEED_PASSWORD_HASH',
-        'ADMIN_SEED_NAME',
-    ];
-
     private ?string $tempDir = null;
-    private EnvironmentSnapshot $environmentSnapshot;
+    private ?PDO $pdo = null;
 
     protected function setUp(): void
     {
-        $this->environmentSnapshot = new EnvironmentSnapshot(self::MANAGED_KEYS);
-        $this->clearEnvironment();
+        parent::setUp();
 
         $this->tempDir = sys_get_temp_dir() . '/habi-test-' . getmypid() . '-' . uniqid();
         $this->assertTrue(mkdir($this->tempDir, 0775, true), 'Failed to create test fixture directory.');
 
-        $_ENV['DB_DSN'] = 'sqlite:' . $this->tempDir . '/app.sqlite';
-        $_ENV['ADMIN_SEED_EMAIL'] = 'admin@example.test';
-        $_ENV['ADMIN_SEED_PASSWORD_HASH'] = password_hash('habi-demo-password', PASSWORD_DEFAULT);
-        $_ENV['ADMIN_SEED_NAME'] = 'Demo administrator';
-
-        Env::reset();
+        config([
+            'habi.admin_seed.email' => 'admin@example.test',
+            'habi.admin_seed.password_hash' => password_hash('habi-demo-password', PASSWORD_DEFAULT),
+            'habi.admin_seed.name' => 'Demo administrator',
+        ]);
     }
 
     protected function tearDown(): void
     {
-        Database::closeAll();
+        $this->pdo = null;
 
         if ($this->tempDir !== null) {
             foreach (['app.sqlite', 'app.sqlite-wal', 'app.sqlite-shm'] as $file) {
@@ -54,18 +44,33 @@ abstract class IsolatedDatabaseTestCase extends TestCase
             @rmdir($this->tempDir);
         }
 
-        $this->clearEnvironment();
-        $this->environmentSnapshot->restore();
+        parent::tearDown();
+    }
+
+    protected function dsn(): string
+    {
+        return 'sqlite:' . $this->tempDir . '/app.sqlite';
     }
 
     protected function database(): PDO
     {
-        return Database::connection();
+        return $this->pdo ??= self::connect($this->dsn());
     }
 
-    /**
-     * Inserts a minimal Tote owned by the first weaver (initialized database required).
-     */
+    /** The same connection settings as the Slim app's Database class. */
+    public static function connect(string $dsn): PDO
+    {
+        $pdo = new PDO($dsn, null, null, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        ]);
+        $pdo->exec('PRAGMA foreign_keys = ON');
+        $pdo->exec('PRAGMA busy_timeout = 5000');
+        $pdo->exec('PRAGMA journal_mode = WAL');
+
+        return $pdo;
+    }
+
     protected function insertProduct(
         string $sku,
         string $name,
@@ -86,31 +91,15 @@ abstract class IsolatedDatabaseTestCase extends TestCase
 
     protected function migrationsDir(): string
     {
-        return habi_repo_root() . '/migrations';
+        return habi_repo_root() . '/database/sql';
     }
 
-    /** Clear credentials without losing the isolated database selected in setUp(). */
     protected function clearAdminCredentials(): void
     {
-        foreach (['ADMIN_SEED_EMAIL', 'ADMIN_SEED_PASSWORD_HASH', 'ADMIN_SEED_NAME'] as $key) {
-            unset($_ENV[$key], $_SERVER[$key]);
-            putenv($key);
-        }
-
-        Env::reset();
-    }
-
-    /**
-     * Removes the managed keys from every environment layer, so tests see a
-     * clean slate regardless of the parent process or a loaded .env file.
-     */
-    protected function clearEnvironment(): void
-    {
-        foreach (self::MANAGED_KEYS as $key) {
-            unset($_ENV[$key], $_SERVER[$key]);
-            putenv($key);
-        }
-
-        Env::reset();
+        config([
+            'habi.admin_seed.email' => '',
+            'habi.admin_seed.password_hash' => '',
+            'habi.admin_seed.name' => '',
+        ]);
     }
 }

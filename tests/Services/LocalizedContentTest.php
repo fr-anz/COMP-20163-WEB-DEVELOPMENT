@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\JournalService;
-use Habi\Services\ProductService;
-use Habi\Services\WeaverDirectoryService;
-use Habi\Support\Translator;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\JournalService;
+use App\Services\ProductService;
+use App\Services\WeaverDirectoryService;
+use App\Support\Translator;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * R33 content fallback: in Filipino the read services return *_fil fields,

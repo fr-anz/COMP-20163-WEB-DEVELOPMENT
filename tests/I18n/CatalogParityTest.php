@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\I18n;
+namespace Tests\I18n;
 
 use PHPUnit\Framework\TestCase;
 
@@ -58,8 +58,8 @@ final class CatalogParityTest extends TestCase
         $en = self::catalog('en');
         $root = habi_repo_root();
         $files = array_merge(
-            glob($root . '/views/{storefront,layouts,macros}/*.twig', GLOB_BRACE) ?: [],
-            self::phpFiles($root . '/src')
+            self::sourceFiles($root . '/resources/js', ['ts', 'tsx']),
+            self::sourceFiles($root . '/app', ['php'])
         );
         $missing = [];
         foreach ($files as $file) {
@@ -81,21 +81,6 @@ final class CatalogParityTest extends TestCase
         self::assertSame([], array_values(array_unique($missing)), 'Keys referenced but missing from lang/en.php');
     }
 
-    public function testJavascriptKeysUsedExistInTheDictionary(): void
-    {
-        $en = self::catalog('en');
-        $missing = [];
-        foreach (HardcodedStringsTest::customerScripts() as $file) {
-            preg_match_all("/\\bi18n\\(\\s*'([a-z0-9_.]+)'/", (string) file_get_contents($file), $matches);
-            foreach ($matches[1] as $key) {
-                if (!isset($en['js.' . $key])) {
-                    $missing[] = basename($file) . ': js.' . $key;
-                }
-            }
-        }
-
-        self::assertSame([], array_values(array_unique($missing)), 'JavaScript keys missing from lang/en.php');
-    }
 
     /** @return array<string, mixed> */
     private static function catalog(string $locale): array
@@ -117,11 +102,11 @@ final class CatalogParityTest extends TestCase
     }
 
     /** @return list<string> */
-    private static function phpFiles(string $dir): array
+    private static function sourceFiles(string $dir, array $extensions): array
     {
         $files = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir)) as $file) {
-            if ($file->isFile() && $file->getExtension() === 'php') {
+            if ($file->isFile() && in_array($file->getExtension(), $extensions, true)) {
                 $files[] = $file->getPathname();
             }
         }

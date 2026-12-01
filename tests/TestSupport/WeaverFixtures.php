@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\TestSupport;
+namespace Tests\TestSupport;
 
 use PDO;
 

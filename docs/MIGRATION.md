@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | L0–L7 done on branch `feat/laravel-inertia` (2026-12-01) |
+| Status | L0–L8 done — cutover committed on `feat/laravel-inertia`; not yet merged or deployed on branch `feat/laravel-inertia` (2026-12-01) |
 | Decision | D11 in `.context/decisions.md` |
 | Target | Laravel 13 · Inertia 3 · React 19 + TypeScript · SQLite · Vite |
 | Rule | Behaviour stays the same. PRD 2.0 (R#/N#) is the spec; this is a port, not a redesign. |
@@ -15,9 +15,8 @@ Inertia lets pages be written as React components while routing, validation, aut
 
 ## Layout during the migration
 
-- The new app lives in `laravel/`. The Slim app at the repository root stays untouched, keeps passing CI and stays deployed.
-- The Slim code is the reference: each phase ports one area, with its tests, and checks it against the Slim behaviour.
-- Cutover (L8): move `laravel/` to the root, delete the Slim app, and update Docker, CI and docs in one change.
+- L0–L7 built the new app in `laravel/` beside the Slim app; L8 moved it to the repository root and removed the Slim app.
+- The Slim code remains the reference in git history (`dev` at adac949) and on the live server until this branch is released.
 
 ## Mapping
 
@@ -48,7 +47,7 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
 | **L5** ✅ | Admin: sign-in, dashboard, products, inventory, audit, orders and payment transitions, proofs, weavers, categories, customers, journal (controllers run through `PsrAction`) | R17–R23 |
 | **L6** ✅ | Weaver portal: sign-in, own bags (pending review), stock, availability, orders without customer contacts, earnings, profile | R34–R37, N10 |
 | **L7** ✅ | Parity pass: every Slim test file is ported, replaced or dropped (table below); Filipino server messages tested; all 57 screens captured from a running server and rendered with React without errors | N# |
-| **L8** | Cutover: move to root, Dockerfile (PHP 8.3+, Node build stage), CI, deploy, production data copy with backup | N6 |
+| **L8** ✅ | Cutover: Laravel app moved to the root, Slim app removed (kept in git history and on `dev`/`main`), two-stage Dockerfile (Node assets, `php:8.5-cli`), `docker/entrypoint.sh` (app key, one-time backup of a Slim database, migrate, seed-if-empty), CI and Render updated, README updated | N6 |
 
 ## Admin and weaver controllers
 
@@ -86,8 +85,8 @@ controllers is optional clean-up for later.
   strain the e2-micro VM.
 - **No-JavaScript fallbacks.** The Slim app works without JavaScript; Inertia pages do not. The PRD does not require it, so this
   is accepted unless the owner says otherwise.
-- **Server for production (L8).** Laravel 13 needs PHP 8.3+. Options: `php artisan serve` with `PHP_CLI_SERVER_WORKERS` (closest
-  to today) or FrankenPHP. Choose at L8.
+- **Server for production (decided in L8).** PHP's built-in server with Laravel's router script and four workers, as the
+  Slim app ran (`php artisan serve` is not used: it does not pass the container's environment to its child server).
 
 ## Test parity
 
@@ -106,7 +105,15 @@ Not ported, with where they go:
 | `I18n/HardcodedStringsTest` (scans Twig and customer JS) | same check over customer `.tsx` files (L2) |
 | `CartServiceTest::testCsrfToken…`, `Support/EnvTest`, `TranslationExtensionTest`, `Console/ReseedCommandTest` | dropped: Laravel's CSRF, env, React `t()` and `db:seed` replace that code |
 
-## Commands (in `laravel/`)
+## Releasing (owner steps, not done)
+
+1. Review and merge this branch into `dev` (CI runs the Laravel checks and builds and boots the image).
+2. Before releasing `dev` → `main`: take a copy of `/srv/habi/data` on the VM. The entrypoint also writes
+   `app.sqlite.pre-laravel-<time>` on the first start, but an off-machine copy is the real backup.
+3. Release `dev` → `main`; the deploy job runs `deploy/gce/update.sh`, which rebuilds with the new Dockerfile.
+4. Check the live site in a browser (the client-side checks listed under L7 have not been run yet).
+
+## Commands
 
 ```sh
 composer install && npm install

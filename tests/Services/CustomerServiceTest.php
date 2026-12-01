@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CustomerService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\CustomerService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Customer records grouped by checkout email (PRD R42): case-insensitive

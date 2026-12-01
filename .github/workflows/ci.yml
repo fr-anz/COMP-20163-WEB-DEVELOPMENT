@@ -16,33 +16,44 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  php:
-    name: PHP checks
+  app:
+    name: Laravel checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
-          extensions: pdo_sqlite, mbstring, dom, xml, xmlwriter, zlib
+          php-version: '8.5'
+          extensions: pdo_sqlite, mbstring, dom, xml, xmlwriter, zlib, fileinfo
           coverage: none
           tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
 
       - name: Validate composer.json
         run: composer validate --strict
 
-      - name: Install dependencies
+      - name: Install PHP dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: Lint (php -l)
-        run: composer lint
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
 
-      - name: Coding standard (PSR-12)
-        run: composer cs
+      - name: Coding standard (Pint, PSR-12)
+        run: vendor/bin/pint --test
+
+      - name: TypeScript
+        run: npx tsc --noEmit
+
+      - name: Build assets
+        run: npm run build
 
       - name: PHPUnit
-        run: vendor/bin/phpunit
+        run: php artisan test
 
   docker:
     name: Docker image
@@ -55,7 +66,7 @@ jobs:
 
       - name: Boot on an empty volume and survive a restart
         run: |
-          hash=$(docker run --rm habi:ci php -r 'echo password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);')
+          hash=$(docker run --rm --entrypoint php habi:ci -r 'echo password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);')
           docker volume create habi-ci-data
           docker run -d --name habi -p 8080:8080 -v habi-ci-data:/app/data \
             -e ADMIN_SEED_EMAIL=ci@example.test -e ADMIN_SEED_PASSWORD_HASH="$hash" habi:ci
@@ -66,22 +77,26 @@ jobs:
             done
             echo "GET $1 did not return 200"; docker logs habi; return 1
           }
-          # Static files come from public/; dotted application paths must
-          # reach the front controller (Habi 404 page, not the PHP server's).
+          # Static files come from public/; other paths reach Laravel (Habi
+          # 404 page, not the PHP server's).
           wait_ok /favicon.ico
           curl -s http://127.0.0.1:8080/uploads/00000000000000000000000000000000.png | grep -q 'Habi'
           wait_ok /
           wait_ok /products
-          before=$(docker exec habi php -r 'echo (new PDO("sqlite:/app/data/app.sqlite"))->query("SELECT COUNT(*) FROM products")->fetchColumn();')
+          wait_ok /product/sinag-tote
+          wait_ok /admin/login
+          count() { docker exec habi php -r 'echo (new PDO("sqlite:/app/data/app.sqlite"))->query("SELECT COUNT(*) FROM products")->fetchColumn();'; }
+          before=$(count)
           docker restart habi
           wait_ok /
-          after=$(docker exec habi php -r 'echo (new PDO("sqlite:/app/data/app.sqlite"))->query("SELECT COUNT(*) FROM products")->fetchColumn();')
+          after=$(count)
           echo "products before=$before after=$after"
           [ "$before" = 4 ] && [ "$after" = "$before" ]
+          docker exec habi test -s /app/data/app.key
 
   deploy:
     name: Deploy to Google Cloud
-    needs: [php, docker]
+    needs: [app, docker]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCE_HOST != ''
     runs-on: ubuntu-latest
     concurrency:

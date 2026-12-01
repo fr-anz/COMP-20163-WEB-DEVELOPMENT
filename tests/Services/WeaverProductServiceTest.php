@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\ProductService;
-use Habi\Services\WeaverProductService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Schema\Initializer;
+use App\Services\AdminActionException;
+use App\Services\ProductService;
+use App\Services\WeaverProductService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Weaver listings (R36, R37, N10): new listings start pending_review and

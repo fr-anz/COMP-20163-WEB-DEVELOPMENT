@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\StockService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\AdminActionException;
+use App\Services\StockService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 use PDO;
 
 /**

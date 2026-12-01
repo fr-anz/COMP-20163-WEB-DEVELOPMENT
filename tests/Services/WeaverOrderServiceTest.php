@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\EarningsService;
-use Habi\Services\WeaverOrderService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Schema\Initializer;
+use App\Services\EarningsService;
+use App\Services\WeaverOrderService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Weaver order view and earnings (R38, R39, N4, N10): only the weaver's own

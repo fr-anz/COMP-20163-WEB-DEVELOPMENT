@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\AdminWeaverService;
-use Habi\Services\AuthService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\HeritageUpgrade;
+use App\Schema\Initializer;
+use App\Services\AdminActionException;
+use App\Services\AdminWeaverService;
+use App\Services\AuthService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Admin-managed weaver accounts (PRD R40, R43; D9: no self-registration):

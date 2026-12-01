@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CartService;
-use Habi\Support\SessionStore;
-use Habi\Support\Csrf;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use PDO;
+use App\Schema\Initializer;
+use App\Services\CartService;
+use App\Support\SessionStore;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for the real service risks: live-stock clamping, sold-out
@@ -269,21 +267,6 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
         self::assertSame(7, CartService::parseId('7'));
     }
 
-    public function testCsrfTokenIsStablePerSessionAndRejectsOthers(): void
-    {
-        $token = $this->cart->csrfToken();
-
-        self::assertSame($token, $this->cart->csrfToken());
-        $store = new SessionStore($this->session);
-        self::assertTrue(Csrf::validate($store, $token));
-        self::assertFalse(Csrf::validate($store, 'nope'));
-        self::assertFalse(Csrf::validate($store, null));
-        self::assertFalse(Csrf::validate($store, ''));
-
-        $freshSession = [];
-        $fresh = new CartService($this->database(), new SessionStore($freshSession));
-        self::assertNotSame($token, $fresh->csrfToken());
-    }
 
     public function testTransientMessageIsConsumedExactlyOnce(): void
     {

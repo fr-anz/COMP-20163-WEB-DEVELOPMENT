@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminJournalService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\Initializer;
+use App\Services\AdminJournalService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Heritage Journal management (PRD R31, R43, N2): plain-text articles

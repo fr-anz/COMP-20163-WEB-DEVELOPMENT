@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CartService;
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Services\ProductService;
-use Habi\Support\SessionStore;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Schema\HeritageUpgrade;
+use App\Schema\Initializer;
+use App\Services\CartService;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use App\Services\ProductService;
+use App\Support\SessionStore;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Bags of a deactivated weaver leave the storefront, cart and checkout; bags
