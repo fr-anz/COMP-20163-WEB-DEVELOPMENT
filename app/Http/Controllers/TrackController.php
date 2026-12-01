@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Order tracking (R16): reference + checkout email, rate limited per client
- * (TrackingService). Plain page loads keep the Slim status codes (404, 422,
+ * (TrackingService). Plain page loads get meaningful status codes (404, 422,
  * 429 with Retry-After); Inertia visits always get 200 so the page shows.
  */
 final class TrackController

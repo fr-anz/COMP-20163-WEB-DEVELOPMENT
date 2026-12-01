@@ -9,7 +9,7 @@ use PDO;
 
 /**
  * Public, read-only Heritage Journal (R31): published articles only, newest
- * first. Body and sources are plain text, rendered by views/macros/content.twig.
+ * first. Body and sources are plain text, rendered by components/Content.tsx.
  * In Filipino, title, excerpt and body use the *_fil columns, each falling
  * back to English when empty (R33); sources are not translated.
  */

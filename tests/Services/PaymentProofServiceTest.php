@@ -42,7 +42,7 @@ final class PaymentProofServiceTest extends TestCase
 
     public function testStagesARealImageUnderARandomNameWithTheDetectedExtension(): void
     {
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.jpeg');
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.jpeg');
         $name = $this->proofs->stage($this->upload($bytes, 'receipt.gif'));
 
         self::assertMatchesRegularExpression('/^[a-f0-9]{32}\.jpg$/', $name);
@@ -79,7 +79,7 @@ final class PaymentProofServiceTest extends TestCase
 
     public function testPurgesOnlyStaleStagedProofs(): void
     {
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png');
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png');
         $old = $this->proofs->stage($this->upload($bytes, 'a.png'));
         $fresh = $this->proofs->stage($this->upload($bytes, 'b.png'));
         touch($this->directory . '/tmp/' . $old, time() - PaymentProofService::STALE_SECONDS - 10);

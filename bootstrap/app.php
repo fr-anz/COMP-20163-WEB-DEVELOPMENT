@@ -14,9 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // The ported services validate and trim raw strings themselves (as in
-        // the Slim app); Laravel's trim/empty-to-null rewriting would change
-        // what they see.
+        // The services validate and trim raw strings themselves (for example
+        // an empty optional address line is a valid ""); Laravel's
+        // trim/empty-to-null rewriting would change what they check.
         $middleware->remove([
             \Illuminate\Foundation\Http\Middleware\TrimStrings::class,
             \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,

@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { useSyncExternalStore } from 'react';
 
 /*
- * Cart changes (R7–R9), as cart.js did: strictly one at a time — every cart
+ * Cart changes (R7–R9): strictly one at a time — every cart
  * control is disabled while a change is in flight — and a lost response is
  * NEVER replayed: the bag is re-read and the shopper is told the outcome is
  * unknown. The server answers each change with the updated page and a toast.

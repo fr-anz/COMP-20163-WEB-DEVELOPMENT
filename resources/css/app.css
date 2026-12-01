@@ -1602,7 +1602,7 @@ dialog:not([open]) { display: none; }
 .anim-slide-in { animation: habi-slide-in var(--duration-standard) var(--ease-weave) both; }
 @keyframes habi-slide-in { 0% { transform: translate(100%); } }
 
-/* Utilities consumed by the cart templates, ported from the reference build. */
+/* Utilities used by the cart, from the reference build. */
 .w-3 { width: calc(var(--spacing) * 3); }
 .w-20 { width: calc(var(--spacing) * 20); }
 .w-24 { width: calc(var(--spacing) * 24); }
@@ -1801,9 +1801,9 @@ dialog:not([open]) { display: none; }
   .touch-stepper { min-height: 47px; }
 }
 
-/* Home story (R1): five cinematic scenes, views/storefront/home.twig.
+/* Home story (R1): five cinematic scenes, Pages/Home.tsx.
  * Default rules are the final, fully visible state (no JS, reduced motion).
- * .story-motion (set by storefront.js) adds scroll reveals and the sticky
+ * .story-motion (set by lib/storyMotion.ts) adds scroll reveals and the sticky
  * weave sequence driven by [data-step]. */
 .story-open { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; min-height: calc(100svh - 64px); background: var(--habi-brown-900); color: var(--color-text-inverse); }
 .story-open__strands { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1925,7 +1925,7 @@ dialog:not([open]) { display: none; }
 }
 
 /* Story continuity (motion only): one tone-shifting backdrop for all scenes,
- * the opening drifting away, and the thread laid by storefront.js. */
+ * the opening drifting away, and the thread laid by lib/storyMotion.ts. */
 .story { position: relative; overflow-x: clip; }
 .story-thread { display: none; }
 .story-motion .story { background-color: var(--habi-brown-900); color: var(--habi-cream-50); transition: background-color 1s var(--ease-weave), color 1s var(--ease-weave); }

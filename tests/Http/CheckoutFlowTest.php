@@ -12,10 +12,9 @@ use Tests\TestSupport\BrowserSession;
 use Tests\TestSupport\HttpTestCase;
 
 /**
- * Cart and checkout v2 through HTTP (R7–R16), ported from the Slim
- * CheckoutFlowTest and CheckoutV2FlowTest: no step can be skipped, card data
- * is never kept, a changed bag revokes approval, Place is idempotent, and
- * COD / transfer / card each place the right order.
+ * Cart and checkout through HTTP (R7–R16): no step can be skipped, card
+ * data is never kept, a changed bag revokes approval, Place is idempotent,
+ * and COD / transfer / card each place the right order.
  */
 final class CheckoutFlowTest extends HttpTestCase
 {
@@ -86,7 +85,7 @@ final class CheckoutFlowTest extends HttpTestCase
 
     private function image(): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('r.png', (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png'));
+        return UploadedFile::fake()->createWithContent('r.png', (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png'));
     }
 
     public function testCartAddShowsToastAndBagInSharedProps(): void

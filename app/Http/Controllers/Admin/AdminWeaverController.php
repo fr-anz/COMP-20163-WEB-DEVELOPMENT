@@ -15,7 +15,7 @@ use Throwable;
 /**
  * Admin weaver accounts (R40) and weaver-profile content (R43). The form is
  * a page (…/new, …/{id}/edit) with an optional photo; Set password and
- * Deactivate are server-rendered dialogs on the list. A generated password
+ * Deactivate are dialogs over the list, each at its own URL. A generated password
  * is shown once in the next flash and never again; entered passwords are
  * never echoed or kept in form feedback.
  */

@@ -14,9 +14,9 @@ use Tests\TestSupport\HttpTestCase;
 use Tests\TestSupport\WeaverFixtures;
 
 /**
- * Weaver accounts through HTTP (R34–R37, N10), ported from the Slim
- * WeaverRoutesTest: a weaver sees and changes only their own bags, stock and
- * orders, never customer contact details; other weavers' resources are 404.
+ * Weaver accounts through HTTP (R34–R37, N10): a weaver sees and changes
+ * only their own bags, stock and orders, never customer contact details;
+ * other weavers' resources are 404.
  */
 final class WeaverRoutesTest extends HttpTestCase
 {
@@ -202,7 +202,7 @@ final class WeaverRoutesTest extends HttpTestCase
     public function testCreateAssignsTheSignedInWeaverAndPendingReview(): void
     {
         $this->signIn($this->lita);
-        $image = UploadedFile::fake()->createWithContent('tiny.png', (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png'));
+        $image = UploadedFile::fake()->createWithContent('tiny.png', (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png'));
 
         $this->post('/weaver/products', $this->listingInput(['weaver_id' => (string) $this->rosa, 'listing_status' => 'active', 'image' => $image]))
             ->assertStatus(303);

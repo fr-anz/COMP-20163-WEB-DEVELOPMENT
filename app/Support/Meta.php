@@ -35,7 +35,7 @@ final class Meta
         return $meta;
     }
 
-    /** A description cut to the first paragraph and 155 characters, like the Slim templates. */
+    /** A description cut to the first paragraph and 155 characters. */
     public static function lead(string $text): string
     {
         $paragraphs = preg_split("/\n\s*\n/", str_replace("\r\n", "\n", trim($text))) ?: [''];

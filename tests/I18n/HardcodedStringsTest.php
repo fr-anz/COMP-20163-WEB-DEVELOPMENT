@@ -18,7 +18,7 @@ final class HardcodedStringsTest extends TestCase
     /** @return list<string> */
     public static function customerFiles(): array
     {
-        $root = habi_repo_root() . '/resources/js';
+        $root = base_path() . '/resources/js';
         $files = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root)) as $file) {
             $path = $file->getPathname();
@@ -37,7 +37,7 @@ final class HardcodedStringsTest extends TestCase
 
     public function testCustomerComponentsHaveNoHardCodedText(): void
     {
-        $root = habi_repo_root();
+        $root = base_path();
         $found = [];
         foreach (self::customerFiles() as $file) {
             foreach (self::leftovers((string) file_get_contents($file)) as $text) {

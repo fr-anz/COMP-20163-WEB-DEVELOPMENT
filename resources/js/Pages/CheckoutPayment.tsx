@@ -326,7 +326,7 @@ export default function CheckoutPayment(props: Props) {
                                     {sending ? (
                                         <>
                                             <Spinner />
-                                            <span>{t(method === 'card' ? 'js.checkout.processing' : 'js.checkout.saving')}</span>
+                                            <span>{t(method === 'card' ? 'checkout.processing' : 'checkout.saving')}</span>
                                         </>
                                     ) : (
                                         <>

@@ -5,7 +5,7 @@ import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Cart } from '@/types';
 
-/** Moves focus to the first invalid field, else to the page heading (as checkout.js did). */
+/** Moves focus to the first invalid field, else to the page heading. */
 export function useCheckoutFocus(deps: unknown[] = []) {
     useEffect(() => {
         const invalid = document.querySelector<HTMLElement>('main [aria-invalid="true"]');
@@ -227,7 +227,7 @@ export function CopyButton({ text, label, className }: { text: string; label: st
                 })
             }
         >
-            <span>{t(copied ? 'js.copied' : 'js.copy')}</span>
+            <span>{t(copied ? 'copied' : 'copy')}</span>
         </button>
     );
 }

@@ -59,7 +59,7 @@ abstract class IsolatedDatabaseTestCase extends TestCase
     /** SQL of a schema file from an older release (tests/Fixtures/schema), to build old databases. */
     protected static function oldSchema(string $file): string
     {
-        $sql = file_get_contents(habi_repo_root() . '/tests/Fixtures/schema/' . $file);
+        $sql = file_get_contents(base_path() . '/tests/Fixtures/schema/' . $file);
         self::assertNotFalse($sql);
 
         return $sql;

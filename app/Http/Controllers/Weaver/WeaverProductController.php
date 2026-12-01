@@ -18,9 +18,9 @@ use Throwable;
  *
  * Every product is loaded with WeaverProductService::find(weaver, id),
  * which filters by owner in SQL; a miss is the same 404 whether the bag is
- * missing or another weaver's (N10). Dialogs are server-rendered overlays
- * reached by URL, as in the admin panel, so everything works without
- * JavaScript. Stock changes use the admin two-step review with the
+ * missing or another weaver's (N10). Dialogs open over the list at their
+ * own URLs, as in the admin panel. Stock changes use the admin two-step
+ * review with the
  * reviewed value as expected_stock and are audited with the weaver as
  * actor. Admin-deactivated listings are shown read-only.
  */

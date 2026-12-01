@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * Current image thumbnail and an upload control. Names the chosen file and
- * warns before sending when it is over the 2 MB limit (as admin.js did).
+ * warns before sending when it is over the 2 MB limit.
  */
 export default function ImagePicker({
     name = 'image',

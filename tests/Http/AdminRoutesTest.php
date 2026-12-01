@@ -17,9 +17,9 @@ use Tests\TestSupport\HttpTestCase;
 use Tests\TestSupport\WeaverFixtures;
 
 /**
- * Admin screens through HTTP, ported from the Slim AdminRoutesTest: every
- * route needs an administrator, proofs are streamed safely, transitions use
- * the state token, generated passwords show once, and every screen renders.
+ * Admin screens through HTTP: every route needs an administrator, proofs
+ * are served safely, transitions use the state token, generated passwords
+ * show once, and every screen renders.
  */
 final class AdminRoutesTest extends HttpTestCase
 {
@@ -76,7 +76,7 @@ final class AdminRoutesTest extends HttpTestCase
         if ($method === 'transfer') {
             $name = bin2hex(random_bytes(16)) . '.png';
             @mkdir($this->dataDir . '/proofs/tmp', 0770, true);
-            copy(habi_repo_root() . '/tests/Fixtures/images/tiny.png', $this->dataDir . '/proofs/tmp/' . $name);
+            copy(base_path() . '/tests/Fixtures/images/tiny.png', $this->dataDir . '/proofs/tmp/' . $name);
             $payment += ['proof' => $name, 'sender_reference' => 'GCASH-123'];
         }
 
@@ -129,7 +129,7 @@ final class AdminRoutesTest extends HttpTestCase
     public function testEveryAdminRouteNeedsAnAdministratorAndChangesNothingOtherwise(): void
     {
         $routes = self::adminRoutes();
-        self::assertCount(54, $routes, 'A new admin route must be added to the Slim parity list and tested.');
+        self::assertCount(54, $routes, 'A new admin route must be added here and tested.');
         $before = $this->snapshot();
 
         foreach ([[], ['weaver_id' => $this->weaver, 'weaver_email' => 'lita@weavers.test']] as $session) {
@@ -169,7 +169,7 @@ final class AdminRoutesTest extends HttpTestCase
     {
         $order = $this->place('transfer', 'proof-1');
         $path = '/admin/orders/' . $order['order_number'] . '/proof';
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png');
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png');
 
         $this->get($path)->assertStatus(303);
         $this->withSession(['weaver_id' => $this->weaver])->get($path)->assertStatus(303);

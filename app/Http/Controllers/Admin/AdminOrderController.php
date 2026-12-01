@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Admin orders (R22, R44, N11): filtered list; detail with items grouped by
  * weaver, the event history and the proof of payment; and the merged
  * status/payment transitions (OrderService). Reject, Cancel and Refuse
- * payment open server-rendered dialogs (…/reject, …/cancel, …/refuse) with
+ * payment open dialogs at their own URLs (…/reject, …/cancel, …/refuse) with
  * a required reason. Every form sends the "status/payment" state it was
  * rendered for, so a stale view is refused with "review it again".
  */

@@ -9,8 +9,7 @@ use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestSupport\HttpTestCase;
 
 /**
- * R33 for server messages, ported from the checkout half of the Slim
- * FilipinoPagesTest: with Filipino chosen, validation and payment errors and
+ * R33 for server messages: with Filipino chosen, validation, payment and
  * tracking errors come back in Filipino, and the page language is fil.
  */
 final class FilipinoFlowTest extends HttpTestCase

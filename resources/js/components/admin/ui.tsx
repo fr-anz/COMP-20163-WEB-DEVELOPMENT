@@ -1,8 +1,8 @@
 /*
- * Admin and weaver building blocks, ported from views/admin/_macros.twig,
- * _dialog.twig, _filters.twig and admin.js. Staff screens are English only.
- * Forms are plain <form>s with name= fields; StaffForm sends them with
- * Inertia, so the controllers receive the same fields the Twig forms posted.
+ * Admin and weaver building blocks: fields, error summary, URL-driven
+ * dialogs, pagination and uploads. Staff screens are English only. Forms are
+ * plain <form>s with name= fields; StaffForm sends them with Inertia as form
+ * data, so the controllers read them like any posted form.
  */
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -27,7 +27,7 @@ export function StaffForm({
     method?: 'get' | 'post';
     children: ReactNode;
     className?: string;
-    /** Filter forms apply on every change (admin.js did the same). */
+    /** Filter forms apply on every change. */
     onChangeSubmit?: boolean;
 } & Omit<React.FormHTMLAttributes<HTMLFormElement>, 'action' | 'method' | 'onSubmit' | 'onChange'>) {
     const [sending, setSending] = useState(false);
@@ -295,7 +295,7 @@ export function Pagination({ base, query, page, pages }: { base: string; query: 
 }
 
 /**
- * URL-driven modal (each dialog has its own address, as in Slim): brown
+ * URL-driven modal (each dialog has its own address): brown
  * scrim, focus moves to the first invalid or first field, Tab stays inside,
  * Esc and the scrim go to closeHref.
  */
@@ -415,7 +415,7 @@ export function Dialog({
     );
 }
 
-/** File chooser label that names the chosen image and warns above 2 MB (admin.js). */
+/** File chooser label that names the chosen image and warns above 2 MB. */
 export function FileInput({ name, label, hint, error, accept = 'image/jpeg,image/png,image/webp', id }: { name: string; label: string; hint: string; error?: string; accept?: string; id: string }) {
     const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
     return (
@@ -457,7 +457,7 @@ export function FileInput({ name, label, hint, error, accept = 'image/jpeg,image
     );
 }
 
-/** Password input with a Show/Hide toggle (admin.js). */
+/** Password input with a Show/Hide toggle. */
 export function PasswordInput({ id, name, invalid, autoFocus, autoComplete }: { id: string; name: string; invalid?: boolean; autoFocus?: boolean; autoComplete: string }) {
     const [shown, setShown] = useState(false);
     return (

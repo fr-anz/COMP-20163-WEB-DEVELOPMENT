@@ -198,7 +198,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
             for ($worker = 0; $worker < 6; $worker++) {
                 $proof = $method === 'transfer' ? $this->proofs->stage($this->upload('png')) : '-';
                 $command = [
-                    PHP_BINARY, habi_repo_root() . '/tests/TestSupport/place-order-worker.php',
+                    PHP_BINARY, base_path() . '/tests/TestSupport/place-order-worker.php',
                     $dsn, $this->proofDirectory, (string) $product, '70000', $method,
                     "race-{$method}-{$worker}", $proof, $startAt,
                 ];
@@ -248,7 +248,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     private function upload(string $type): UploadedFile
     {
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.' . $type);
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.' . $type);
 
         return Uploads::make($bytes, 'receipt.' . $type, 'image/' . $type);
     }

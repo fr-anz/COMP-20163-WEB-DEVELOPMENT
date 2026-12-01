@@ -20,7 +20,7 @@ type Props = {
     regions: string[];
 };
 
-/** Query string for a filter state and page, leaving out defaults (as the Slim app did). */
+/** Query string for a filter state and page, leaving out defaults. */
 function query(filters: Filters, page = 1): Record<string, string> {
     const params: Record<string, string> = {};
     if (filters.q !== '') params.q = filters.q;

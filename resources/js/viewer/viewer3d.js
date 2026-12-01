@@ -14,7 +14,7 @@
  *   - renderer/camera/controls are exposed as public fields for manual
  *     inspection (not test hooks).
  *   - dispose() releases geometry, materials, textures, controls, observer,
- *     listeners and the frame loop; it also runs on pagehide.
+ *     listeners and the frame loop.
  *
  * Reversible interior inspection with rim-hinged handles and envelope flap.
  * Dispatches 'viewchange', 'contextlost' and 'contextrestored' events.
@@ -112,7 +112,7 @@ export class BagViewer extends THREE.EventDispatcher {
      * @param {HTMLElement} container element the canvas is appended to
      * @param {object} config three_config object from GET /api/product/{slug}/3d
      * @param {{exterior?: string, interior?: string}} labels canvas accessible
-     *   names, translated by the caller (product.js reads them from #i18n)
+     *   names, translated by the caller (components/ProductViewer.tsx)
      */
     constructor(container, config, labels = {}) {
         super();

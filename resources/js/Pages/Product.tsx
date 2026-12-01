@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import { Paragraphs } from '@/components/Content';
 import Icon from '@/components/Icon';
@@ -7,8 +7,9 @@ import StockChip from '@/components/StockChip';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { addToBag } from '@/lib/cart';
 import { money } from '@/lib/format';
-import { useT, type Params } from '@/lib/i18n';
-import { mountProductViewer } from '@/lib/productViewer';
+import { useT } from '@/lib/i18n';
+import { useMediaQuery } from '@/lib/useMediaQuery';
+import ProductViewer, { WIDE_QUERY, type ViewMode } from '@/components/ProductViewer';
 import type { Meta, ProductDetail } from '@/types';
 
 type Props = {
@@ -27,26 +28,17 @@ type Props = {
  */
 export default function Product({ meta, product, primaryImage, shippingRates, freeShippingAbove }: Props) {
     const { t } = useT();
-    const page = useRef<HTMLElement>(null);
     const [image, setImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
     const images = product.images.length > 0 ? product.images : [{ path: primaryImage }];
     const total = images.length;
     const price = money(product.price_centavos);
 
-    useEffect(() => {
-        if (!page.current || !product.has_3d) {
-            return;
-        }
-        return mountProductViewer(page.current, {
-            slug: product.slug,
-            fallbackImage: primaryImage,
-            productName: product.name,
-            i18n: (key: string, params?: Params) => t(`js.${key}`, params),
-        });
-        // The viewer is mounted once per product; t() changes only with the language.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [product.slug]);
+    const [mode, setMode] = useState<ViewMode>('photos');
+    const wide = useMediaQuery(WIDE_QUERY);
+    const threeDButton = useRef<HTMLButtonElement>(null);
+    const showPhotos = useCallback(() => setMode('photos'), []);
+    const focusToggle = useCallback(() => threeDButton.current?.focus(), []);
 
     const clamp = (value: number) => Math.max(1, Math.min(product.stock, value));
     const showFiber = product.fiber !== 'other';
@@ -55,7 +47,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
 
     return (
         <StorefrontLayout meta={meta} activeNav="collection">
-            <article ref={page} data-product-page data-product-slug={product.slug} data-fallback-image={primaryImage}>
+            <article>
                 <div className="mx-auto max-w-[1280px] px-4 py-6 @3xl:px-8 @3xl:py-10">
                     <Breadcrumb
                         items={[
@@ -70,33 +62,38 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                         <div className="@min-[900px]:sticky @min-[900px]:top-24 @min-[900px]:self-start">
                             {product.has_3d && (
                                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                    <div role="group" aria-label={t('viewer.mode')} data-view-toggle hidden className="inline-flex rounded-control border-[1.5px] border-line-strong bg-raised p-0.5">
-                                        <button
-                                            type="button"
-                                            aria-pressed="true"
-                                            data-mode="photos"
-                                            className="touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] bg-ink text-inverse"
-                                        >
-                                            <Icon name="image" size={18} />
-                                            {t('viewer.images')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            aria-pressed="false"
-                                            data-mode="3d"
-                                            className="touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] text-ink hover:bg-inset"
-                                        >
-                                            <Icon name="cube" size={18} />
-                                            3D
-                                            <span data-viewer-expand hidden>
-                                                <Icon name="expand" size={14} />
-                                            </span>
-                                        </button>
+                                    <div role="group" aria-label={t('viewer.mode')} className="inline-flex rounded-control border-[1.5px] border-line-strong bg-raised p-0.5">
+                                        {(['photos', '3d'] as const).map((value) => {
+                                            const active = mode === value;
+                                            return (
+                                                <button
+                                                    key={value}
+                                                    ref={value === '3d' ? threeDButton : undefined}
+                                                    type="button"
+                                                    aria-pressed={active}
+                                                    onClick={() => setMode(value)}
+                                                    className={`touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] ${active ? 'bg-ink text-inverse' : 'text-ink hover:bg-inset'}`}
+                                                >
+                                                    {value === 'photos' ? (
+                                                        <>
+                                                            <Icon name="image" size={18} />
+                                                            {t('viewer.images')}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Icon name="cube" size={18} />
+                                                            3D
+                                                            {!wide && <Icon name="expand" size={14} />}
+                                                        </>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             )}
 
-                            <div data-photos-panel>
+                            <div hidden={mode === '3d'}>
                                 <div className="aspect-[4/5] overflow-hidden rounded-panel border border-line bg-[#F3EEE4] @min-[900px]:aspect-[5/5]">
                                     <img
                                         src={images[image].path}
@@ -127,103 +124,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             </div>
 
                             {product.has_3d && (
-                                <div data-viewer-inline-slot>
-                                    <div className="viewer relative" data-viewer hidden>
-                                        <div
-                                            className="relative aspect-[4/5] select-none overflow-hidden rounded-panel border border-line @min-[900px]:aspect-[5/5]"
-                                            style={{ background: 'radial-gradient(120% 80% at 50% 30%, #FFFCF6 0%, #F3ECDF 60%, #E8DECC 100%)' }}
-                                        >
-                                            <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
-                                                <span className="chip bg-info-bg text-info" data-viewer-interior-chip hidden>
-                                                    {t('viewer.interior')}
-                                                </span>
-                                            </div>
-                                            <p className="viewer__status sr-only" data-viewer-status role="status" aria-live="polite" />
-
-                                            <div className="absolute inset-0 grid place-items-center" data-viewer-loading>
-                                                <div role="status" className="flex flex-col items-center gap-3">
-                                                    <div className="flex h-8 w-16 flex-col justify-between" aria-hidden="true">
-                                                        <span className="block h-1.5 origin-left rounded-sm bg-action" style={{ animation: 'habi-weave-load 1.2s 0s var(--ease-weave) infinite' }} />
-                                                        <span className="block h-1.5 origin-left rounded-sm bg-yellow-400" style={{ animation: 'habi-weave-load 1.2s 0.15s var(--ease-weave) infinite' }} />
-                                                        <span className="block h-1.5 origin-left rounded-sm bg-green-700" style={{ animation: 'habi-weave-load 1.2s 0.3s var(--ease-weave) infinite' }} />
-                                                    </div>
-                                                    <span className="text-small text-ink-2">{t('viewer.preparing')}</span>
-                                                </div>
-                                            </div>
-
-                                            <div className="absolute inset-0 grid place-items-center p-6 text-center" data-viewer-error role="alert" hidden>
-                                                <div className="max-w-xs">
-                                                    <span className="mx-auto block text-error">
-                                                        <Icon name="alert" />
-                                                    </span>
-                                                    <p className="mt-2 font-semibold">{t('viewer.error_title')}</p>
-                                                    <p className="mt-1 text-small text-ink-2">{t('viewer.error_body')}</p>
-                                                    <button type="button" className="btn btn--secondary mt-4" data-viewer-retry>
-                                                        <Icon name="rotate" />
-                                                        {t('viewer.retry')}
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div className="absolute inset-0 grid place-items-center p-6 text-center" data-viewer-nowebgl hidden>
-                                                <div className="max-w-xs rounded-panel border border-line bg-surface p-6 shadow-popover">
-                                                    <span className="mx-auto block text-ink-2">
-                                                        <Icon name="image" />
-                                                    </span>
-                                                    <p className="mt-2 font-semibold">{t('viewer.nowebgl_title')}</p>
-                                                    <p className="mt-1 text-small text-ink-2">{t('viewer.nowebgl_body')}</p>
-                                                    <button type="button" className="btn btn--secondary mt-4" data-viewer-images>
-                                                        <Icon name="image" />
-                                                        {t('viewer.images_instead')}
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            <div
-                                                className="viewer__stage absolute inset-0 cursor-grab touch-none active:cursor-grabbing focus-visible:outline-offset-[-4px]"
-                                                tabIndex={0}
-                                                role="img"
-                                                aria-roledescription={t('viewer.roledescription')}
-                                                aria-label={t('js.viewer.stage_exterior', { name: product.name })}
-                                                data-viewer-stage
-                                            >
-                                                <div className="viewer__holder h-full w-full" data-viewer-container />
-                                            </div>
-
-                                            <div className="absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center justify-between gap-2">
-                                                <div className="viewer__controls flex items-center gap-1 rounded-control border border-line bg-surface/95 p-1 shadow-popover" data-viewer-controls hidden>
-                                                    <button type="button" className="icon-btn relative" data-viewer-rotate data-h="-0.785398" data-v="0" aria-label={t('viewer.rotate_left')} title={t('viewer.rotate_left')}>
-                                                        <Icon name="arrow-left" />
-                                                    </button>
-                                                    <button type="button" className="icon-btn relative" data-viewer-rotate data-h="0.785398" data-v="0" aria-label={t('viewer.rotate_right')} title={t('viewer.rotate_right')}>
-                                                        <Icon name="arrow-right" />
-                                                    </button>
-                                                    <button type="button" className="icon-btn relative" data-viewer-pause aria-pressed="true" aria-label={t('js.viewer.pause')} title={t('js.viewer.pause')}>
-                                                        <span data-viewer-icon-pause>
-                                                            <Icon name="pause" />
-                                                        </span>
-                                                        <span data-viewer-icon-play hidden>
-                                                            <Icon name="play" />
-                                                        </span>
-                                                    </button>
-                                                    <button type="button" className="icon-btn relative" data-viewer-reset aria-label={t('viewer.reset')} title={t('viewer.reset')}>
-                                                        <Icon name="reset" />
-                                                    </button>
-                                                </div>
-                                                <button type="button" className="btn btn--secondary btn--sm shadow-popover" data-viewer-peek aria-pressed="false" hidden>
-                                                    <span data-viewer-icon-peek>
-                                                        <Icon name="eye" size={18} />
-                                                    </span>
-                                                    <span data-viewer-icon-outside hidden>
-                                                        <Icon name="arrow-up" size={18} />
-                                                    </span>
-                                                    <span data-viewer-peek-label>{t('js.viewer.peek')}</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <p className="viewer__note mt-2 text-caption text-ink-2" data-viewer-note hidden />
-                                    </div>
-                                </div>
+                                <ProductViewer slug={product.slug} name={product.name} fallbackImage={primaryImage} mode={mode} onPhotos={showPhotos} returnFocus={focusToggle} />
                             )}
                         </div>
 
@@ -415,25 +316,6 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                 </div>
             </article>
 
-            {product.has_3d && (
-                <dialog
-                    className="anim-fade-up relative m-auto flex h-full max-h-full w-full max-w-none flex-col overflow-hidden rounded-none bg-surface p-0 shadow-overlay"
-                    data-viewer-dialog
-                    aria-labelledby="viewer-dialog-title"
-                >
-                    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-                        <div>
-                            <h2 className="text-h3 font-semibold" id="viewer-dialog-title">
-                                {t('viewer.dialog_title', { name: product.name })}
-                            </h2>
-                        </div>
-                        <button type="button" className="icon-btn relative -mt-1.5 -mr-2" data-viewer-close aria-label={t('viewer.close_dialog')} autoFocus>
-                            <Icon name="close" />
-                        </button>
-                    </div>
-                    <div className="flex-1 overflow-auto p-0" data-viewer-dialog-slot />
-                </dialog>
-            )}
         </StorefrontLayout>
     );
 }

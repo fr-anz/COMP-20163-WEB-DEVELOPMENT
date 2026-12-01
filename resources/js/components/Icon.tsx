@@ -1,5 +1,5 @@
 /*
- * Habi icon family, ported from views/macros/icons.twig: 24px grid, stroke
+ * Habi icon family from the published reference: 24px grid, stroke
  * 1.75, round caps and joins, currentColor. Decorative by default; pair with
  * visible or screen-reader text.
  */

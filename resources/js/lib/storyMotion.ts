@@ -1,5 +1,5 @@
 /*
- * Home story motion, ported from storefront.js. With motion allowed:
+ * Home story motion. With motion allowed:
  * [data-reveal] scenes fade or wipe in once; the sticky weave stage sets
  * data-step from scroll progress; the wrapper takes the data-tone of the
  * scene at mid-viewport; the opening sets --exit as it scrolls away; and one

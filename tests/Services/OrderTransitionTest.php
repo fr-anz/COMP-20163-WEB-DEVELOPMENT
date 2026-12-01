@@ -400,7 +400,7 @@ final class OrderTransitionTest extends IsolatedDatabaseTestCase
         }
         file_put_contents(
             $this->proofDir . '/tmp/' . $name,
-            (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png')
+            (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png')
         );
 
         return $name;

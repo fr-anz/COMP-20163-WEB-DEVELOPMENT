@@ -27,7 +27,7 @@ export default function Toasts() {
         if (!toast) {
             return;
         }
-        push(toast.error ? { id: toast.id, title: t('js.cart.not_updated_title'), body: toast.text, error: true } : { id: toast.id, title: toast.text, error: false });
+        push(toast.error ? { id: toast.id, title: t('cart.not_updated_title'), body: toast.text, error: true } : { id: toast.id, title: toast.text, error: false });
         // A new toast id means a new server confirmation.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [toast?.id]);
@@ -37,8 +37,8 @@ export default function Toasts() {
             const { key } = (event as CustomEvent<LocalToast>).detail;
             push({
                 id: `${key}-${Date.now()}`,
-                title: t('js.cart.unconfirmed_title'),
-                body: t(key === 'unconfirmed' ? 'js.cart.unconfirmed_refreshed' : 'js.cart.unconfirmed_offline'),
+                title: t('cart.unconfirmed_title'),
+                body: t(key === 'unconfirmed' ? 'cart.unconfirmed_refreshed' : 'cart.unconfirmed_offline'),
                 error: true,
             });
         };

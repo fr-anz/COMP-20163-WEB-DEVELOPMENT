@@ -11,9 +11,8 @@ use PDO;
 use Tests\TestSupport\HttpTestCase;
 
 /**
- * Storefront pages (R1–R6, R26, R29–R31), ported from the Slim
- * HeritagePagesTest: the right Inertia page with the right data, the server
- * SEO tags, and 404s for hidden content.
+ * Storefront pages (R1–R6, R26, R29–R31): the right Inertia page with the
+ * right data, the server SEO tags, and 404s for hidden content.
  */
 final class StorefrontPagesTest extends HttpTestCase
 {

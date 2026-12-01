@@ -99,7 +99,7 @@ export default function CheckoutReview({ meta, checkoutCart, shipping, regions, 
                                         {placing ? (
                                             <>
                                                 <Spinner />
-                                                <span>{t('js.checkout.placing')}</span>
+                                                <span>{t('checkout.placing')}</span>
                                             </>
                                         ) : (
                                             <>

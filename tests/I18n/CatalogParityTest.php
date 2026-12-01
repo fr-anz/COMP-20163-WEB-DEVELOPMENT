@@ -55,7 +55,7 @@ final class CatalogParityTest extends TestCase
     public function testEveryReferencedKeyExists(): void
     {
         $en = self::catalog('en');
-        $root = habi_repo_root();
+        $root = base_path();
         $files = array_merge(
             self::sourceFiles($root . '/resources/js', ['ts', 'tsx']),
             self::sourceFiles($root . '/app', ['php'])
@@ -84,7 +84,7 @@ final class CatalogParityTest extends TestCase
     /** @return array<string, mixed> */
     private static function catalog(string $locale): array
     {
-        $catalog = json_decode((string) file_get_contents(habi_repo_root() . '/lang/' . $locale . '.json'), true);
+        $catalog = json_decode((string) file_get_contents(base_path() . '/lang/' . $locale . '.json'), true);
         self::assertIsArray($catalog, "lang/$locale.json must be a JSON object");
 
         return $catalog;

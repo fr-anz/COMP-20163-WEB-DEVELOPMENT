@@ -18,10 +18,9 @@ use Throwable;
  * Admin products (R20, R23), listing approval (R40) and inventory/stock
  * adjustments (R21, R18).
  *
- * Dialogs from the published admin reference are server-rendered overlays
- * on their list page, reached by real URLs (…/new, …/edit, …/archive,
- * …/adjust, …/review), so every flow works without JavaScript; admin.js
- * only adds focus containment and Esc. The list's q/stock filters travel
+ * Dialogs from the published admin reference open over their list page at
+ * their own URLs (…/new, …/edit, …/archive, …/adjust, …/review): the list
+ * page is rendered with a `dialog` prop. The list's q/stock filters travel
  * in each dialog URL and form action so closing or saving returns to the
  * same filtered list.
  */

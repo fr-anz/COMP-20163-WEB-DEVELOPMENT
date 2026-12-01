@@ -19,8 +19,8 @@ if [ -z "${APP_KEY:-}" ]; then
     export APP_KEY
 fi
 
-# A database from the Slim app has no Laravel `migrations` table yet. Before
-# the first migration upgrades it in place, keep a consistent copy of it.
+# A database created before Habi ran on Laravel has no `migrations` table
+# yet. Before the first migration upgrades it in place, keep a copy of it.
 if [ -s "$DB_DATABASE" ]; then
     php -r '
         $db = new PDO("sqlite:" . getenv("DB_DATABASE"));

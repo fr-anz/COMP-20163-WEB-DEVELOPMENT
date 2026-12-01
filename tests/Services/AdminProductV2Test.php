@@ -29,7 +29,7 @@ final class AdminProductV2Test extends IsolatedDatabaseTestCase
     {
         parent::setUp();
         $this->migrateAndSeed();
-        $this->products = new AdminProductService($this->database(), habi_repo_root() . '/public');
+        $this->products = new AdminProductService($this->database(), base_path() . '/public');
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
         $this->weaver = $this->insertWeaver('ana');
     }
