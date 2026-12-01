@@ -24,7 +24,7 @@ final class Meta
     ): array {
         $meta = [
             'title' => $full ? $title : $title . ' — ' . config('app.name'),
-            'description' => $description ?? Translator::translate('meta.description'),
+            'description' => $description ?? __('meta.description'),
             'noindex' => $noindex,
             'ogType' => $ogType,
         ];

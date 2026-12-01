@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
 use InvalidArgumentException;
 
 /**
@@ -39,7 +38,7 @@ final class ShippingService
     {
         $labels = [];
         foreach (array_keys(self::REGIONS) as $region) {
-            $labels[$region] = Translator::translate('region.' . $region);
+            $labels[$region] = __('region.' . $region);
         }
 
         return $labels;
@@ -88,7 +87,7 @@ final class ShippingService
                 // Arrays and other non-string payloads are rejected outright
                 // and never echoed back.
                 $shipping[$field] = '';
-                $errors[$field] = Translator::translate('shipping.error.invalid');
+                $errors[$field] = __('shipping.error.invalid');
                 continue;
             }
 
@@ -102,7 +101,7 @@ final class ShippingService
             }
 
             if (mb_strlen($shipping[$field]) > $limit) {
-                $errors[$field] = Translator::translate('shipping.error.too_long', ['max' => $limit]);
+                $errors[$field] = __('shipping.error.too_long', ['max' => $limit]);
                 continue;
             }
 
@@ -117,7 +116,7 @@ final class ShippingService
             ($errors['region'] ?? null) === null
             && !isset(self::REGIONS[$shipping['region']])
         ) {
-            $errors['region'] = Translator::translate('shipping.error.region');
+            $errors['region'] = __('shipping.error.region');
         }
 
         return ['shipping' => $shipping, 'errors' => $errors];
@@ -147,14 +146,14 @@ final class ShippingService
     {
         return match ($field) {
             'email' => filter_var($value, FILTER_VALIDATE_EMAIL) === false
-                ? Translator::translate('shipping.error.email')
+                ? __('shipping.error.email')
                 : null,
             'phone' => self::isValidPhone($value)
                 ? null
-                : Translator::translate('shipping.error.phone'),
+                : __('shipping.error.phone'),
             'postal_code' => preg_match('/^\d{3,10}$/', $value) === 1
                 ? null
-                : Translator::translate('shipping.error.postal_code'),
+                : __('shipping.error.postal_code'),
             default => null,
         };
     }
@@ -174,9 +173,9 @@ final class ShippingService
     {
         return match ($field) {
             'name', 'email', 'phone', 'address1', 'city', 'postal_code' =>
-                Translator::translate('shipping.required.' . $field),
-            'region' => Translator::translate('shipping.error.region'),
-            default => Translator::translate('shipping.required.default'),
+                __('shipping.required.' . $field),
+            'region' => __('shipping.error.region'),
+            default => __('shipping.required.default'),
         };
     }
 }

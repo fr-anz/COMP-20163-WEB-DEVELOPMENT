@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\SetLocale;
-use App\Support\Translator;
+use App\Support\Locale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -17,7 +17,7 @@ final class LanguageController
 
     public function __invoke(Request $request): RedirectResponse
     {
-        $locale = Translator::normalize($request->input('lang'));
+        $locale = Locale::normalize($request->input('lang'));
         $request->session()->put(SetLocale::SESSION_KEY, $locale);
 
         return redirect(self::safeReturnPath($request->input('return')), 303)

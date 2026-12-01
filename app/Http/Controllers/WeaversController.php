@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Services\ProductService;
 use App\Services\WeaverDirectoryService;
 use App\Support\Meta;
-use App\Support\Translator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,7 +22,7 @@ final class WeaversController
     public function index(): Response
     {
         return Inertia::render('Weavers', [
-            'meta' => Meta::page(Translator::translate('weavers.heading'), Translator::translate('weavers.description')),
+            'meta' => Meta::page(__('weavers.heading'), __('weavers.description')),
             'weavers' => $this->weavers->listActive(),
             'fiberArt' => array_flip(StorefrontController::MATERIAL_FIBERS),
         ]);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
 use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
@@ -62,28 +61,28 @@ final class ImageUploadService
     {
         $error = $file->getError();
         if ($error === UPLOAD_ERR_INI_SIZE || $error === UPLOAD_ERR_FORM_SIZE) {
-            throw new AdminActionException(Translator::translate('upload.error.too_large'), 'image');
+            throw new AdminActionException(__('upload.error.too_large'), 'image');
         }
         if ($error !== UPLOAD_ERR_OK) {
-            throw new AdminActionException(Translator::translate('upload.error.failed'), 'image');
+            throw new AdminActionException(__('upload.error.failed'), 'image');
         }
         $size = $file->getSize();
         if ($size !== false && $size > self::MAX_BYTES) {
-            throw new AdminActionException(Translator::translate('upload.error.too_large'), 'image');
+            throw new AdminActionException(__('upload.error.too_large'), 'image');
         }
 
         $bytes = (string) @file_get_contents($file->getPathname(), false, null, 0, self::MAX_BYTES + 1);
         if (strlen($bytes) > self::MAX_BYTES) {
-            throw new AdminActionException(Translator::translate('upload.error.too_large'), 'image');
+            throw new AdminActionException(__('upload.error.too_large'), 'image');
         }
 
         $info = $bytes === '' ? false : @getimagesizefromstring($bytes);
         if ($info === false || !isset(self::TYPES[$info[2]])) {
-            throw new AdminActionException(Translator::translate('upload.error.type'), 'image');
+            throw new AdminActionException(__('upload.error.type'), 'image');
         }
         if ($info[0] < 1 || $info[1] < 1 || $info[0] > self::MAX_DIMENSION || $info[1] > self::MAX_DIMENSION) {
             throw new AdminActionException(
-                Translator::translate('upload.error.dimensions', ['max' => self::MAX_DIMENSION]),
+                __('upload.error.dimensions', ['max' => self::MAX_DIMENSION]),
                 'image'
             );
         }

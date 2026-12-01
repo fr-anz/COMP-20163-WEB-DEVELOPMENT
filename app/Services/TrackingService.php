@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
 use Closure;
 use PDO;
 use Throwable;
@@ -54,10 +53,10 @@ final class TrackingService
         $email = mb_strtolower(trim($email));
         $errors = [];
         if ($reference === '') {
-            $errors['reference'] = Translator::translate('track.error.reference');
+            $errors['reference'] = __('track.error.reference');
         }
         if ($email === '') {
-            $errors['email'] = Translator::translate('track.error.email');
+            $errors['email'] = __('track.error.email');
         }
         if ($errors !== []) {
             return ['status' => self::STATUS_INVALID, 'errors' => $errors];

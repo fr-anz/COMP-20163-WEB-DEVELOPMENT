@@ -2,8 +2,9 @@
 
 namespace Tests;
 
-use App\Support\Translator;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Lang;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -11,8 +12,10 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // The active language is static (one per request in production);
-        // start every test in English.
-        Translator::reset();
+        // N9: a string missing from the active language fails the test
+        // instead of silently showing its key.
+        Lang::handleMissingKeysUsing(static function (string $key, array $replace, ?string $locale): never {
+            throw new RuntimeException(sprintf('Missing translation: %s (%s)', $key, $locale ?? 'en'));
+        });
     }
 }

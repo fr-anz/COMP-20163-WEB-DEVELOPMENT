@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
 use Illuminate\Contracts\Session\Session;
 use PDO;
 
@@ -51,14 +50,14 @@ final class CartService
     public function add(int $productId, int $quantity): array
     {
         if ($quantity < 1) {
-            return $this->failure(400, Translator::translate('cart.error.quantity_min'));
+            return $this->failure(400, __('cart.error.quantity_min'));
         }
 
         $this->reconcile();
 
         $product = $this->fetchProduct($productId);
         if ($product === null || (int) $product['is_active'] !== 1) {
-            return $this->failure(404, Translator::translate('cart.error.unavailable'));
+            return $this->failure(404, __('cart.error.unavailable'));
         }
 
         $name = (string) $product['name'];
@@ -66,7 +65,7 @@ final class CartService
         if ($stock <= 0) {
             return $this->failure(
                 400,
-                Translator::translate('cart.error.sold_out', ['name' => $name])
+                __('cart.error.sold_out', ['name' => $name])
             );
         }
 
@@ -85,17 +84,17 @@ final class CartService
             $extra[] = [
                 'type' => 'clamped',
                 'product_id' => $productId,
-                'text' => Translator::translate('cart.notice.add_clamped', ['count' => $stock, 'name' => $name]),
+                'text' => __('cart.notice.add_clamped', ['count' => $stock, 'name' => $name]),
             ];
         }
         $this->reconcile($extra);
 
         if ($target > $current && $target === $requested) {
-            $message = Translator::translate('cart.added', ['name' => $name]);
+            $message = __('cart.added', ['name' => $name]);
         } elseif ($target > $current) {
-            $message = Translator::translate('cart.added_all', ['count' => $stock, 'name' => $name]);
+            $message = __('cart.added_all', ['count' => $stock, 'name' => $name]);
         } else {
-            $message = Translator::translate('cart.has_all', ['count' => $stock, 'name' => $name]);
+            $message = __('cart.has_all', ['count' => $stock, 'name' => $name]);
         }
 
         return $this->success($message);
@@ -109,31 +108,31 @@ final class CartService
     public function update(int $productId, int $quantity): array
     {
         if ($quantity < 0) {
-            return $this->failure(400, Translator::translate('cart.error.quantity_negative'));
+            return $this->failure(400, __('cart.error.quantity_negative'));
         }
 
         $this->reconcile();
 
         $quantities = $this->storedQuantities();
         if (!isset($quantities[$productId])) {
-            return $this->failure(404, Translator::translate('cart.error.not_in_cart'));
+            return $this->failure(404, __('cart.error.not_in_cart'));
         }
 
-        $name = $this->productName($productId) ?? Translator::translate('cart.this_bag');
+        $name = $this->productName($productId) ?? __('cart.this_bag');
 
         if ($quantity === 0) {
             unset($quantities[$productId]);
             $this->writeQuantities($quantities);
             $this->reconcile();
 
-            return $this->success(Translator::translate('cart.removed', ['name' => $name]));
+            return $this->success(__('cart.removed', ['name' => $name]));
         }
 
         $quantities[$productId] = min($quantity, self::MAX_QUANTITY);
         $this->writeQuantities($quantities);
         $this->reconcile();
 
-        return $this->success(Translator::translate('cart.updated', ['name' => $name]));
+        return $this->success(__('cart.updated', ['name' => $name]));
     }
 
     /**
@@ -147,15 +146,15 @@ final class CartService
 
         $quantities = $this->storedQuantities();
         if (!isset($quantities[$productId])) {
-            return $this->failure(404, Translator::translate('cart.error.not_in_cart'));
+            return $this->failure(404, __('cart.error.not_in_cart'));
         }
 
-        $name = $this->productName($productId) ?? Translator::translate('cart.this_bag');
+        $name = $this->productName($productId) ?? __('cart.this_bag');
         unset($quantities[$productId]);
         $this->writeQuantities($quantities);
         $this->reconcile();
 
-        return $this->success(Translator::translate('cart.removed', ['name' => $name]));
+        return $this->success(__('cart.removed', ['name' => $name]));
     }
 
     /**
@@ -259,7 +258,7 @@ final class CartService
                 $corrections[] = [
                     'type' => 'removed_unavailable',
                     'product_id' => $productId,
-                    'text' => Translator::translate('cart.notice.removed_unavailable'),
+                    'text' => __('cart.notice.removed_unavailable'),
                 ];
                 continue;
             }
@@ -271,7 +270,7 @@ final class CartService
                 $corrections[] = [
                     'type' => 'removed_soldout',
                     'product_id' => $productId,
-                    'text' => Translator::translate('cart.notice.removed_sold_out', ['name' => $name]),
+                    'text' => __('cart.notice.removed_sold_out', ['name' => $name]),
                 ];
                 continue;
             }
@@ -281,7 +280,7 @@ final class CartService
                 $corrections[] = [
                     'type' => 'clamped',
                     'product_id' => $productId,
-                    'text' => Translator::translate('cart.notice.clamped', ['count' => $stock, 'name' => $name]),
+                    'text' => __('cart.notice.clamped', ['count' => $stock, 'name' => $name]),
                 ];
             }
 

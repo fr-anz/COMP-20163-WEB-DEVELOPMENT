@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
 use Illuminate\Http\UploadedFile;
 use RuntimeException;
 
@@ -45,7 +44,7 @@ final class PaymentProofService
     {
         if (!ImageUploadService::provided($file)) {
             throw new CheckoutException(
-                Translator::translate('payment.error.proof_missing'),
+                __('payment.error.proof_missing'),
                 CheckoutException::REASON_INVALID
             );
         }

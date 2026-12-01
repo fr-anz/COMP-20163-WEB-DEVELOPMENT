@@ -19,12 +19,11 @@ final class LocalDate
         if ($value === null || trim($value) === '') {
             return null;
         }
-        $translator = Translator::current();
         $date = new DateTimeImmutable($value);
         if ($timezone !== null) {
             $date = $date->setTimezone(new DateTimeZone($timezone));
         }
-        $format = $translator->t($formatKey);
+        $format = __($formatKey);
         $month = (int) $date->format('n');
         $out = '';
         for ($i = 0, $length = strlen($format); $i < $length; $i++) {
@@ -32,9 +31,9 @@ final class LocalDate
             if ($char === '\\' && $i + 1 < $length) {
                 $out .= $format[++$i];
             } elseif ($char === 'F') {
-                $out .= $translator->t('date.month.' . $month);
+                $out .= __('date.month.' . $month);
             } elseif ($char === 'M') {
-                $out .= $translator->t('date.month_short.' . $month);
+                $out .= __('date.month_short.' . $month);
             } else {
                 $out .= $date->format($char);
             }

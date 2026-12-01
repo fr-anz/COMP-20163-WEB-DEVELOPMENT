@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Support\Translator;
+use App\Support\Locale;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Chooses the page language (R33): the visitor's choice in the session, else
  * the habi_lang cookie, else English. Admin and weaver pages are always
- * English. Sets both Habi's Translator and Laravel's app locale.
+ * English. Sets Laravel's application locale.
  */
 final class SetLocale
 {
@@ -22,10 +22,9 @@ final class SetLocale
     public function handle(Request $request, Closure $next): Response
     {
         $locale = self::isStaffPath($request->path())
-            ? Translator::DEFAULT_LOCALE
+            ? Locale::DEFAULT
             : self::resolve($request->session()->get(self::SESSION_KEY), $request->cookie(self::COOKIE));
 
-        Translator::setCurrent(Translator::current()->withLocale($locale));
         app()->setLocale($locale);
 
         return $next($request);
@@ -33,11 +32,11 @@ final class SetLocale
 
     public static function resolve(mixed $sessionChoice, mixed $cookie): string
     {
-        if (Translator::isSupported($sessionChoice)) {
+        if (Locale::isSupported($sessionChoice)) {
             return $sessionChoice;
         }
 
-        return Translator::normalize($cookie);
+        return Locale::normalize($cookie);
     }
 
     private static function isStaffPath(string $path): bool

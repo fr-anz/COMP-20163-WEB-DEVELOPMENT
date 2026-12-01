@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Services\CartService;
 use App\Support\Meta;
-use App\Support\Translator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -30,7 +29,7 @@ final class CartController
         $region = $request->query('region');
 
         return Inertia::render('Cart', [
-            'meta' => Meta::page(Translator::translate('shell.your_bag'), Translator::translate('cart.description'), noindex: true),
+            'meta' => Meta::page(__('shell.your_bag'), __('cart.description'), noindex: true),
             'message' => $this->cart->consumeMessage(),
             'region' => is_string($region) && in_array($region, self::REGIONS, true) ? $region : '',
         ]);
@@ -55,14 +54,14 @@ final class CartController
     {
         $productId = CartService::parseId($request->input('product_id'));
         if ($productId === null) {
-            return self::toast(Translator::translate('cart.error.unknown_product'), true);
+            return self::toast(__('cart.error.unknown_product'), true);
         }
 
         $quantity = null;
         if ($action !== 'remove') {
             $quantity = CartService::parseQuantity($request->input('quantity'));
             if ($quantity === null) {
-                return self::toast(Translator::translate('cart.error.quantity_invalid'), true);
+                return self::toast(__('cart.error.quantity_invalid'), true);
             }
         }
 
@@ -73,7 +72,7 @@ final class CartController
         };
 
         if (!$result['ok']) {
-            return self::toast((string) ($result['error'] ?? Translator::translate('cart.error.generic')), true);
+            return self::toast((string) ($result['error'] ?? __('cart.error.generic')), true);
         }
 
         return self::toast((string) $result['message'], false);

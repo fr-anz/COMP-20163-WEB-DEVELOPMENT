@@ -11,7 +11,6 @@ use App\Services\PaymentProofService;
 use App\Services\PaymentSimulator;
 use App\Services\ShippingService;
 use App\Support\Meta;
-use App\Support\Translator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -97,15 +96,15 @@ final class CheckoutController
             return $this->approve($cart, $state);
         }
         if ($method !== 'transfer') {
-            return $this->paymentFeedback(['method' => Translator::translate('payment.error.method')], null, '');
+            return $this->paymentFeedback(['method' => __('payment.error.method')], null, '');
         }
 
         $reference = is_string($request->input('sender_reference')) ? trim($request->input('sender_reference')) : '';
         $errors = [];
         if ($reference === '') {
-            $errors['sender_reference'] = Translator::translate('payment.error.sender_reference');
+            $errors['sender_reference'] = __('payment.error.sender_reference');
         } elseif (mb_strlen($reference) > OrderService::MAX_SENDER_REFERENCE_LENGTH) {
-            $errors['sender_reference'] = Translator::translate(
+            $errors['sender_reference'] = __(
                 'payment.error.sender_reference_length',
                 ['max' => OrderService::MAX_SENDER_REFERENCE_LENGTH]
             );
@@ -141,9 +140,9 @@ final class CheckoutController
         $result = $this->payments->simulate($request->only(['card_number', 'expiry', 'cvc']));
         if ($result['result'] !== 'approved') {
             $message = match ($result['result']) {
-                'declined' => Translator::translate('payment.error.declined'),
-                'insufficient_funds' => Translator::translate('payment.error.insufficient_funds'),
-                default => Translator::translate('payment.error.check_card'),
+                'declined' => __('payment.error.declined'),
+                'insufficient_funds' => __('payment.error.insufficient_funds'),
+                default => __('payment.error.check_card'),
             };
 
             return $this->paymentFeedback($result['errors'], $message, 'card');
@@ -203,14 +202,14 @@ final class CheckoutController
         } catch (CheckoutException $failure) {
             $this->clearApproval();
             $this->cart->cart();
-            $this->cart->setMessage(Translator::translate('checkout.error.review_bag', ['message' => $failure->getMessage()]));
+            $this->cart->setMessage(__('checkout.error.review_bag', ['message' => $failure->getMessage()]));
 
             return redirect('/cart', 303);
         } catch (Throwable) {
             // Keep the exact key and approval: retry is safe even after a lost
             // response. Do not log exceptions containing user/payment input.
             $response = $this->render('CheckoutReview', $this->cart->cart(), 3, [
-                'message' => Translator::translate('checkout.error.retry_place'),
+                'message' => __('checkout.error.retry_place'),
             ]);
 
             return request()->header('X-Inertia') ? $response : $response->setStatusCode(503);
@@ -232,13 +231,13 @@ final class CheckoutController
 
         return Inertia::render('Order', [
             'meta' => Meta::page(
-                Translator::translate('order.title', ['number' => $order['order_number']]),
-                Translator::translate('order.description'),
+                __('order.title', ['number' => $order['order_number']]),
+                __('order.description'),
                 noindex: true,
             ),
             'order' => $order,
             'regions' => ShippingService::regionLabels(),
-            'deliveryEstimate' => Translator::translate('checkout.delivery_estimate'),
+            'deliveryEstimate' => __('checkout.delivery_estimate'),
         ])->toResponse(request());
     }
 
@@ -266,7 +265,7 @@ final class CheckoutController
     private function changedCart(): RedirectResponse
     {
         $this->clearApproval();
-        $this->cart->setMessage(Translator::translate('checkout.error.bag_changed'));
+        $this->cart->setMessage(__('checkout.error.bag_changed'));
 
         return redirect('/cart', 303);
     }
@@ -320,7 +319,7 @@ final class CheckoutController
     private function emptyCart(): RedirectResponse
     {
         $this->clearApproval();
-        $this->cart->setMessage(Translator::translate('checkout.error.bag_empty'));
+        $this->cart->setMessage(__('checkout.error.bag_empty'));
 
         return redirect('/cart', 303);
     }
@@ -362,8 +361,8 @@ final class CheckoutController
 
         return Inertia::render($component, array_merge([
             'meta' => Meta::page(
-                Translator::translate('checkout.title', ['step' => Translator::translate($stepKey)]),
-                Translator::translate($descriptionKey),
+                __('checkout.title', ['step' => __($stepKey)]),
+                __($descriptionKey),
                 noindex: true,
             ),
             'checkoutCart' => $cart,
@@ -382,7 +381,7 @@ final class CheckoutController
             'transferAccounts' => config('habi.transfer_accounts'),
             'idempotencyKey' => $state['idempotency_key'] ?? '',
             'message' => null,
-            'deliveryEstimate' => Translator::translate('checkout.delivery_estimate'),
+            'deliveryEstimate' => __('checkout.delivery_estimate'),
         ], $data))->toResponse(request());
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -142,14 +141,14 @@ final class OrderService
 
                 if ($product === null || (int) $product['is_active'] !== 1) {
                     throw new CheckoutException(
-                        Translator::translate('checkout.error.unavailable'),
+                        __('checkout.error.unavailable'),
                         CheckoutException::REASON_INVALID
                     );
                 }
 
                 if ((int) $product['price_centavos'] !== (int) $line['price_centavos']) {
                     throw new CheckoutException(
-                        Translator::translate('checkout.error.price_changed', ['name' => (string) $product['name']]),
+                        __('checkout.error.price_changed', ['name' => (string) $product['name']]),
                         CheckoutException::REASON_CHANGED
                     );
                 }
@@ -157,7 +156,7 @@ final class OrderService
                 $stock = (int) $product['stock'];
                 if ($stock < (int) $line['quantity']) {
                     throw new CheckoutException(
-                        Translator::translate(
+                        __(
                             'checkout.error.stock',
                             ['count' => $stock, 'name' => (string) $product['name']]
                         ),
@@ -719,14 +718,14 @@ final class OrderService
     ): array {
         if ($key === '') {
             throw new CheckoutException(
-                Translator::translate('checkout.error.not_submitted'),
+                __('checkout.error.not_submitted'),
                 CheckoutException::REASON_INVALID
             );
         }
 
         if ($lines === []) {
             throw new CheckoutException(
-                Translator::translate('checkout.error.cart_empty'),
+                __('checkout.error.cart_empty'),
                 CheckoutException::REASON_INVALID
             );
         }
@@ -740,7 +739,7 @@ final class OrderService
                 || !is_int($line['price_centavos'] ?? null) || (int) $line['price_centavos'] < 0
             ) {
                 throw new CheckoutException(
-                    Translator::translate('checkout.error.cart_unreadable'),
+                    __('checkout.error.cart_unreadable'),
                     CheckoutException::REASON_INVALID
                 );
             }
@@ -749,7 +748,7 @@ final class OrderService
             // per-line stock guard still saw each quantity in isolation.
             if (isset($seenProductIds[$line['product_id']])) {
                 throw new CheckoutException(
-                    Translator::translate('checkout.error.duplicate'),
+                    __('checkout.error.duplicate'),
                     CheckoutException::REASON_INVALID
                 );
             }
@@ -759,7 +758,7 @@ final class OrderService
         $validated = ShippingService::validate($shipping);
         if ($validated['errors'] !== []) {
             throw new CheckoutException(
-                Translator::translate('checkout.error.shipping_invalid'),
+                __('checkout.error.shipping_invalid'),
                 CheckoutException::REASON_INVALID
             );
         }
@@ -778,7 +777,7 @@ final class OrderService
         $method = $payment['method'] ?? 'card';
         if (!is_string($method) || !isset(self::PAYMENT_METHODS[$method])) {
             throw new CheckoutException(
-                Translator::translate('payment.error.method'),
+                __('payment.error.method'),
                 CheckoutException::REASON_INVALID
             );
         }
@@ -804,7 +803,7 @@ final class OrderService
                 || !is_string($proof) || !$this->requireProofs()->isStaged($proof)
             ) {
                 throw new CheckoutException(
-                    Translator::translate('payment.error.proof_lost'),
+                    __('payment.error.proof_lost'),
                     CheckoutException::REASON_INVALID
                 );
             }
@@ -824,7 +823,7 @@ final class OrderService
             || mb_strlen($payment['brand']) > self::MAX_BRAND_LENGTH
         ) {
             throw new CheckoutException(
-                Translator::translate('payment.error.not_approved'),
+                __('payment.error.not_approved'),
                 CheckoutException::REASON_INVALID
             );
         }
@@ -904,7 +903,7 @@ final class OrderService
 
         if ($update->rowCount() !== 1) {
             throw new CheckoutException(
-                Translator::translate(
+                __(
                     'checkout.error.stock',
                     ['count' => max($oldStock, 0), 'name' => (string) $product['name']]
                 ),

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Support\Catalog;
-use App\Support\Translator;
+use App\Support\Locale;
 use PDO;
 
 /**
@@ -26,7 +26,7 @@ final class WeaverDirectoryService
         private readonly PDO $pdo,
         ?string $locale = null,
     ) {
-        $this->locale = Translator::normalize($locale ?? Translator::current()->locale());
+        $this->locale = Locale::normalize($locale ?? Locale::current());
     }
 
     /**

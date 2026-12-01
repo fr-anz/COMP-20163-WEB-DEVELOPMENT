@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Services\ProductService;
 use App\Services\ShippingService;
 use App\Support\Meta;
-use App\Support\Translator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -39,8 +38,8 @@ final class StorefrontController
 
         return Inertia::render('Home', [
             'meta' => Meta::page(
-                config('app.name') . ' — ' . Translator::translate('home.title'),
-                Translator::translate('home.description'),
+                config('app.name') . ' — ' . __('home.title'),
+                __('home.description'),
                 full: true,
             ),
             'featuredProducts' => array_slice($listing['products'], 0, 3),
@@ -64,8 +63,8 @@ final class StorefrontController
 
         return Inertia::render('Products', [
             'meta' => Meta::page(
-                Translator::translate('catalog.title'),
-                Translator::translate('catalog.description', ['count' => count($categories)]),
+                __('catalog.title'),
+                __('catalog.description', ['count' => count($categories)]),
             ),
             'products' => $listing['products'],
             'total' => $listing['total'],

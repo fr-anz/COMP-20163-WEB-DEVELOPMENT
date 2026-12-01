@@ -7,15 +7,14 @@
 @php
     $props = $page['props'] ?? [];
     $meta = is_array($props['meta'] ?? null) ? $props['meta'] : [];
-    $t = \App\Support\Translator::current();
     $appName = config('app.name');
-    $title = $meta['title'] ?? $appName . ' — ' . $t->t('meta.tagline');
-    $description = $meta['description'] ?? $t->t('meta.description');
+    $title = $meta['title'] ?? $appName . ' — ' . __('meta.tagline');
+    $description = $meta['description'] ?? __('meta.description');
     $canonical = url()->current();
     $image = url($meta['image'] ?? '/assets/img/og-habi.png');
 @endphp
 <!doctype html>
-<html lang="{{ $t->locale() }}">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,7 +35,7 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     @endif
-    <meta property="og:image:alt" content="{{ $appName }} — {{ $t->t('meta.tagline') }}">
+    <meta property="og:image:alt" content="{{ $appName }} — {{ __('meta.tagline') }}">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     @viteReactRefresh

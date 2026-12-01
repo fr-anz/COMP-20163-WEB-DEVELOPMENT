@@ -9,11 +9,13 @@ declare(strict_types=1);
 use App\Services\CheckoutException;
 use App\Services\OrderService;
 use App\Services\PaymentProofService;
-use App\Support\Translator;
+use Illuminate\Contracts\Console\Kernel;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
-Translator::setCurrent(Translator::fromDirectory(dirname(__DIR__, 2) . '/lang'));
+// Boot the app so error messages come from the language files.
+$app = require dirname(__DIR__, 2) . '/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
 
 [, $dsn, $proofDirectory, $productId, $price, $method, $key, $proof, $startAt] = $argv;
 

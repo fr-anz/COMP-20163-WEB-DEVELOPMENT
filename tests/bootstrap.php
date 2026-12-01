@@ -9,7 +9,3 @@ function habi_repo_root(): string
 {
     return dirname(__DIR__);
 }
-
-// N9: a translation key missing from the active catalog fails the test
-// instead of silently falling back to English.
-App\Support\Translator::failOnMissing(true);

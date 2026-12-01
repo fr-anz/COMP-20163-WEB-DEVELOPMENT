@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\CartService;
 use App\Services\ShippingService;
-use App\Support\Translator;
+use App\Support\Locale;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -27,13 +27,11 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
-        $translator = Translator::current();
-
         return [
             ...parent::share($request),
             'appName' => config('app.name'),
-            'locale' => $translator->locale(),
-            'translations' => $translator->catalog(),
+            'locale' => Locale::current(),
+            'translations' => Locale::strings(),
             // The authoritative bag (lines, count, subtotal, stock notices) for
             // the header badge and the cart drawer; null on staff screens.
             'cart' => fn () => $this->isStaff($request) ? null : app(CartService::class)->cart(),

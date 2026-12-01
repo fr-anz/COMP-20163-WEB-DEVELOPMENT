@@ -8,7 +8,6 @@ use App\Services\ShippingService;
 use App\Services\TrackingService;
 use App\Support\LocalDate;
 use App\Support\Meta;
-use App\Support\Translator;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,11 +38,11 @@ final class TrackController
         return match ($result['status']) {
             TrackingService::STATUS_FOUND => $this->render($request, $data + ['order' => self::withTimes($result['order'])], 200),
             TrackingService::STATUS_INVALID => $this->render($request, $data + ['errors' => $result['errors']], 422),
-            TrackingService::STATUS_LOCKED => $this->render($request, $data + ['message' => Translator::translate(
+            TrackingService::STATUS_LOCKED => $this->render($request, $data + ['message' => __(
                 'track.error.locked',
                 ['seconds' => $result['retry_after']]
             )], 429, ['Retry-After' => (string) $result['retry_after']]),
-            default => $this->render($request, $data + ['message' => Translator::translate('track.error.not_found')], 404),
+            default => $this->render($request, $data + ['message' => __('track.error.not_found')], 404),
         };
     }
 
@@ -61,7 +60,7 @@ final class TrackController
     private function render(Request $request, array $data, int $status, array $headers = []): Response
     {
         $response = Inertia::render('Track', $data + [
-            'meta' => Meta::page(Translator::translate('track.heading'), Translator::translate('track.description'), noindex: true),
+            'meta' => Meta::page(__('track.heading'), __('track.description'), noindex: true),
             'regions' => ShippingService::regionLabels(),
             'reference' => '',
             'email' => '',

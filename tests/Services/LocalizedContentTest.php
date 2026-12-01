@@ -7,7 +7,6 @@ namespace Tests\Services;
 use App\Services\JournalService;
 use App\Services\ProductService;
 use App\Services\WeaverDirectoryService;
-use App\Support\Translator;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
@@ -21,12 +20,6 @@ final class LocalizedContentTest extends IsolatedDatabaseTestCase
     {
         parent::setUp();
         $this->migrateAndSeed();
-    }
-
-    protected function tearDown(): void
-    {
-        Translator::reset();
-        parent::tearDown();
     }
 
     public function testProductDescriptionStoryAndCategoryFallBackToEnglish(): void
@@ -68,16 +61,16 @@ final class LocalizedContentTest extends IsolatedDatabaseTestCase
         self::assertSame($category, (new ProductService($pdo, 'en'))->categoryLabels()[$category]);
     }
 
-    public function testLocaleDefaultsToTheRequestTranslator(): void
+    public function testLocaleDefaultsToTheRequestLocale(): void
     {
         $pdo = $this->database();
         $slug = (string) $pdo->query("SELECT slug FROM products WHERE listing_status = 'active' ORDER BY id LIMIT 1")
             ->fetchColumn();
         $pdo->prepare('UPDATE products SET description_fil = ? WHERE slug = ?')->execute(['Paglalarawan.', $slug]);
 
-        Translator::setCurrent(Translator::current()->withLocale('fil'));
+        app()->setLocale('fil');
         self::assertSame('Paglalarawan.', (new ProductService($pdo))->getBySlug($slug)['description']);
-        Translator::setCurrent(Translator::current()->withLocale('en'));
+        app()->setLocale('en');
         self::assertNotSame('Paglalarawan.', (new ProductService($pdo))->getBySlug($slug)['description']);
     }
 

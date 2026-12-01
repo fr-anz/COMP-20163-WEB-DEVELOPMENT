@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Support\Translator;
-
 /**
  * Simulated card gateway for checkout (M5, PRD R13/R14, SDD §9, N3/N4).
  *
@@ -69,17 +67,17 @@ final class PaymentSimulator
             || preg_match('/^\d{13,19}$/', $pan) !== 1
             || !$this->passesLuhn($pan)
         ) {
-            $errors['card_number'] = Translator::translate('payment.error.card_number');
+            $errors['card_number'] = __('payment.error.card_number');
         }
 
         $expiry = $input['expiry'] ?? '';
         if (!is_string($expiry) || !$this->isFutureExpiry($expiry)) {
-            $errors['expiry'] = Translator::translate('payment.error.expiry');
+            $errors['expiry'] = __('payment.error.expiry');
         }
 
         $cvc = $input['cvc'] ?? '';
         if (!is_string($cvc) || preg_match('/^\d{3,4}$/', $cvc) !== 1) {
-            $errors['cvc'] = Translator::translate('payment.error.cvc');
+            $errors['cvc'] = __('payment.error.cvc');
         }
 
         if ($errors !== []) {

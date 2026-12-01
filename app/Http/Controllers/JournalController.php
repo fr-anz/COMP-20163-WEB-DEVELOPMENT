@@ -7,7 +7,6 @@ namespace App\Http\Controllers;
 use App\Services\JournalService;
 use App\Support\LocalDate;
 use App\Support\Meta;
-use App\Support\Translator;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +20,7 @@ final class JournalController
     public function index(): Response
     {
         return Inertia::render('Journal', [
-            'meta' => Meta::page(Translator::translate('journal.heading'), Translator::translate('journal.description')),
+            'meta' => Meta::page(__('journal.heading'), __('journal.description')),
             'articles' => array_map(self::withDate(...), $this->journal->published()),
         ]);
     }
