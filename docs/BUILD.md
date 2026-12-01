@@ -9,6 +9,8 @@
 
 ---
 
+> **Migration (D11, 2026-12-01):** the app is being ported to Laravel + Inertia in `laravel/`. Phases L0–L8 and status: [MIGRATION.md](MIGRATION.md).
+
 ## 0. Workstreams (5 tracks)
 
 | Track | Owner focus | Owns |

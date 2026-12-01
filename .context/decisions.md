@@ -57,3 +57,9 @@
 - **Reason:** keep development standards without other reviewers; squash keeps `dev` one commit per change, merge commits keep `dev` and `main` from diverging.
 - **Alternatives rejected:** hosted staging on the e2-micro or Render (cost/RAM); protecting `main`/`dev` (user choice); squash everywhere (branches diverge after each release).
 - **Source:** user Q&A 2026-11-21; docs/BUILD.md §2, §4; issue #29.
+
+## D11 — 2026-12-01 — requested by user — Migrate from Slim to Laravel + Inertia
+- **Decision:** port Habi to Laravel 13 + Inertia 3 + React 19/TypeScript, keeping SQLite and the same table names; build it in `laravel/` beside the Slim app and switch over at the end (docs/MIGRATION.md). Replaces D1's Slim + Twig + vanilla JS stack; D1's SQLite and simulated-commerce choices stay.
+- **Reason:** the professor now allows other languages (user, 2026-12-01). The owner finds the hand-built Slim plumbing hard to read and mostly vibecodes; Laravel provides auth, CSRF, validation, migrations and translations built in, and Inertia lets the UI be written in React.
+- **Alternatives considered:** Next.js + TypeScript (full rewrite, loses PHP services and tests); staying on Slim; Symfony (verbose).
+- **Consequences:** PRD §8's PHP-only constraint is lifted; DSD's "no React runtime or Tailwind build" rule no longer holds for the new app; M15 waits for or runs on the new app.

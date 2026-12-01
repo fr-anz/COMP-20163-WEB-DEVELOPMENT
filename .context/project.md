@@ -5,7 +5,7 @@ selling sample native-weaver bags as museum-style artifacts: 3D viewer, weavers,
 checkout, tracking, EN/FIL, weaver + admin modules; Docker on Google Cloud e2-micro (Render alt).
 Completion = live habi.theavenir.dev + PRD 2.0 R#/N# verified + evaluation (M15). M0–M8 implemented;
 M9–M15 planned (D9); status in state.md and docs/BUILD.md.
-Constraints/conventions: PHP 8.2+ required (course), Composer allowed, PSR-12, no real
+Constraints/conventions: PHP (course now allows others; migrating to Laravel + Inertia in `laravel/`, D11, docs/MIGRATION.md), Composer allowed, PSR-12, no real
 payments, no secrets in repo; follow .context/rules.md; docs pipeline in docs/ (PRD owns R# IDs).
 Structure: PHP/Slim front controller in public/, PSR-4 src/, Twig views/, migrations/, seed/, tests/.
 Planning docs in docs/; PRD owns R# IDs, DSD owns visual/asset policy and implemented shell APIs.
@@ -18,4 +18,5 @@ First request initializes SQLite. `php seed/seed.php --force` wipes demo data. D
 - Writing a checkpoint or other context: [protocol](protocol.md)
 - Revisiting a consequential choice: [decisions](decisions.md)
 - Citing past findings or checks: [knowledge](knowledge.md)
+- Laravel migration work: docs/MIGRATION.md
 - Requirements/design/build details: docs/PRD.md, docs/SDD.md, docs/DSD.md, docs/BUILD.md, docs/USER-JOURNEY.md
