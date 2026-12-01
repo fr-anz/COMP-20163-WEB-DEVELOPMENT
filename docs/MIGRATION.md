@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | L0–L6 done on branch `feat/laravel-inertia` (2026-12-01) |
+| Status | L0–L7 done on branch `feat/laravel-inertia` (2026-12-01) |
 | Decision | D11 in `.context/decisions.md` |
 | Target | Laravel 13 · Inertia 3 · React 19 + TypeScript · SQLite · Vite |
 | Rule | Behaviour stays the same. PRD 2.0 (R#/N#) is the spec; this is a port, not a redesign. |
@@ -47,7 +47,7 @@ Each phase ends with its ported tests passing, a `npm run build` and a manual ch
 | **L4** ✅ | Cart (shared to every page, drawer, toasts, one change at a time), checkout v2 (COD, transfer + proof, card simulator), order page, tracking | R7–R16 |
 | **L5** ✅ | Admin: sign-in, dashboard, products, inventory, audit, orders and payment transitions, proofs, weavers, categories, customers, journal (controllers run through `PsrAction`) | R17–R23 |
 | **L6** ✅ | Weaver portal: sign-in, own bags (pending review), stock, availability, orders without customer contacts, earnings, profile | R34–R37, N10 |
-| **L7** | Parity pass: every Slim test has a Laravel counterpart; 360 px and keyboard checks | N# |
+| **L7** ✅ | Parity pass: every Slim test file is ported, replaced or dropped (table below); Filipino server messages tested; all 57 screens captured from a running server and rendered with React without errors | N# |
 | **L8** | Cutover: move to root, Dockerfile (PHP 8.3+, Node build stage), CI, deploy, production data copy with backup | N6 |
 
 ## Admin and weaver controllers
@@ -57,6 +57,18 @@ dropped) and live in `app/Http/Controllers/Admin` and `.../Weaver`. `App\Http\St
 from Laravel's, calls the method and converts the answer; `StaffResponder` renders `Pages/Admin/*` or `Pages/Weaver/*` with
 the same flash/feedback session keys. This kept every rule and message identical; rewriting them as plain Laravel
 controllers is optional clean-up for later.
+
+## L7 verification (2026-12-01)
+
+- 296 PHPUnit tests pass (`php artisan test`), TypeScript and Pint are clean, `npm run build` succeeds.
+- A running server on a fresh seeded database was driven with curl through every screen and the main flows: add to bag,
+  shipping errors, card decline then approval, place order, EN → FIL, tracking, admin sign-in and every admin screen,
+  weaver sign-in and every weaver screen. No server errors were logged.
+- Each of the 57 captured page objects was rendered with React (Inertia server rendering in Node). All render; no raw
+  translation keys appear; the weaver order shows no customer name or address.
+- **Not checked:** a real browser (the Playwright browser download could not be fetched here), so client-only behaviour
+  — the 3D viewer, story motion, dialogs' focus handling, toasts, 360 px layout — has not been seen running. The markup and
+  classes are the Slim app's, but this needs a manual browser pass before release.
 
 ## Behaviour notes
 

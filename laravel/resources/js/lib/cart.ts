@@ -24,6 +24,7 @@ export function useCartBusy(): boolean {
             return () => listeners.delete(listener);
         },
         () => busy,
+        () => false,
     );
 }
 
