@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
 use PDO;
@@ -25,7 +24,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->orders = new OrderService($this->database());
     }
 

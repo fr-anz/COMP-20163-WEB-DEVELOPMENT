@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Seed;
+namespace Database\Seeders;
 
 /**
  * The Habi catalog: four native-fiber bags, one per category, each made by

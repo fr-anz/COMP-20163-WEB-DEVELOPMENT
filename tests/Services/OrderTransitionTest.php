@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\OrderService;
 use App\Services\PaymentProofService;
@@ -30,7 +29,7 @@ final class OrderTransitionTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->proofDir = sys_get_temp_dir() . '/habi-transition-proofs-' . getmypid() . '-' . uniqid();
         $this->orders = new OrderService($this->database(), new PaymentProofService($this->proofDir));
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();

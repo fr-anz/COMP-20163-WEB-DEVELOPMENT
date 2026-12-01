@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\OrderService;
 use App\Services\TrackingService;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
@@ -25,7 +24,7 @@ final class TrackingServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->tracking = new TrackingService($this->database(), fn (): int => $this->now);
         $product = $this->insertProduct('track-1', 'Track Tote', 120000, 3);
         $order = (new OrderService($this->database()))->placeOrder(

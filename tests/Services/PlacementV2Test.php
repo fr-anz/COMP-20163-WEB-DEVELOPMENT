@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
 use App\Services\PaymentProofService;
@@ -30,7 +29,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->proofDirectory = sys_get_temp_dir() . '/habi-proofs-' . getmypid() . '-' . uniqid();
         $this->proofs = new PaymentProofService($this->proofDirectory);
         $this->orders = new OrderService($this->database(), $this->proofs);

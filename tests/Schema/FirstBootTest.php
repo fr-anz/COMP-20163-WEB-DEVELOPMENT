@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Schema;
 
-use App\Schema\Initializer;
 use PDO;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
@@ -14,7 +13,7 @@ final class FirstBootTest extends IsolatedDatabaseTestCase
     {
         $pdo = $this->database();
 
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
         self::assertSame(4, $this->scalar($pdo, 'SELECT COUNT(*) FROM products'));
         self::assertSame(
@@ -42,8 +41,8 @@ final class FirstBootTest extends IsolatedDatabaseTestCase
         self::assertSame(0, $this->scalar($pdo, "SELECT COUNT(*) FROM weavers WHERE slug = 'unassigned'"));
         self::assertSame([], $pdo->query('PRAGMA foreign_key_check')->fetchAll());
 
-        // A second initialize on the same database must not add anything.
-        Initializer::initialize($pdo, $this->migrationsDir());
+        // Migrating and seeding again (every container start) must not add anything.
+        $this->migrateAndSeed();
         self::assertSame(4, $this->scalar($pdo, 'SELECT COUNT(*) FROM products'));
         self::assertSame(1, $this->scalar($pdo, 'SELECT COUNT(*) FROM admins'));
     }
@@ -51,7 +50,7 @@ final class FirstBootTest extends IsolatedDatabaseTestCase
     public function testSeededProductsHaveValidMoneyStockAndThreeConfig(): void
     {
         $pdo = $this->database();
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
         $products = $pdo->query(
             'SELECT slug, category, price_centavos, stock, low_stock_threshold,
@@ -100,7 +99,7 @@ final class FirstBootTest extends IsolatedDatabaseTestCase
     public function testSeededContentIsSourcedPlainTextWithoutDraftWording(): void
     {
         $pdo = $this->database();
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
         $articles = $pdo->query(
             "SELECT slug, title, excerpt, body, sources FROM journal_articles WHERE status = 'published'"
@@ -167,7 +166,7 @@ final class FirstBootTest extends IsolatedDatabaseTestCase
     public function testSeededAdminMatchesEnvironmentCredentials(): void
     {
         $pdo = $this->database();
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
         $admin = $pdo->query('SELECT email, password_hash, name FROM admins')->fetch(PDO::FETCH_ASSOC);
 

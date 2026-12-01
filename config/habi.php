@@ -17,4 +17,13 @@ return [
         'password_hash' => env('ADMIN_SEED_PASSWORD_HASH', ''),
         'name' => env('ADMIN_SEED_NAME', 'Demo administrator'),
     ],
+
+    /*
+     * Sample accounts shown on the transfer payment step (simulated; no
+     * money moves). Shown as is in every language.
+     */
+    'transfer_accounts' => [
+        ['method' => 'bank', 'provider' => 'Banco Habi', 'account_name' => 'Habi Crafts', 'account_number' => '0000-0000-0000'],
+        ['method' => 'ewallet', 'provider' => 'HabiPay', 'account_name' => 'Habi Crafts', 'account_number' => '0900 000 0000'],
+    ],
 ];

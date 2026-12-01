@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Seed;
+namespace Database\Seeders;
 
 /**
  * Weavers, journal articles and bank-transfer accounts seeded on a fresh
@@ -331,29 +331,6 @@ final class SampleContent
         ];
     }
 
-    /**
-     * Bank-transfer and e-wallet accounts shown at checkout (M11, R13).
-     * Fictional: the institutions and numbers do not exist.
-     *
-     * @return list<array{method: string, provider: string, account_name: string, account_number: string}>
-     */
-    public static function transferAccounts(): array
-    {
-        return [
-            [
-                'method' => 'bank',
-                'provider' => 'Banco Habi',
-                'account_name' => 'Habi Crafts',
-                'account_number' => '0000-0000-0000',
-            ],
-            [
-                'method' => 'ewallet',
-                'provider' => 'HabiPay',
-                'account_name' => 'Habi Crafts',
-                'account_number' => '0900 000 0000',
-            ],
-        ];
-    }
 
     /**
      * Joins wrapped source lines into the stored format: one line per

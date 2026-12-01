@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\HeritageUpgrade;
-use App\Schema\Initializer;
 use App\Services\ProductService;
+use App\Support\Catalog;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class ProductServiceTest extends IsolatedDatabaseTestCase
@@ -16,7 +15,7 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->products = new ProductService($this->database());
     }
 
@@ -239,7 +238,7 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         self::assertTrue($product['has_3d']);
         self::assertIsArray($product['weaver']);
         $weaverSlug = $product['weaver']['slug'];
-        self::assertNotSame(HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG, $weaverSlug);
+        self::assertNotSame(Catalog::PLACEHOLDER_WEAVER_SLUG, $weaverSlug);
         self::assertNotSame('', $product['weaver']['display_name']);
 
         // A deactivated weaver's bag leaves the storefront entirely.
@@ -247,7 +246,7 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         self::assertNull($this->products->getBySlug('tala-sling'));
         $this->database()->prepare('UPDATE weavers SET is_active = 1 WHERE slug = ?')->execute([$weaverSlug]);
 
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
         $this->database()->prepare('UPDATE weavers SET is_active = 1 WHERE id = ?')->execute([$placeholder]);
         $this->database()->prepare('UPDATE products SET weaver_id = ? WHERE slug = ?')
             ->execute([$placeholder, 'tala-sling']);

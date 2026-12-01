@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Schema\HeritageUpgrade;
+use App\Support\Catalog;
 use App\Support\PlainText;
 use PDO;
 use PDOException;
@@ -31,7 +31,7 @@ use Throwable;
  */
 final class AdminProductService
 {
-    public const CATEGORIES = HeritageUpgrade::CATEGORIES;
+    public const CATEGORIES = Catalog::CATEGORIES;
     public const SHAPES = ['tote' => 'Tote', 'satchel' => 'Satchel', 'sling' => 'Sling', 'clutch' => 'Clutch'];
     /** Handle styles bagFactory.js actually builds for each shape (or none). */
     public const SHAPE_HANDLES = [
@@ -162,7 +162,7 @@ final class AdminProductService
             'SELECT p.id, p.name FROM products p JOIN weavers w ON w.id = p.weaver_id
              WHERE w.slug = ? ORDER BY p.id ASC'
         );
-        $unassigned->execute([HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $unassigned->execute([Catalog::PLACEHOLDER_WEAVER_SLUG]);
 
         return [
             'active' => (int) $totals['active'],
@@ -326,7 +326,7 @@ final class AdminProductService
             $values['category'] = $categories[(int) $values['category_id']];
         }
         $values['fiber'] = $text('fiber');
-        if (!in_array($values['fiber'], HeritageUpgrade::FIBERS, true)) {
+        if (!in_array($values['fiber'], Catalog::FIBERS, true)) {
             $errors['fiber'] = 'Choose one of the listed fibers.';
         }
         foreach (self::HERITAGE_LIMITS as $key => $limit) {
@@ -521,7 +521,7 @@ final class AdminProductService
             'SELECT id, display_name, is_active FROM weavers
              WHERE (is_active = 1 AND slug <> ?) OR id = ? ORDER BY display_name COLLATE NOCASE, id'
         );
-        $statement->execute([HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG, $currentId ?? 0]);
+        $statement->execute([Catalog::PLACEHOLDER_WEAVER_SLUG, $currentId ?? 0]);
         $options = [];
         foreach ($statement->fetchAll() as $row) {
             $options[(int) $row['id']] = (string) $row['display_name']

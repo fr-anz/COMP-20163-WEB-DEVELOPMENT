@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Seed\SampleContent;
 use App\Services\CartService;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
@@ -380,7 +379,7 @@ final class CheckoutController
             ],
             'method' => $payment['method'] ?? 'card',
             'senderReference' => $payment['sender_reference'] ?? '',
-            'transferAccounts' => SampleContent::transferAccounts(),
+            'transferAccounts' => config('habi.transfer_accounts'),
             'idempotencyKey' => $state['idempotency_key'] ?? '',
             'message' => null,
             'deliveryEstimate' => Translator::translate('checkout.delivery_estimate'),

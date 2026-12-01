@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\AuthService;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 use Tests\TestSupport\WeaverFixtures;
@@ -32,7 +31,7 @@ final class AuthServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->now = 1_700_000_000;
         $this->auth = new AuthService($this->database(), function (): int {
             return $this->now;

@@ -4,83 +4,82 @@ declare(strict_types=1);
 
 namespace Tests\Schema;
 
-use App\Schema\Initializer;
-use App\Seed\MissingAdminCredentialsException;
+use Database\Seeders\MissingAdminCredentialsException;
+use Illuminate\Support\Facades\Artisan;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
- * First boot on an empty database without valid administrator settings must
- * fail cleanly: the transaction rolls back, no partial schema remains, and a
+ * Seeding an empty database without valid administrator settings must fail
+ * cleanly: nothing is inserted (the seeder writes in one transaction), and a
  * correctly configured retry succeeds without manual cleanup.
  */
 final class RollbackMissingCredentialsTest extends IsolatedDatabaseTestCase
 {
-    public function testEmptyDatabaseWithoutAdminCredentialsLeavesNoSchema(): void
+    private function seedDemo(): void
     {
+        Artisan::call('db:seed', ['--force' => true]);
+    }
+
+    private function contentRows(): int
+    {
+        $pdo = $this->database();
+        $count = 0;
+        foreach (['admins', 'weavers', 'products', 'product_images', 'journal_articles'] as $table) {
+            $count += (int) $pdo->query('SELECT COUNT(*) FROM ' . $table)->fetchColumn();
+        }
+
+        return $count;
+    }
+
+    public function testEmptyDatabaseWithoutAdminCredentialsSeedsNothing(): void
+    {
+        Artisan::call('migrate', ['--force' => true]);
         $this->clearAdminCredentials();
 
-        $pdo = $this->database();
-
         try {
-            Initializer::initialize($pdo, $this->migrationsDir());
-            self::fail('Expected MissingAdminCredentialsException on empty database without admin settings.');
+            $this->seedDemo();
+            self::fail('Expected MissingAdminCredentialsException without admin settings.');
         } catch (MissingAdminCredentialsException) {
             // Expected.
         }
 
-        self::assertSame(
-            0,
-            (int) $pdo->query(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-            )->fetchColumn(),
-            'A failed first boot must roll back completely: no tables may remain.'
-        );
+        self::assertSame(0, $this->contentRows(), 'A refused seed must not leave partial content.');
     }
 
     public function testPlaintextPasswordInsteadOfHashIsRejected(): void
     {
-        $this->clearAdminCredentials();
-
-        config(['habi.admin_seed.email' => 'admin@example.test']);
+        Artisan::call('migrate', ['--force' => true]);
         config(['habi.admin_seed.password_hash' => 'super-secret-plaintext-password']);
 
-        $pdo = $this->database();
-
         try {
-            Initializer::initialize($pdo, $this->migrationsDir());
+            $this->seedDemo();
             self::fail('Expected MissingAdminCredentialsException for a plaintext password.');
         } catch (MissingAdminCredentialsException) {
             // Expected.
         }
 
-        self::assertSame(
-            0,
-            (int) $pdo->query(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-            )->fetchColumn()
-        );
+        self::assertSame(0, $this->contentRows());
     }
 
-    public function testRetryWithValidCredentialsSucceedsAfterFailedBoot(): void
+    public function testRetryWithValidCredentialsSucceedsAfterARefusedSeed(): void
     {
+        Artisan::call('migrate', ['--force' => true]);
         $this->clearAdminCredentials();
-
-        $pdo = $this->database();
         try {
-            Initializer::initialize($pdo, $this->migrationsDir());
+            $this->seedDemo();
             self::fail('Expected MissingAdminCredentialsException.');
         } catch (MissingAdminCredentialsException) {
             // Expected.
         }
 
-        // Restore valid settings (as the test base class would) and retry.
-        config(['habi.admin_seed.email' => 'admin@example.test']);
-        config(['habi.admin_seed.password_hash' => password_hash('habi-demo-password', PASSWORD_DEFAULT)]);
-        config(['habi.admin_seed.name' => 'Demo administrator']);
+        config([
+            'habi.admin_seed.email' => 'admin@example.test',
+            'habi.admin_seed.password_hash' => password_hash('habi-demo-password', PASSWORD_DEFAULT),
+            'habi.admin_seed.name' => 'Demo administrator',
+        ]);
+        $this->seedDemo();
 
-        Initializer::initialize($pdo, $this->migrationsDir());
-
-        self::assertSame(4, (int) $pdo->query('SELECT COUNT(*) FROM products')->fetchColumn());
-        self::assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn());
+        self::assertSame(4, (int) $this->database()->query('SELECT COUNT(*) FROM products')->fetchColumn());
+        self::assertSame(1, (int) $this->database()->query('SELECT COUNT(*) FROM admins')->fetchColumn());
     }
 }

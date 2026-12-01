@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\HeritageUpgrade;
-use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\AdminWeaverService;
 use App\Services\AuthService;
+use App\Support\Catalog;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
@@ -27,7 +26,7 @@ final class AdminWeaverServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->weavers = new AdminWeaverService($this->database());
         $this->auth = new AuthService($this->database());
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
@@ -185,7 +184,7 @@ final class AdminWeaverServiceTest extends IsolatedDatabaseTestCase
 
     public function testThePlaceholderWeaverIsNeverListedOrChangeable(): void
     {
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
 
         self::assertNotContains($placeholder, array_column($this->weavers->list(), 'id'));
         self::assertNull($this->weavers->find($placeholder));

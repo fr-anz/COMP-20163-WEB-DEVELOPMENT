@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\EarningsService;
 use App\Services\WeaverOrderService;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
@@ -29,7 +28,7 @@ final class WeaverOrderServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->lita = $this->insertWeaver('lita');
         $this->rosa = $this->insertWeaver('rosa');
         $this->litaBag = $this->insertWeaverProduct($this->lita, 'LITA-1', 10, 'active', 100000);

@@ -2,32 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Schema;
+namespace App\Database;
 
+use App\Support\Catalog;
 use PDO;
 use RuntimeException;
 
 /**
- * v1 → v2 schema upgrade (SDD §15.2, §15.9). Runs inside Initializer's
- * BEGIN IMMEDIATE transaction with foreign keys switched off, as SQLite's
- * table-rebuild procedure requires; the caller checks foreign keys before
- * committing.
+ * v1 → v2 schema upgrade (SDD §15.2, §15.9) for a database created before
+ * PRD 2.0. Runs inside the create_habi_schema migration's BEGIN IMMEDIATE
+ * transaction with foreign keys switched off, as SQLite's table-rebuild
+ * procedure requires; the migration checks foreign keys before committing.
  *
  * products and orders are rebuilt because their v1 CHECK constraints reject
  * v2 values. Every row keeps its id, so images, items, audit rows and
  * sessions stay valid. On a fresh install the same steps run on empty
  * tables. Each step checks the live schema, so the upgrade is idempotent.
  */
-final class HeritageUpgrade
+final class SchemaV2Upgrade
 {
-    /** Canonical categories in display order (N7). */
-    public const CATEGORIES = ['Tote', 'Satchel', 'Sling', 'Clutch'];
-
-    /** Controlled fiber list (SDD §15.2). */
-    public const FIBERS = ['buri', 'pandan', 'tikog', 'abaca', 'other'];
-
-    public const PLACEHOLDER_WEAVER_SLUG = 'unassigned';
-
     public static function isApplied(PDO $pdo): bool
     {
         return self::hasColumn($pdo, 'products', 'listing_status')
@@ -68,22 +61,6 @@ final class HeritageUpgrade
         );
     }
 
-    /**
-     * The inactive weaver that owns products without a real weaver until an
-     * administrator reassigns them. Created on first use; it cannot sign in.
-     */
-    public static function placeholderWeaverId(PDO $pdo): int
-    {
-        $pdo->prepare(
-            "INSERT OR IGNORE INTO weavers (email, password_hash, slug, display_name, is_active)
-             VALUES ('unassigned@weavers.invalid', '!', ?, 'Unassigned weaver', 0)"
-        )->execute([self::PLACEHOLDER_WEAVER_SLUG]);
-        $statement = $pdo->prepare('SELECT id FROM weavers WHERE slug = ?');
-        $statement->execute([self::PLACEHOLDER_WEAVER_SLUG]);
-
-        return (int) $statement->fetchColumn();
-    }
-
     /** Fails the upgrade when any foreign key is dangling. */
     public static function assertForeignKeys(PDO $pdo): void
     {
@@ -100,7 +77,7 @@ final class HeritageUpgrade
     private static function insertCategories(PDO $pdo): void
     {
         $insert = $pdo->prepare('INSERT OR IGNORE INTO categories (slug, name, sort_order) VALUES (?, ?, ?)');
-        foreach (self::CATEGORIES as $index => $name) {
+        foreach (Catalog::CATEGORIES as $index => $name) {
             $insert->execute([strtolower($name), $name, $index + 1]);
         }
     }
@@ -146,9 +123,9 @@ final class HeritageUpgrade
             SQL);
 
         $hasProducts = (int) $pdo->query('SELECT COUNT(*) FROM products')->fetchColumn() > 0;
-        $placeholder = $hasProducts ? self::placeholderWeaverId($pdo) : 0;
+        $placeholder = $hasProducts ? Catalog::placeholderWeaverId($pdo) : 0;
         $fiber = 'CASE';
-        foreach (array_diff(self::FIBERS, ['other']) as $name) {
+        foreach (array_diff(Catalog::FIBERS, ['other']) as $name) {
             $fiber .= " WHEN lower(p.materials) LIKE '%{$name}%' THEN '{$name}'";
         }
         $fiber .= " ELSE 'other' END";

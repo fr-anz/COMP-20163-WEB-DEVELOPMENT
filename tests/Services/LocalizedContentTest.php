@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\JournalService;
 use App\Services\ProductService;
 use App\Services\WeaverDirectoryService;
@@ -21,7 +20,7 @@ final class LocalizedContentTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
     }
 
     protected function tearDown(): void

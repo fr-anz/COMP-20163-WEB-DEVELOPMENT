@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\JournalService;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
@@ -15,7 +14,7 @@ final class JournalServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->database()->exec('DELETE FROM journal_articles');
         $insert = $this->database()->prepare(
             'INSERT INTO journal_articles (slug, title, excerpt, body, sources, status, published_at)

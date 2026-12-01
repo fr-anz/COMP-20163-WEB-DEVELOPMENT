@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\AdminProductService;
 use PDO;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
@@ -23,7 +22,7 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->products = new AdminProductService($this->database(), habi_repo_root() . '/public');
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
     }

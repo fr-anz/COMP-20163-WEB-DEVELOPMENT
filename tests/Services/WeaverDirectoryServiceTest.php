@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\HeritageUpgrade;
-use App\Schema\Initializer;
 use App\Services\WeaverDirectoryService;
+use App\Support\Catalog;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class WeaverDirectoryServiceTest extends IsolatedDatabaseTestCase
@@ -16,16 +15,16 @@ final class WeaverDirectoryServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->weavers = new WeaverDirectoryService($this->database());
     }
 
     public function testListsActiveWeaversOnlyAndNeverThePlaceholder(): void
     {
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
         $slugs = array_column($this->weavers->listActive(), 'slug');
         self::assertNotEmpty($slugs);
-        self::assertNotContains(HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG, $slugs);
+        self::assertNotContains(Catalog::PLACEHOLDER_WEAVER_SLUG, $slugs);
 
         $hidden = $slugs[0];
         $this->database()->prepare('UPDATE weavers SET is_active = 0 WHERE slug = ?')->execute([$hidden]);
@@ -35,7 +34,7 @@ final class WeaverDirectoryServiceTest extends IsolatedDatabaseTestCase
         $after = array_column($this->weavers->listActive(), 'slug');
         self::assertSame(array_values(array_diff($slugs, [$hidden])), $after);
         self::assertNull($this->weavers->findActiveBySlug($hidden));
-        self::assertNull($this->weavers->findActiveBySlug(HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG));
+        self::assertNull($this->weavers->findActiveBySlug(Catalog::PLACEHOLDER_WEAVER_SLUG));
         self::assertNull($this->weavers->findActiveBySlug('no-such-weaver'));
     }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Schema\HeritageUpgrade;
+use App\Support\Catalog;
 use App\Support\Translator;
 use PDO;
 
@@ -33,12 +33,12 @@ final class ProductService
      */
     public const VISIBLE = "p.listing_status = 'active' AND EXISTS (SELECT 1 FROM weavers vw"
         . " WHERE vw.id = p.weaver_id AND (vw.is_active = 1 OR vw.slug = '"
-        . HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG . "'))";
+        . Catalog::PLACEHOLDER_WEAVER_SLUG . "'))";
 
     private const PER_PAGE = 8;
 
     /**
-     * Fiber names in English, in HeritageUpgrade::FIBERS order; storefront
+     * Fiber names in English, in Catalog::FIBERS order; storefront
      * templates show the fiber.* catalog keys instead.
      */
     public const FIBER_LABELS = [
@@ -209,7 +209,7 @@ final class ProductService
         )->fetchAll(PDO::FETCH_COLUMN);
 
         $fibers = [];
-        foreach (HeritageUpgrade::FIBERS as $fiber) {
+        foreach (Catalog::FIBERS as $fiber) {
             if (in_array($fiber, $present, true)) {
                 $fibers[$fiber] = self::FIBER_LABELS[$fiber];
             }
@@ -252,7 +252,7 @@ final class ProductService
              WHERE p.slug = :slug AND ' . self::VISIBLE . '
              LIMIT 1'
         );
-        $statement->execute(['slug' => $slug, 'placeholder' => HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $statement->execute(['slug' => $slug, 'placeholder' => Catalog::PLACEHOLDER_WEAVER_SLUG]);
         $row = $statement->fetch();
 
         if ($row === false) {

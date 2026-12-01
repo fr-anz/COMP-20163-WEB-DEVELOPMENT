@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Schema\HeritageUpgrade;
+use App\Support\Catalog;
 use App\Support\Translator;
 use PDO;
 
@@ -42,7 +42,7 @@ final class WeaverDirectoryService
              WHERE is_active = 1 AND slug <> :placeholder
              ORDER BY id ASC'
         );
-        $statement->execute(['placeholder' => HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $statement->execute(['placeholder' => Catalog::PLACEHOLDER_WEAVER_SLUG]);
 
         return array_map($this->hydrate(...), $statement->fetchAll(PDO::FETCH_ASSOC));
     }
@@ -60,7 +60,7 @@ final class WeaverDirectoryService
              WHERE slug = :slug AND is_active = 1 AND slug <> :placeholder
              LIMIT 1'
         );
-        $statement->execute(['slug' => $slug, 'placeholder' => HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $statement->execute(['slug' => $slug, 'placeholder' => Catalog::PLACEHOLDER_WEAVER_SLUG]);
         $row = $statement->fetch(PDO::FETCH_ASSOC);
 
         return $row === false ? null : $this->hydrate($row);

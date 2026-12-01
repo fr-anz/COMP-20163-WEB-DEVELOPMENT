@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Schema;
 
-use App\Schema\Initializer;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * M6 upgrade boundary: a database created by an earlier milestone (only
  * 001_schema.sql applied, no login_attempts) must be upgraded in place on
- * the next Initializer::initialize() — login_attempts appears, existing
+ * the next start (migrate + seed) — login_attempts appears, existing
  * products, orders, stock_audit rows and the administrator are untouched,
  * and nothing is reseeded.
  */
@@ -21,10 +20,8 @@ final class UpgradeMigrationTest extends IsolatedDatabaseTestCase
         $pdo = $this->database();
 
         // Reproduce an earlier-milestone database: base schema only.
-        $base = file_get_contents($this->migrationsDir() . '/001_schema.sql');
-        self::assertNotFalse($base);
-        $pdo->exec($base);
-        self::assertFalse(Initializer::isInitialized($pdo), 'login_attempts must be missing before the upgrade.');
+        $pdo->exec(self::oldSchema('v1-001-schema.sql'));
+        self::assertFalse(self::isCurrentSchema($pdo), 'login_attempts must be missing before the upgrade.');
 
         // Seeded data as an earlier milestone would have left it: one admin,
         // one product, one paid order with an item and a stock change.
@@ -51,10 +48,10 @@ final class UpgradeMigrationTest extends IsolatedDatabaseTestCase
              VALUES (?, 1, 8, 7, 'Count correction')"
         )->execute([$productId]);
 
-        // The next boot upgrades instead of reseeding.
-        Initializer::initialize($pdo, $this->migrationsDir());
+        // The next start upgrades instead of reseeding.
+        $this->migrateAndSeed();
 
-        self::assertTrue(Initializer::isInitialized($pdo), 'login_attempts must exist after the upgrade.');
+        self::assertTrue(self::isCurrentSchema($pdo), 'login_attempts must exist after the upgrade.');
         $exists = $pdo->query(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'login_attempts'"
         )->fetchColumn();
@@ -74,7 +71,7 @@ final class UpgradeMigrationTest extends IsolatedDatabaseTestCase
         );
 
         // A second boot is a no-op and still preserves everything.
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
         self::assertSame(1, (int) $pdo->query('SELECT COUNT(*) FROM products')->fetchColumn());
         self::assertSame(0, (int) $pdo->query('SELECT COUNT(*) FROM login_attempts')->fetchColumn());
     }

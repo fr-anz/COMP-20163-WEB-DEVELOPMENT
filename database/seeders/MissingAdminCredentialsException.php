@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Seed;
+namespace Database\Seeders;
 
 use RuntimeException;
 

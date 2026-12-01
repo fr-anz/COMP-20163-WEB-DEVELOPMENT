@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\CartService;
 use Illuminate\Contracts\Session\Session;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
@@ -26,7 +25,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
 
         $this->session = Sessions::fresh();
         $this->cart = new CartService($this->database(), $this->session);

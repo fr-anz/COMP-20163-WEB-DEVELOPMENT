@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Schema;
 
-use App\Schema\Initializer;
 use PDO;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
@@ -22,9 +21,9 @@ final class HeritageUpgradeTest extends IsolatedDatabaseTestCase
     {
         $pdo = $this->v1Database();
 
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
-        self::assertTrue(Initializer::isInitialized($pdo));
+        self::assertTrue(self::isCurrentSchema($pdo));
         self::assertSame([], $pdo->query('PRAGMA foreign_key_check')->fetchAll());
         self::assertSame(1, (int) $pdo->query('PRAGMA foreign_keys')->fetchColumn());
 
@@ -89,7 +88,7 @@ final class HeritageUpgradeTest extends IsolatedDatabaseTestCase
 
         // A second boot changes nothing.
         $before = $this->snapshot($pdo);
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
         self::assertSame($before, $this->snapshot($pdo));
     }
 
@@ -104,12 +103,12 @@ final class HeritageUpgradeTest extends IsolatedDatabaseTestCase
         $pdo->exec('PRAGMA foreign_keys = ON');
 
         try {
-            Initializer::initialize($pdo, $this->migrationsDir());
+            $this->migrateAndSeed();
             self::fail('Expected the upgrade to fail on a foreign key violation.');
         } catch (\RuntimeException) {
         }
 
-        self::assertFalse(Initializer::isInitialized($pdo));
+        self::assertFalse(self::isCurrentSchema($pdo));
         self::assertSame(0, $this->rows($pdo, 'sqlite_master WHERE name = \'weavers\''));
         self::assertSame(
             ['paid', 'shipped', 'pending_payment'],
@@ -122,10 +121,8 @@ final class HeritageUpgradeTest extends IsolatedDatabaseTestCase
     private function v1Database(): PDO
     {
         $pdo = $this->database();
-        foreach (['001_schema.sql', '002_login_attempts.sql'] as $file) {
-            $sql = file_get_contents($this->migrationsDir() . '/' . $file);
-            self::assertNotFalse($sql);
-            $pdo->exec($sql);
+        foreach (['v1-001-schema.sql', 'v1-002-login-attempts.sql'] as $file) {
+            $pdo->exec(self::oldSchema($file));
         }
 
         $pdo->prepare('INSERT INTO admins (email, password_hash, name) VALUES (?, ?, ?)')
@@ -157,7 +154,7 @@ final class HeritageUpgradeTest extends IsolatedDatabaseTestCase
             "INSERT INTO stock_audit (product_id, admin_id, old_stock, new_stock, reason)
              VALUES (1, 1, 8, 7, 'Count correction')"
         );
-        self::assertFalse(Initializer::isInitialized($pdo));
+        self::assertFalse(self::isCurrentSchema($pdo));
 
         return $pdo;
     }

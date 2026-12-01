@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\ProductService;
 use App\Services\WeaverProductService;
@@ -28,7 +27,7 @@ final class WeaverProductServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->products = new WeaverProductService($this->database());
         $this->lita = $this->insertWeaver('lita');
         $this->rosa = $this->insertWeaver('rosa');

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
-use App\Schema\HeritageUpgrade;
 use App\Services\AdminActionException;
 use App\Services\AdminProductService;
 use App\Services\ImageUploadService;
 use App\Services\StockService;
+use App\Support\Catalog;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
@@ -383,7 +383,7 @@ final class AdminProductController extends AdminScreen
         return [
             'weavers' => self::pairs($this->products->weaverOptions($product['weaver_id'] ?? null)),
             'categories' => self::pairs($this->products->categoryOptions($product['category_id'] ?? null)),
-            'fibers' => array_combine(HeritageUpgrade::FIBERS, array_map('ucfirst', HeritageUpgrade::FIBERS)),
+            'fibers' => array_combine(Catalog::FIBERS, array_map('ucfirst', Catalog::FIBERS)),
             'shapes' => AdminProductService::SHAPES,
             'handle_styles' => AdminProductService::HANDLE_STYLES,
             'materials' => AdminProductService::MATERIALS,

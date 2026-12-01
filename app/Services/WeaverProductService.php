@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Schema\HeritageUpgrade;
+use App\Support\Catalog;
 use PDO;
 use Throwable;
 
@@ -400,7 +400,7 @@ final class WeaverProductService
     private static function defaultFiber(string $fibers): string
     {
         foreach (preg_split('/[\s,\/]+/', strtolower($fibers)) ?: [] as $fiber) {
-            if (in_array($fiber, HeritageUpgrade::FIBERS, true)) {
+            if (in_array($fiber, Catalog::FIBERS, true)) {
                 return $fiber;
             }
         }

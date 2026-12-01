@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\CategoryService;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
@@ -21,7 +20,7 @@ final class CategoryServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->categories = new CategoryService($this->database());
     }
 

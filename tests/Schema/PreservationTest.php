@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Schema;
 
-use App\Schema\Initializer;
 use PDO;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
@@ -17,7 +16,7 @@ final class PreservationTest extends IsolatedDatabaseTestCase
     public function testLaterBootsPreserveChangedInventoryAndAdministrator(): void
     {
         $pdo = $this->database();
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
         // Simulate a session of local edits: price change, stock change,
         // product removal, administrator rename.
@@ -26,7 +25,7 @@ final class PreservationTest extends IsolatedDatabaseTestCase
         $pdo->exec('DELETE FROM products WHERE slug = \'tala-sling\'');
         $pdo->exec('UPDATE admins SET name = \'Renamed administrator\'');
 
-        Initializer::initialize($pdo, $this->migrationsDir());
+        $this->migrateAndSeed();
 
         self::assertSame(
             999999,

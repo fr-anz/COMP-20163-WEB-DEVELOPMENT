@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Schema\HeritageUpgrade;
+use App\Support\Catalog;
 use App\Support\PlainText;
 use PDO;
 use PDOException;
@@ -51,7 +51,7 @@ final class AdminWeaverService
                         AND p.listing_status = 'pending_review') AS pending
              FROM weavers w WHERE w.slug <> ? ORDER BY w.is_active DESC, w.display_name COLLATE NOCASE, w.id"
         );
-        $statement->execute([HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $statement->execute([Catalog::PLACEHOLDER_WEAVER_SLUG]);
 
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
@@ -77,7 +77,7 @@ final class AdminWeaverService
             'SELECT id, email, slug, display_name, community, region, fibers, techniques, story, photo_path,
                     is_active, created_at, updated_at FROM weavers WHERE id = ? AND slug <> ?'
         );
-        $statement->execute([$id, HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $statement->execute([$id, Catalog::PLACEHOLDER_WEAVER_SLUG]);
         $row = $statement->fetch();
         if ($row === false) {
             return null;
@@ -211,7 +211,7 @@ final class AdminWeaverService
             $statement->execute([
                 $values['email'], $values['display_name'], $values['community'], $values['region'],
                 $values['fibers'], $values['techniques'], $values['story'], $photoPath, $id,
-                HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG,
+                Catalog::PLACEHOLDER_WEAVER_SLUG,
             ]);
         } catch (PDOException $exception) {
             if (str_contains($exception->getMessage(), 'weavers.email')) {
@@ -244,7 +244,7 @@ final class AdminWeaverService
             "UPDATE weavers SET password_hash = ?, updated_at = datetime('now') WHERE id = ? AND slug <> ?"
         );
         $statement->execute([
-            password_hash($generated ?? $password, PASSWORD_DEFAULT), $id, HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG,
+            password_hash($generated ?? $password, PASSWORD_DEFAULT), $id, Catalog::PLACEHOLDER_WEAVER_SLUG,
         ]);
         if ($statement->rowCount() !== 1) {
             throw new AdminActionException('That weaver no longer exists.');
@@ -259,7 +259,7 @@ final class AdminWeaverService
         $statement = $this->pdo->prepare(
             "UPDATE weavers SET is_active = ?, updated_at = datetime('now') WHERE id = ? AND slug <> ?"
         );
-        $statement->execute([$active ? 1 : 0, $id, HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG]);
+        $statement->execute([$active ? 1 : 0, $id, Catalog::PLACEHOLDER_WEAVER_SLUG]);
         if ($statement->rowCount() !== 1) {
             throw new AdminActionException('That weaver no longer exists.');
         }
@@ -290,7 +290,7 @@ final class AdminWeaverService
         $base = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower(
             (string) (iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: $name)
         )), '-');
-        $base = $base === '' || $base === HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG ? 'weaver' : substr($base, 0, 60);
+        $base = $base === '' || $base === Catalog::PLACEHOLDER_WEAVER_SLUG ? 'weaver' : substr($base, 0, 60);
         $check = $this->pdo->prepare('SELECT COUNT(*) FROM weavers WHERE slug = ?');
         for ($suffix = 1;; $suffix++) {
             $slug = $suffix === 1 ? $base : $base . '-' . $suffix;

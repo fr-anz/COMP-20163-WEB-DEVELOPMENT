@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\HeritageUpgrade;
-use App\Schema\Initializer;
 use App\Services\AdminActionException;
 use App\Services\AdminProductService;
+use App\Support\Catalog;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 use Tests\TestSupport\WeaverFixtures;
 
@@ -29,7 +28,7 @@ final class AdminProductV2Test extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->products = new AdminProductService($this->database(), habi_repo_root() . '/public');
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
         $this->weaver = $this->insertWeaver('ana');
@@ -37,7 +36,7 @@ final class AdminProductV2Test extends IsolatedDatabaseTestCase
 
     public function testANewProductNeedsAnActiveRealWeaver(): void
     {
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
         $inactive = $this->insertWeaver('gone', 'x', false);
         foreach (['', 'abc', (string) $placeholder, (string) $inactive, '999999'] as $weaverId) {
             $result = $this->products->validate($this->input(['weaver_id' => $weaverId]), null);
@@ -120,7 +119,7 @@ final class AdminProductV2Test extends IsolatedDatabaseTestCase
             '/uploads/a.png',
             $this->adminId
         );
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
         $this->database()->exec('UPDATE products SET weaver_id = ' . $placeholder . ' WHERE id = ' . $id);
         self::assertContains($id, array_column($this->products->metrics()['unassigned'], 'id'));
 

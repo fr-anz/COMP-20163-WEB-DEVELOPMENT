@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Services;
 
-use App\Schema\HeritageUpgrade;
-use App\Schema\Initializer;
 use App\Services\CartService;
 use App\Services\CheckoutException;
 use App\Services\OrderService;
 use App\Services\ProductService;
+use App\Support\Catalog;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 use Tests\TestSupport\Sessions;
 
@@ -25,7 +24,7 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->products = new ProductService($this->database());
     }
 
@@ -76,7 +75,7 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
     public function testPlaceholderOwnedBagsStayBuyable(): void
     {
         $pdo = $this->database();
-        $placeholder = HeritageUpgrade::placeholderWeaverId($pdo);
+        $placeholder = Catalog::placeholderWeaverId($pdo);
         $pdo->prepare("UPDATE products SET weaver_id = ? WHERE slug = 'maya-clutch'")->execute([$placeholder]);
 
         self::assertNotNull($this->products->getBySlug('maya-clutch'));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Http;
 
-use App\Schema\HeritageUpgrade;
+use App\Support\Catalog;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Page;
 use PDO;
@@ -38,7 +38,7 @@ final class StorefrontPagesTest extends HttpTestCase
     public function testWeaverListAndProfileShowOnlyActivePublicWeavers(): void
     {
         $pdo = $this->pdo();
-        $placeholder = HeritageUpgrade::placeholderWeaverId($pdo);
+        $placeholder = Catalog::placeholderWeaverId($pdo);
         $weaver = $pdo->query(
             "SELECT w.slug, w.display_name, p.name AS bag FROM weavers w
              JOIN products p ON p.weaver_id = w.id WHERE w.is_active = 1 ORDER BY w.id LIMIT 1"
@@ -51,7 +51,7 @@ final class StorefrontPagesTest extends HttpTestCase
             ->component('Weavers')
             ->where('meta.title', 'Meet the weavers — Habi')
             ->where('weavers', fn ($weavers) => collect($weavers)->pluck('slug')->contains($weaver['slug'])
-                && !collect($weavers)->pluck('slug')->contains(HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG)));
+                && !collect($weavers)->pluck('slug')->contains(Catalog::PLACEHOLDER_WEAVER_SLUG)));
         self::assertStringContainsString('<title inertia>Meet the weavers — Habi</title>', $list->getContent());
         self::assertStringNotContainsString('<meta name="robots"', $list->getContent());
 
@@ -65,7 +65,7 @@ final class StorefrontPagesTest extends HttpTestCase
         self::assertStringContainsString('<meta name="description" content="First &lt;b&gt;part&lt;/b&gt;.">', $html);
 
         $pdo->prepare('UPDATE weavers SET is_active = 1 WHERE id = ?')->execute([$placeholder]);
-        $this->get('/weavers/' . HeritageUpgrade::PLACEHOLDER_WEAVER_SLUG)->assertNotFound();
+        $this->get('/weavers/' . Catalog::PLACEHOLDER_WEAVER_SLUG)->assertNotFound();
         $this->get('/weavers/missing')->assertNotFound();
         $pdo->prepare('UPDATE weavers SET is_active = 0 WHERE slug = ?')->execute([$weaver['slug']]);
         $this->get('/weavers/' . $weaver['slug'])->assertNotFound();
@@ -142,7 +142,7 @@ final class StorefrontPagesTest extends HttpTestCase
 
         $this->getJson('/api/product/tala-sling/3d')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-        $placeholder = HeritageUpgrade::placeholderWeaverId($pdo);
+        $placeholder = Catalog::placeholderWeaverId($pdo);
         $pdo->prepare('UPDATE products SET weaver_id = ?, three_config = NULL WHERE slug = ?')
             ->execute([$placeholder, 'tala-sling']);
         $this->get('/product/tala-sling')->assertOk()->assertInertia(fn (Page $page) => $page
