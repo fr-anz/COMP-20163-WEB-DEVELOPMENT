@@ -38,7 +38,7 @@ function pageUrl(filters: Filters, page: number): string {
     return '/products' + (params === '' ? '' : `?${params}`);
 }
 
-/** Collection (R2): search, category, fiber, region, sort, hide sold out; pages of results. */
+/** Collection (R2), Figma HABI v3: search, category, fiber, region, sort, hide sold out; pages of results. */
 export default function Products({ meta, products, total, page, pages, filters, categories, fibers, regions }: Props) {
     const { t, tn } = useT();
     const [form, setForm] = useState<Filters>(filters);
@@ -58,12 +58,9 @@ export default function Products({ meta, products, total, page, pages, filters, 
 
     return (
         <StorefrontLayout meta={meta} activeNav="collection">
-            <div className="mx-auto max-w-[1280px] px-4 py-8 @3xl:px-8 @3xl:py-12">
-                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
-                    <div>
-                        <h1 className="font-display text-[30px] font-bold @3xl:text-h1">{t('catalog.title')}</h1>
-                    </div>
-                </div>
+            <div className="v3 v3-page">
+            <div className="v3-catalog">
+                <h1 className="v3-catalog__title v3-gradient-text--diagonal">{t('catalog.title')}</h1>
 
                 <form role="search" method="get" action="/products" onSubmit={onSubmit} className="mt-6">
                     <div className="grid gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] @3xl:items-end">
@@ -154,9 +151,9 @@ export default function Products({ meta, products, total, page, pages, filters, 
                 {products.length > 0 ? (
                     <div className="mt-4">
                         <h2 className="sr-only">{t('catalog.bags_heading')}</h2>
-                        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 @3xl:grid-cols-3 @5xl:grid-cols-4 @5xl:gap-x-6">
+                        <ul className="v3-cards">
                             {products.map((product, index) => (
-                                <ProductCard key={product.id} product={product} eager={index < 4} />
+                                <ProductCard key={product.id} product={product} eager={index < 4} index={index} />
                             ))}
                         </ul>
                     </div>
@@ -181,7 +178,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                 )}
 
                 {pages > 1 && (
-                    <div className="mt-10 flex justify-center border-t border-line pt-6">
+                    <div className="v3-pages">
                         <nav aria-label={t('catalog.pagination')} className="flex items-center gap-1">
                             {page > 1 ? (
                                 <Link href={pageUrl(filters, page - 1)} rel="prev" aria-label={t('catalog.previous_page')} title={t('catalog.previous_page')} className="icon-btn relative">
@@ -225,6 +222,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                         </nav>
                     </div>
                 )}
+            </div>
             </div>
         </StorefrontLayout>
     );

@@ -113,7 +113,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 {t('shell.skip_link')}
             </a>
 
-            <header className="v3 v3-header">
+            <header className={`v3 v3-header${activeNav === 'discover' ? '' : ' v3-header--bar'}`}>
                 <div className="v3-header__bar">
                     <button
                         ref={opener}

@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import Icon from '@/components/Icon';
 import StockChip from '@/components/StockChip';
 import { addToBag } from '@/lib/cart';
 import { money } from '@/lib/format';
@@ -7,55 +6,51 @@ import { useT } from '@/lib/i18n';
 import type { ProductSummary } from '@/types';
 
 /**
- * Catalog card, as the reference: a single stretched link on the title, the
- * add-to-bag control above it (relative z-10), price and stock chip. Cards
- * above the fold load their image eagerly (N1).
+ * Catalog card (Figma HABI v3 Collections): the bag photo over a faded loom
+ * photo in a gold frame, gradient name (a stretched link), price, stock chip
+ * and the add-to-bag control above the link (relative z-10). Cards above the
+ * fold load their image eagerly (N1).
  */
-export default function ProductCard({ product, eager = false }: { product: ProductSummary; eager?: boolean }) {
+export default function ProductCard({ product, eager = false, index = 0 }: { product: ProductSummary; eager?: boolean; index?: number }) {
     const { t } = useT();
     return (
         <li className="anim-fade">
-            <article className="group relative flex flex-col">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-panel border border-line bg-[#F3EEE4]">
+            <article className="v3-card group">
+                <div className="v3-card__frame">
+                    <img className="v3-card__backdrop" src={`/assets/img/v3/card-backdrop-${(index % 4) + 1}.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />
                     <img
                         src={product.image_path}
                         alt={product.name}
-                        className="block h-full w-full"
+                        className="v3-card__photo"
                         width="480"
                         height="600"
                         {...(eager ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
                         decoding="async"
                     />
                 </div>
-                <div className="mt-3 flex flex-1 flex-col">
-                    <h3 className="mt-1 text-body leading-snug font-semibold">
-                        <Link
-                            href={`/product/${product.slug}`}
-                            className="text-left decoration-action decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-panel focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
-                        >
-                            {product.name}
-                        </Link>
-                    </h3>
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-body font-semibold tabular-nums">
-                            <span className="sr-only">{t('product.price_label')} </span>
-                            {money(product.price_centavos)}
-                        </span>
-                        <StockChip stock={product.stock} threshold={product.low_stock_threshold} />
-                    </div>
-                    <div className="relative z-10 mt-3">
-                        {product.stock > 0 ? (
-                            <button type="button" className="btn btn--secondary btn--sm w-full" onClick={() => addToBag(product.id, 1)}>
-                                <Icon name="bag" size={18} />
-                                <span>{t('product.add_to_bag')}</span>
-                            </button>
-                        ) : (
-                            <button type="button" className="btn btn--secondary btn--sm w-full" disabled>
-                                <span>{t('product.sold_out')}</span>
-                                <span className="sr-only"> — {t('product.sold_out_hint')}</span>
-                            </button>
-                        )}
-                    </div>
+                <h3 className="v3-card__name">
+                    <Link href={`/product/${product.slug}`} className="v3-gradient-text v3-card__link">
+                        {product.name}
+                    </Link>
+                </h3>
+                <div className="v3-card__meta">
+                    <span className="v3-card__price">
+                        <span className="sr-only">{t('product.price_label')} </span>
+                        {money(product.price_centavos)}
+                    </span>
+                    <StockChip stock={product.stock} threshold={product.low_stock_threshold} />
+                </div>
+                <div className="relative z-10 mt-3">
+                    {product.stock > 0 ? (
+                        <button type="button" className="v3-soft-btn" onClick={() => addToBag(product.id, 1)}>
+                            <span className="v3-gradient-text">{t('product.add_to_bag')}</span>
+                        </button>
+                    ) : (
+                        <button type="button" className="v3-soft-btn" disabled>
+                            <span>{t('product.sold_out')}</span>
+                            <span className="sr-only"> — {t('product.sold_out_hint')}</span>
+                        </button>
+                    )}
                 </div>
             </article>
         </li>

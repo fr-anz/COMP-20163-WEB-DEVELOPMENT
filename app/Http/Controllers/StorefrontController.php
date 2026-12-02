@@ -24,6 +24,9 @@ final class StorefrontController
         'loom' => 'abaca',
     ];
 
+    /** The same fibers keyed by fiber, in catalog order. */
+    public const MATERIAL_FIBERS_BY_FIBER = ['buri' => 'strip', 'pandan' => 'yarn', 'tikog' => 'fiber', 'abaca' => 'loom'];
+
     public function __construct(private readonly ProductService $products)
     {
     }

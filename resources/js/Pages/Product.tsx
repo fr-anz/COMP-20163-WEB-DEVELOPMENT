@@ -21,10 +21,10 @@ type Props = {
 };
 
 /**
- * Product detail (R3–R7, R29): gallery, the 3D viewer with Peek inside,
- * price and stock, add to bag with a quantity stepper, the artifact label
- * (weaver, community, region, fiber, technique, story), dimensions and
- * shipping rates.
+ * Product detail (R3–R7, R29), Figma HABI v3: gallery, the 3D viewer with
+ * Peek inside, price and stock, add to bag with a quantity stepper,
+ * materials, dimensions and shipping rates, then the museum-style story
+ * (weaver card and the story of this piece).
  */
 export default function Product({ meta, product, primaryImage, shippingRates, freeShippingAbove }: Props) {
     const { t } = useT();
@@ -47,8 +47,8 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
 
     return (
         <StorefrontLayout meta={meta} activeNav="collection">
-            <article>
-                <div className="mx-auto max-w-[1280px] px-4 py-6 @3xl:px-8 @3xl:py-10">
+            <article className="v3 v3-page v3-product">
+                <div className="mx-auto max-w-[1366px] px-4 py-6 @3xl:px-[71px] @3xl:py-10">
                     <Breadcrumb
                         items={[
                             { href: '/', label: t('nav.home') },
@@ -72,7 +72,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                                     type="button"
                                                     aria-pressed={active}
                                                     onClick={() => setMode(value)}
-                                                    className={`touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] ${active ? 'bg-ink text-inverse' : 'text-ink hover:bg-inset'}`}
+                                                    className={`touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] ${active ? 'bg-[#E16C00] text-inverse' : 'text-ink hover:bg-inset'}`}
                                                 >
                                                     {value === 'photos' ? (
                                                         <>
@@ -94,13 +94,14 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             )}
 
                             <div hidden={mode === '3d'}>
-                                <div className="aspect-[4/5] overflow-hidden rounded-panel border border-line bg-[#F3EEE4] @min-[900px]:aspect-[5/5]">
+                                <div className="v3-gallery aspect-[4/5] @min-[900px]:aspect-[661/636]">
+                                    <img className="v3-gallery__backdrop" src="/assets/img/v3/card-backdrop-1.webp" alt="" aria-hidden="true" />
                                     <img
                                         src={images[image].path}
                                         alt={image === 0 ? product.name : t('product.image_alt', { name: product.name, index: image + 1, total })}
                                         width="480"
                                         height="600"
-                                        className="block h-full w-full object-contain"
+                                        className="v3-gallery__photo"
                                     />
                                 </div>
 
@@ -129,7 +130,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                         </div>
 
                         <div>
-                            <h1 className="mt-1 font-display text-[30px] font-bold @3xl:text-h1">{product.name}</h1>
+                            <h1 className="v3-product__title">{product.name}</h1>
                             <div className="mt-4 flex flex-wrap items-center gap-3">
                                 <span className="text-h3 font-semibold tabular-nums">
                                     <span className="sr-only">{t('product.price_label')} </span>
@@ -139,7 +140,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             </div>
                             <p className="mt-5 text-[17px]">{product.description}</p>
 
-                            <div className="mt-6 rounded-panel border border-line bg-surface p-5">
+                            <div className="v3-buy mt-6">
                                 {product.stock === 0 ? (
                                     <>
                                         <p className="font-semibold">{t('product.sold_out_title')}</p>
@@ -218,55 +219,6 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                     </dl>
                                 </section>
 
-                                {hasStory && (
-                                    <section className="py-5" aria-labelledby="story">
-                                        <h2 id="story" className="flex items-center gap-2 text-body font-semibold">
-                                            <Icon name="thread" size={20} /> {product.weaver ? product.weaver.display_name : t('product.story')}
-                                        </h2>
-                                        <dl className="mt-3 grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-[15px]">
-                                            {product.weaver && (
-                                                <>
-                                                    <dt className="text-ink-2">{t('product.weaver')}</dt>
-                                                    <dd>
-                                                        <Link className="link touch-link" href={`/weavers/${encodeURIComponent(product.weaver.slug)}`}>
-                                                            {product.weaver.display_name}
-                                                        </Link>
-                                                    </dd>
-                                                </>
-                                            )}
-                                            {product.community !== '' && (
-                                                <>
-                                                    <dt className="text-ink-2">{t('heritage.community')}</dt>
-                                                    <dd>{product.community}</dd>
-                                                </>
-                                            )}
-                                            {product.region !== '' && (
-                                                <>
-                                                    <dt className="text-ink-2">{t('heritage.region')}</dt>
-                                                    <dd>{product.region}</dd>
-                                                </>
-                                            )}
-                                            {showFiber && (
-                                                <>
-                                                    <dt className="text-ink-2">{t('product.fiber')}</dt>
-                                                    <dd>{t(`fiber.${product.fiber}`)}</dd>
-                                                </>
-                                            )}
-                                            {product.technique !== '' && (
-                                                <>
-                                                    <dt className="text-ink-2">{t('product.technique')}</dt>
-                                                    <dd>{product.technique}</dd>
-                                                </>
-                                            )}
-                                        </dl>
-                                        {product.story.trim() !== '' && (
-                                            <div className="mt-4 max-w-[68ch] text-[15px]">
-                                                <Paragraphs text={product.story} className="mt-3" />
-                                            </div>
-                                        )}
-                                    </section>
-                                )}
-
                                 <section className="py-5" aria-labelledby="dim">
                                     <h2 id="dim" className="flex items-center gap-2 text-body font-semibold">
                                         <Icon name="ruler" size={20} /> {t('product.dimensions')}
@@ -314,6 +266,57 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                         </div>
                     </div>
                 </div>
+
+                {hasStory && (
+                    <section className="v3-museum" aria-labelledby="story">
+                        <div className="v3-museum__card-wrap">
+                            <img className="v3-museum__texture" src="/assets/img/v3/texture-orange-2.webp" alt="" aria-hidden="true" loading="lazy" />
+                            <div className="v3-museum__card">
+                                {product.weaver && (
+                                    <div className="v3-museum__maker">
+                                        <img className="v3-museum__portrait" src="/assets/img/v3/weaver-portrait-1.webp" alt="" width="112" height="112" loading="lazy" />
+                                        <div>
+                                            <p className="v3-museum__label">{t('product.woven_by')}</p>
+                                            <p className="v3-museum__name">{product.weaver.display_name}</p>
+                                        </div>
+                                    </div>
+                                )}
+                                <dl className="v3-museum__facts">
+                                    {(product.community !== '' || product.region !== '') && (
+                                        <div>
+                                            <dt>{t('heritage.community')}</dt>
+                                            <dd>{[product.community, product.region].filter((v) => v !== '').join(', ')}</dd>
+                                        </div>
+                                    )}
+                                    {showFiber && (
+                                        <div>
+                                            <dt>{t('product.fiber')}</dt>
+                                            <dd>{t(`fiber.${product.fiber}`)}</dd>
+                                        </div>
+                                    )}
+                                    {product.technique !== '' && (
+                                        <div>
+                                            <dt>{t('product.technique')}</dt>
+                                            <dd>{product.technique}</dd>
+                                        </div>
+                                    )}
+                                </dl>
+                            </div>
+                        </div>
+                        <div className="v3-museum__story">
+                            <p className="v3-museum__eyebrow">{t('product.story_eyebrow')}</p>
+                            <h2 id="story" className="v3-museum__title v3-gradient-text--diagonal">
+                                {t('product.story_heading', { name: product.name })}
+                            </h2>
+                            {product.story.trim() !== '' && <Paragraphs text={product.story} className="v3-museum__para" />}
+                            {product.weaver && (
+                                <Link className="v3-museum__link" href={`/weavers/${encodeURIComponent(product.weaver.slug)}`}>
+                                    {t('product.view_weaver')}
+                                </Link>
+                            )}
+                        </div>
+                    </section>
+                )}
             </article>
 
         </StorefrontLayout>
