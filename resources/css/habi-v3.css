@@ -1,19 +1,28 @@
 /* Habi v3 — storefront look from the Figma "HABI v3" page (file v2-Habi, node 189:4959).
  *
- * Fonts in the design: "SF Pro Display" (UI and headings), "Agile" (HABI wordmark) and
- * "Blacksword" (script words). None of them ship with the app: SF Pro is used where the
- * device has it, Bricolage Grotesque stands in for Agile and Yellowtail for Blacksword.
+ * Fonts: Agile (HABI wordmark) and Blacksword (script words) ship from the design team's
+ * Drive folder; see public/assets/fonts/LICENSE-*.txt. SF Pro Display is Apple's and may
+ * not be served from a website, so it is used where the device has it, with DM Sans as
+ * the fallback.
  *
  * Desktop measurements come from the 1440 px frames. --u is one design pixel at the current
  * width (capped at 1920 px), so art compositions scale instead of reflowing.
  */
 
 @font-face {
-  font-family: 'Yellowtail';
+  font-family: 'Agile';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/assets/fonts/yellowtail-latin.woff2) format('woff2');
+  src: url(/assets/fonts/agile.woff2) format('woff2');
+}
+
+@font-face {
+  font-family: 'Blacksword';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/assets/fonts/blacksword.woff2) format('woff2');
 }
 
 :root {
@@ -29,7 +38,7 @@
   --v3-gradient-warm: linear-gradient(90deg, #D97923 0%, #F0B035 100%);
   --v3-font: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'DM Sans', system-ui, sans-serif;
   --v3-font-brand: 'Agile', 'Bricolage Grotesque', var(--v3-font);
-  --v3-font-script: 'Blacksword', 'Yellowtail', cursive;
+  --v3-font-script: 'Blacksword', cursive;
 }
 
 .v3-brand__name, .v3-footer__plaque span, .v3-hero__giant, .v3-hero__logo { text-transform: uppercase; }
@@ -42,41 +51,48 @@
   color: transparent;
 }
 
-/* Gold pill: a semi-clear gold capsule over an orange glow. */
+/* Gold pill (Figma BUTTON, 300 x 70): a clear gold capsule (rgba(232,185,77,.2), 1px #FFE500)
+ * over a blurred #FFA800 ellipse, so the middle reads orange-gold and the rim pale gold.
+ * Colours sampled from the Figma render. The light variant is the white "View all journal". */
 .v3-pill {
-  position: relative;
-  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .3em;
-  min-height: 44px;
-  padding: .55em 1.1em;
+  min-width: min(100%, calc(300 * var(--u)));
+  min-height: max(44px, calc(70 * var(--u)));
+  padding: .35em max(18px, calc(29 * var(--u)));
   border: 1px solid var(--v3-gold);
   border-radius: 999px;
-  background: rgba(232, 185, 77, .2);
-  box-shadow: inset 0 6px 12.9px rgba(255, 255, 255, .87);
+  /* Sampled across the Figma render: #F6B739 at the centre top and bottom, #FAC355 a quarter
+   * in, #FAD68B and #F8DEA5 towards the ends. */
+  background: radial-gradient(ellipse 58% 150% at 50% 50%, #F6B739 0%, #F8BA45 38%, #FAC355 52%, #FAD68B 76%, #F8DEA5 100%);
+  box-shadow: inset 0 6px 12.9px rgba(255, 255, 255, .55), 0 3px 6px rgba(0, 0, 0, .12);
   color: #fff;
   font-family: var(--v3-font);
   font-size: max(16px, calc(28.235 * var(--u)));
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(170, 90, 0, .35);
   white-space: nowrap;
-  transition: transform var(--duration-fast, 120ms) ease, box-shadow var(--duration-fast, 120ms) ease;
+  transition: transform var(--duration-fast, 120ms) ease, box-shadow var(--duration-fast, 120ms) ease, filter var(--duration-fast, 120ms) ease;
 }
-.v3-pill::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 4px 6% -4px;
-  border-radius: 50%;
-  background: #FFA800;
+.v3-pill:hover { transform: translateY(-1px); filter: saturate(1.15); box-shadow: inset 0 6px 12.9px rgba(255, 255, 255, .55), 0 6px 16px rgba(255, 168, 0, .4); }
+.v3-pill:active { transform: none; filter: none; }
+.v3-pill:disabled, .v3-pill[aria-disabled='true'] { opacity: .5; transform: none; filter: grayscale(.4); cursor: not-allowed; }
+.v3-pill--light {
+  min-width: min(100%, calc(356 * var(--u)));
+  min-height: max(48px, calc(83 * var(--u)));
+  border-width: 1.2px;
+  background: radial-gradient(ellipse 45% 40% at 50% 50%, #FDF6EE 0%, #fff 100%);
+  box-shadow: 0 5px 8px rgba(0, 0, 0, .2);
+  color: var(--v3-title);
+  font-size: max(18px, calc(33.5 * var(--u)));
+  text-shadow: none;
 }
-.v3-pill:hover { transform: translateY(-1px); box-shadow: inset 0 6px 12.9px rgba(255, 255, 255, .87), 0 6px 18px rgba(255, 168, 0, .45); }
-.v3-pill:active { transform: none; }
-.v3-pill--light { background: rgba(255, 255, 255, .2); color: var(--v3-title); }
-.v3-pill--light::before { background: #fff; opacity: .9; }
+.v3-pill--light:hover { box-shadow: 0 8px 14px rgba(0, 0, 0, .22); }
 .v3-pill--sm { font-size: max(15px, calc(22 * var(--u))); }
 
 /* ---------- Shell ---------- */
@@ -85,7 +101,7 @@
 .v3-header__bar { display: flex; align-items: center; gap: 8px; height: 75px; max-width: 1440px; margin: 0 auto; padding: 0 16px; }
 .v3-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border-radius: 6px; color: var(--v3-accent); }
 .v3-brand__mark { width: 38px; height: 38px; flex: none; }
-.v3-brand__name { font-family: var(--v3-font-brand); font-size: 26.6px; font-weight: 800; letter-spacing: .04em; line-height: 1; }
+.v3-brand__name { font-family: var(--v3-font-brand); font-size: 26.6px; font-weight: 400; line-height: 1; }
 .v3-nav { display: none; margin-left: auto; }
 .v3-nav ul { display: flex; gap: clamp(16px, 2.4vw, 36px); }
 .v3-nav a { position: relative; display: flex; align-items: center; height: 44px; color: var(--v3-ink); font-size: clamp(16px, 1.48vw, 21.26px); white-space: nowrap; }
@@ -120,7 +136,7 @@
   color: var(--v3-accent);
 }
 .v3-footer__plaque img { width: auto; height: 82%; }
-.v3-footer__plaque span { font-family: var(--v3-font-brand); font-size: clamp(32px, calc(49.3 * var(--u)), 60px); font-weight: 800; letter-spacing: .04em; line-height: 1; }
+.v3-footer__plaque span { font-family: var(--v3-font-brand); font-size: clamp(32px, calc(49.3 * var(--u)), 60px); font-weight: 400; line-height: 1; }
 
 @container (width >= 64rem) {
   .v3-nav { display: block; }
@@ -158,13 +174,13 @@ img.v3-art { object-fit: cover; }
 .v3-hero__bag { transform: rotate(-12.93deg); object-fit: contain !important; }
 .v3-hero__giant {
   position: absolute; left: calc(199 * var(--u)); top: calc(1280 * var(--u));
-  font-family: var(--v3-font-brand); font-size: calc(363.5 * var(--u)); font-weight: 800; line-height: 1.2;
+  font-family: var(--v3-font-brand); font-size: calc(363.5 * var(--u)); font-weight: 400; line-height: 1.2;
   letter-spacing: calc(87.2 * var(--u)); color: #fff; white-space: nowrap;
   text-shadow: 0 calc(-13 * var(--u)) 8.6px rgba(240, 176, 53, .7);
 }
 .v3-hero__logo {
   position: absolute; left: 50%; top: calc(88 * var(--u)); transform: translateX(-50%);
-  font-family: var(--v3-font-brand); font-size: calc(103.3 * var(--u)); font-weight: 800; line-height: 1.2; letter-spacing: .04em;
+  font-family: var(--v3-font-brand); font-size: calc(103.3 * var(--u)); font-weight: 400; line-height: 1.2;
   filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .25));
 }
 .v3-hero__title {
@@ -242,7 +258,6 @@ img.v3-art { object-fit: cover; }
 .v3-journal-card__excerpt { flex: 1; margin-top: calc(14 * var(--u)); color: var(--v3-body); font-size: max(16px, calc(24 * var(--u))); line-height: 1.25; }
 .v3-journal-card .v3-pill { align-self: center; margin-top: calc(30 * var(--u)); }
 .v3-journal__all { display: flex; justify-content: center; margin-top: calc(56 * var(--u)); }
-.v3-journal__all .v3-pill { font-size: max(18px, calc(33.5 * var(--u))); }
 
 /* Finale */
 .v3-finale { position: relative; padding: calc(110 * var(--u)) 16px calc(90 * var(--u)); text-align: center; perspective: 900px; }
