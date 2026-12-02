@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="2273.85" height="953.552" viewBox="0 0 2273.85 953.552" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Subtract" filter="url(#filter0_f_0_4)">
+<path d="M208.348 254.161C-239.152 -208.839 813.27 518.657 1297.35 518.657C1781.43 518.657 2173.85 649.776 2173.85 811.519C2173.85 825.791 2170.79 839.825 2164.89 853.552C2104.23 702.306 1742.96 586.101 1306.35 586.101C1118.55 625.651 825.281 630.146 541.428 632.509C444.892 518.015 338.979 389.317 208.348 254.161Z" fill="url(#paint0_linear_0_4)"/>
+</g>
+<defs>
+<filter id="filter0_f_0_4" x="-1.68977e-06" y="3.86848e-07" width="2273.85" height="953.552" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="50" result="effect1_foregroundBlur_0_4"/>
+</filter>
+<linearGradient id="paint0_linear_0_4" x1="100" y1="489.432" x2="2173.85" y2="489.432" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFE600"/>
+<stop offset="0.336538" stop-color="#FF9100"/>
+<stop offset="0.740385" stop-color="#FF9A00"/>
+<stop offset="1" stop-color="#FFE600"/>
+</linearGradient>
+</defs>
+</svg>

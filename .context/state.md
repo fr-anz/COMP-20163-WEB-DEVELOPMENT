@@ -1,7 +1,8 @@
 # State
 
-Updated: 2026-12-01.
+Updated: 2026-12-02.
 Objective: D11 Laravel + Inertia migration — done through L9 on branch `feat/laravel-inertia` (not merged, not deployed).
 Progress: L0–L8 ported and cut over; L9 removed every Slim-build leftover (D12): plain Laravel admin/weaver controllers (PSR-7 adapter and packages gone), Laravel session/uploads in services, schema as a Laravel migration + seeder, Laravel localization (`lang/*.json`), typed React 3D viewer. docs/MIGRATION.md is the map.
 Checks: 294 PHPUnit tests pass (also without `.env`); Pint, `tsc`, `composer validate --strict`, `npm run build` clean; curl drive of all 57 screens + React render of each, no errors; old-database copy migrates with data kept. Not run: real browser (Playwright download blocked), `docker build` (no local daemon).
-Blocker/next: owner review → merge to `dev` (CI builds/boots image) → backup `/srv/habi/data` → release; manual browser pass (3D viewer, dialogs, 360 px). Still open: M15, Filipino review.
+Blocker/next: PR #40 (feat/laravel-inertia → dev, opened 2026-12-02; checks re-run green at 6da4244) awaiting owner review → merge to `dev` (CI builds/boots image) → backup `/srv/habi/data` → release; manual browser pass (3D viewer, dialogs, 360 px). Still open: M15, Filipino review.
+Habi v3 (branch `feat/habi-v3` from dev 2ddb36a, started 2026-12-02; user: Figma v3 is the spec, ignore DSD for now). Done: shell (header, mobile menu, woven footer), home page (hero, meet the weavers, materials, bags, journal, finale), `resources/css/habi-v3.css`, assets in `public/assets/img/v3/`, sample bags switched to WebP photos (migration 2026_12_02). Fonts: SF Pro if the device has it, Bricolage for "Agile", Yellowtail for "Blacksword" (design fonts not available). Not yet: Meet the Weavers, Collection, Product, Journal, Article, Checkout x3, Track, Sign in/up pages; error pages (`resources/views/errors/page.blade.php`) still use the old shell. Not seen in a real browser (no local browser). Photos in v3 come from the designer; rights unconfirmed.

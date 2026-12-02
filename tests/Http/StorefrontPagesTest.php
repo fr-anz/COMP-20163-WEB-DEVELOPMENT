@@ -24,12 +24,13 @@ final class StorefrontPagesTest extends HttpTestCase
         return $pdo;
     }
 
-    public function testHomeShowsFeaturedBagsMaterialsAndTotal(): void
+    public function testHomeShowsFeaturedBagsMaterialsJournalAndTotal(): void
     {
         $this->get('/')->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Home')
-            ->has('featuredProducts', 3)
+            ->has('featuredProducts', 4)
             ->where('total', 4)
+            ->has('articles', 2)
             ->has('materialsSeen.strip.slug')
             ->where('meta.title', fn (string $title) => str_starts_with($title, 'Habi — ')));
     }

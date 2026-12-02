@@ -43,7 +43,7 @@ export default function Track({ meta, regions, reference, email, errors, message
     const events = order?.events ?? [];
 
     return (
-        <StorefrontLayout meta={meta}>
+        <StorefrontLayout meta={meta} activeNav="track">
             <div className="mx-auto max-w-[720px] px-4 py-10 @3xl:py-16">
                 <div className="mx-auto max-w-[520px] overflow-hidden rounded-panel border border-line bg-surface">
                     <div className="h-3" aria-hidden="true">

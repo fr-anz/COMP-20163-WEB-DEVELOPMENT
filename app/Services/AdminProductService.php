@@ -588,13 +588,13 @@ final class AdminProductService
     }
 
     /**
-     * Seeded demo illustrations a new product may use instead of an upload.
+     * Seeded sample photos a new product may use instead of an upload.
      *
      * @return list<string> Public paths
      */
     public function demoImages(): array
     {
-        $files = glob($this->publicDir . '/assets/img/products/*.svg') ?: [];
+        $files = glob($this->publicDir . '/assets/img/products/*.webp') ?: [];
         sort($files);
 
         return array_map(static fn (string $file): string => '/assets/img/products/' . basename($file), $files);

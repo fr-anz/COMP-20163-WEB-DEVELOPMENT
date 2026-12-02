@@ -41,7 +41,7 @@ final class JournalController
     }
 
     /** Adds the publication date as shown in the active language. */
-    private static function withDate(array $article): array
+    public static function withDate(array $article): array
     {
         $article['published_label'] = LocalDate::format($article['published_on'] ?? null, 'date.long');
 
