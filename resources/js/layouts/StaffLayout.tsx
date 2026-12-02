@@ -1,7 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
-import Wordmark from '@/components/Wordmark';
 import { AlertBox, FlashMessage, PasswordInput, StaffForm, type Flash } from '@/components/admin/ui';
 
 export type NavItem = { key: string; href: string; label: string; icon: IconName };
@@ -31,7 +30,7 @@ type Props = {
 };
 
 /**
- * Staff shell (admin and weaver): 232px sidebar from the 896px container
+ * Staff shell (admin and weaver), v3 look: 232px sidebar from the 896px container
  * breakpoint (mark, wordmark, area tag, nav, Log out pinned), a scrolling
  * nav bar below it, and the page with its flash message.
  */
@@ -47,12 +46,12 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
                 <a className="skip-link" href="#main-content">
                     Skip to main content
                 </a>
-                <div className="grid min-h-dvh bg-page @4xl:grid-cols-[232px_1fr]">
-                    <nav aria-label={tag} className="relative flex gap-1 bg-surface overflow-x-auto border-b border-line p-2 @4xl:h-full @4xl:flex-col @4xl:border-r @4xl:border-b-0 @4xl:p-3">
-                        <div className="items-center gap-2 px-2 pt-1 pb-4 hidden @4xl:flex">
-                            <img src="/assets/img/reference/brand-mark.svg" width="22" height="22" alt="" />
-                            <Wordmark size={22} label="Habi" />
-                            <span className="ml-1 rounded-sm bg-inset px-1.5 py-0.5 text-caption font-semibold text-ink-2">{tag}</span>
+                <div className="v3 v3-staff grid min-h-dvh bg-page @4xl:grid-cols-[232px_1fr]">
+                    <nav aria-label={tag} className="v3-staff__nav relative flex gap-1 overflow-x-auto border-b border-line p-2 @4xl:h-full @4xl:flex-col @4xl:border-r @4xl:border-b-0 @4xl:p-3">
+                        <div className="v3-staff__brand hidden @4xl:flex">
+                            <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
+                            <span>Habi</span>
+                            <small>{tag}</small>
                         </div>
                         {nav.map((item) => {
                             const active = activeNav === item.key;
@@ -85,7 +84,7 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
                             </button>
                         </form>
                     </nav>
-                    <main id="main-content" tabIndex={-1} className="min-w-0 p-4 @3xl:p-6">
+                    <main id="main-content" tabIndex={-1} className="v3-staff__main min-w-0 p-4 @3xl:p-6">
                         {!dialogOpen && <FlashMessage flash={props.flash ?? null} />}
                         <div className="anim-fade">{children}</div>
                     </main>

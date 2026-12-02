@@ -24,7 +24,6 @@ final class WeaversController
         return Inertia::render('Weavers', [
             'meta' => Meta::page(__('weavers.heading'), __('weavers.description')),
             'weavers' => $this->weavers->listActive(),
-            'fiberArt' => array_flip(StorefrontController::MATERIAL_FIBERS),
         ]);
     }
 
@@ -43,7 +42,6 @@ final class WeaversController
             ),
             'weaver' => $weaver,
             'products' => $this->products->byWeaver($weaver['id']),
-            'fiberArt' => array_flip(StorefrontController::MATERIAL_FIBERS),
         ]);
     }
 }

@@ -48,7 +48,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
     return (
         <StorefrontLayout meta={meta} activeNav="collection">
             <article className="v3 v3-page v3-product">
-                <div className="mx-auto max-w-[1366px] px-4 py-6 @3xl:px-[71px] @3xl:py-10">
+                <div className="v3-product__wrap">
                     <Breadcrumb
                         items={[
                             { href: '/', label: t('nav.home') },
@@ -72,7 +72,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                                     type="button"
                                                     aria-pressed={active}
                                                     onClick={() => setMode(value)}
-                                                    className={`touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] ${active ? 'bg-[#E16C00] text-inverse' : 'text-ink hover:bg-inset'}`}
+                                                    className={`touch-target flex h-10 items-center gap-1.5 rounded-[4px] px-3.5 text-small font-semibold transition-colors duration-[var(--duration-fast)] ${active ? 'bg-action text-on-action' : 'text-ink hover:bg-inset'}`}
                                                 >
                                                     {value === 'photos' ? (
                                                         <>
@@ -94,7 +94,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             )}
 
                             <div hidden={mode === '3d'}>
-                                <div className="v3-gallery aspect-[4/5] @min-[900px]:aspect-[661/636]">
+                                <div className="v3-gallery">
                                     <img className="v3-gallery__backdrop" src="/assets/img/v3/card-backdrop-1.webp" alt="" aria-hidden="true" />
                                     <img
                                         src={images[image].path}

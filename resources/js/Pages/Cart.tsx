@@ -12,7 +12,7 @@ import type { Meta, SharedProps } from '@/types';
 const REGIONS = ['metro_manila', 'luzon', 'visayas', 'mindanao'];
 
 /**
- * Cart page (R7–R12): lines with steppers, stock notices, and a summary with
+ * Cart page (R7–R12), v3 skin: lines with steppers, stock notices, and a summary with
  * a live shipping estimate by region (free strictly above ₱5,000).
  */
 export default function Cart({ meta, message, region: initialRegion }: { meta: Meta; message: string | null; region: string }) {
@@ -27,8 +27,8 @@ export default function Cart({ meta, message, region: initialRegion }: { meta: M
 
     return (
         <StorefrontLayout meta={meta}>
-            <div className="mx-auto max-w-[1180px] px-4 py-8 @3xl:px-8 @3xl:py-12">
-                <h1 tabIndex={-1} className="font-display text-[30px] font-bold @3xl:text-h1">
+            <div className="v3 v3-cart mx-auto max-w-[1180px] px-4 py-8 @3xl:px-8 @3xl:py-12">
+                <h1 tabIndex={-1} className="v3-title v3-gradient-text--diagonal focus:outline-none">
                     {t('shell.your_bag')}
                 </h1>
 

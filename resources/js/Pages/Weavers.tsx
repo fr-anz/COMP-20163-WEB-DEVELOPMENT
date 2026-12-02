@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { weaverPhoto } from '@/components/WeaverPortrait';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { fiberList } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -10,7 +11,7 @@ const IMG = '/assets/img/v3';
 const firstLine = (story: string) => (story.split(/\n+/)[0] ?? '').match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? story.trim();
 
 /** Meet the Weavers (R30), Figma HABI v3: intro, profile grid, a quote band and the way back to the collection. */
-export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver[]; fiberArt: Record<string, string> }) {
+export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver[] }) {
     const { t, tn } = useT();
     const quoted = weavers.find((weaver) => weaver.story.trim() !== '');
 
@@ -54,7 +55,7 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                                     <li key={weaver.id} className="v3-profile">
                                         <img
                                             className="v3-profile__photo"
-                                            src={weaver.photo_path || `${IMG}/weaver-portrait-${(index % 6) + 1}.webp`}
+                                            src={weaverPhoto(weaver)}
                                             alt=""
                                             width="384"
                                             height="336"
