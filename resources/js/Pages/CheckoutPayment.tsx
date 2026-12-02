@@ -91,7 +91,7 @@ export default function CheckoutPayment(props: Props) {
 
     return (
         <StorefrontLayout meta={meta}>
-            <div className="mx-auto max-w-[1180px] px-4 py-6 @3xl:px-8 @3xl:py-10">
+            <div className="v3 v3-checkout mx-auto max-w-[1180px] px-4 py-6 @3xl:px-8 @3xl:py-10">
                 <CheckoutTopBar href="/checkout" label={t('checkout.back_to_shipping')} />
                 <CheckoutStepper step={2} />
                 <SummaryDisclosure {...summary} />

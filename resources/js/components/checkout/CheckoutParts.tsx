@@ -159,10 +159,14 @@ export function SummaryAside(props: SummaryProps) {
     );
 }
 
-/** Back link + "Secure checkout" row above every step. */
+/** Page title (Figma HABI v3), then the back link + "Secure checkout" row above every step. */
 export function CheckoutTopBar({ href, label }: { href: string; label: string }) {
     const { t } = useT();
     return (
+        <>
+        <p className="v3-checkout__title v3-gradient-text--diagonal" aria-hidden="true">
+            {t('checkout.title')}
+        </p>
         <div className="flex items-center justify-between gap-4">
             <Link href={href} className="btn btn--tertiary btn--sm">
                 <Icon name="arrow-left" size={18} />
@@ -172,6 +176,7 @@ export function CheckoutTopBar({ href, label }: { href: string; label: string })
                 <Icon name="lock" size={16} /> {t('checkout.secure')}
             </span>
         </div>
+        </>
     );
 }
 

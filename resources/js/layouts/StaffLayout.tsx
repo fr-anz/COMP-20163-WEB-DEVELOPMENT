@@ -98,69 +98,86 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
 
 /** Sign-in card shared by the admin and weaver areas. */
 export function StaffLogin({ tag, action, email, message, flash, title = 'Sign in', shellTitle = 'admin', note }: { tag: string; action: string; email: string; message: string | null; flash: Flash; title?: string; shellTitle?: string; note: string }) {
+    const weaver = action.startsWith('/weaver');
     return (
         <>
             <Head title={`${title} — Habi ${shellTitle}`} />
             <a className="skip-link" href="#main-content">
                 Skip to main content
             </a>
-            <main id="main-content" tabIndex={-1} className="mx-auto flex min-h-dvh max-w-[420px] flex-col justify-center px-4 py-10">
-                <div className="rounded-panel border border-line bg-surface">
-                    <div className="border-b border-line px-5 py-4">
-                        <div className="flex items-center gap-2">
-                            <img src="/assets/img/reference/brand-mark.svg" width="22" height="22" alt="" />
-                            <Wordmark size={22} label="Habi" />
-                            <span className="ml-1 rounded-sm bg-inset px-1.5 py-0.5 text-caption font-semibold text-ink-2">{tag}</span>
+            <main id="main-content" tabIndex={-1} className="v3 v3-signin">
+                <div className="v3-signin__card">
+                    <div className="v3-signin__brand">
+                        <img className="v3-signin__photo" src="/assets/img/v3/signin-panel.webp" alt="" width="576" height="856" />
+                        <div className="v3-signin__copy">
+                            <span className="v3-signin__rule" aria-hidden="true" />
+                            <p className="v3-signin__overline">Artisan &amp; operations portal</p>
+                            <p className="v3-signin__headline">Direct from the loom to every Filipino home.</p>
+                            <p className="v3-signin__body">Customers shop through guest checkout, no account needed. Weavers and staff sign in here to manage listings, stock and earnings.</p>
                         </div>
-                        <h1 className="mt-4 text-h2 font-semibold">{title}</h1>
                     </div>
-                    <StaffForm action={action} className="grid gap-4 px-5 py-4">
-                        {message && <AlertBox>{message}</AlertBox>}
-                        <FlashMessage flash={flash} />
-                        <div>
-                            <label htmlFor="login-email" className="field-label">
-                                Email
-                                <span className="ml-1 text-error" aria-hidden="true">
-                                    *
-                                </span>
-                            </label>
-                            <input
-                                id="login-email"
-                                name="email"
-                                type="email"
-                                className="input"
-                                autoComplete="username"
-                                required
-                                aria-required="true"
-                                defaultValue={email}
-                                aria-invalid={message ? true : undefined}
-                                autoFocus={!email}
-                            />
+                    <div className="v3-signin__panel">
+                        <div className="v3-signin__form">
+                            <a href="/" className="v3-signin__home">
+                                <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
+                                <span>Habi</span>
+                                <span className="sr-only">: back to the storefront</span>
+                            </a>
+                            <nav aria-label="Sign-in portals" className="v3-signin__tabs">
+                                <a href="/weaver/login" aria-current={weaver ? 'page' : undefined}>
+                                    Weaver login
+                                </a>
+                                <a href="/admin/login" aria-current={weaver ? undefined : 'page'}>
+                                    Admin / Staff
+                                </a>
+                            </nav>
+                            <h1 className="v3-signin__title">{weaver ? 'Welcome back, weaver' : title}</h1>
+                            <p className="v3-signin__lead">{weaver ? 'Sign in to manage your woven bag listings, stock and earnings.' : `Sign in to the Habi ${tag.toLowerCase()} area.`}</p>
+                            <StaffForm action={action} className="v3-signin__fields">
+                                {message && <AlertBox>{message}</AlertBox>}
+                                <FlashMessage flash={flash} />
+                                <div>
+                                    <label htmlFor="login-email" className="v3-signin__label">
+                                        Email
+                                        <span className="ml-1 text-error" aria-hidden="true">
+                                            *
+                                        </span>
+                                    </label>
+                                    <input
+                                        id="login-email"
+                                        name="email"
+                                        type="email"
+                                        className="input v3-signin__input"
+                                        autoComplete="username"
+                                        placeholder={weaver ? 'weaver@habi.ph' : 'name@habi.ph'}
+                                        required
+                                        aria-required="true"
+                                        defaultValue={email}
+                                        aria-invalid={message ? true : undefined}
+                                        autoFocus={!email}
+                                    />
+                                </div>
+                                <div>
+                                    <label htmlFor="login-password" className="v3-signin__label">
+                                        Password
+                                        <span className="ml-1 text-error" aria-hidden="true">
+                                            *
+                                        </span>
+                                    </label>
+                                    <PasswordInput id="login-password" name="password" autoComplete="current-password" invalid={Boolean(message)} autoFocus={Boolean(email)} />
+                                </div>
+                                <button type="submit" className="v3-signin__submit">
+                                    <span>{weaver ? 'Sign in to the weaver portal' : 'Sign in'}</span>
+                                    <span aria-hidden="true">→</span>
+                                </button>
+                            </StaffForm>
+                            <p className="v3-signin__note">
+                                <Icon name="info" size={16} className="mt-0.5 flex-none" />
+                                <span>{note}</span>
+                            </p>
                         </div>
-                        <div>
-                            <label htmlFor="login-password" className="field-label">
-                                Password
-                                <span className="ml-1 text-error" aria-hidden="true">
-                                    *
-                                </span>
-                            </label>
-                            <PasswordInput id="login-password" name="password" autoComplete="current-password" invalid={Boolean(message)} autoFocus={Boolean(email)} />
-                        </div>
-                        <button type="submit" className="btn btn--primary w-full">
-                            Sign in
-                        </button>
-                    </StaffForm>
-                    <div className="border-t border-line bg-page px-5 py-3">
-                        <p className="flex items-start gap-2 text-caption text-ink-2">
-                            <Icon name="info" size={16} className="mt-0.5 flex-none" />
-                            <span>{note}</span>
-                        </p>
                     </div>
                 </div>
-                <a href="/" className="btn btn--tertiary btn--sm mt-4 self-start">
-                    <Icon name="arrow-left" size={18} />
-                    <span>Back to the storefront</span>
-                </a>
             </main>
         </>
     );

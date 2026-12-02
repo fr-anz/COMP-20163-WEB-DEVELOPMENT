@@ -23,12 +23,12 @@ export default function Order({ meta, order, regions, deliveryEstimate }: { meta
 
     return (
         <StorefrontLayout meta={meta}>
-            <div className="mx-auto max-w-[720px] px-4 py-10 @3xl:py-16">
-                <div className="overflow-hidden rounded-panel border border-line bg-surface">
-                    <div className="h-3" aria-hidden="true">
-                        <img src="/assets/img/reference/footer-selvedge.svg" alt="" className="block h-full w-full" />
-                    </div>
-                    <div className="p-6 @3xl:p-10">
+            <div className="v3 v3-checkout mx-auto max-w-[1180px] px-4 py-6 @3xl:px-8 @3xl:py-10">
+                <p className="v3-checkout__title v3-gradient-text--diagonal" aria-hidden="true">
+                    {t('checkout.title')}
+                </p>
+                <div className="v3-confirm">
+                    <div>
                         <div aria-label={t('checkout.progress')}>
                             <p className="text-small font-semibold">
                                 {t('checkout.step_of', { step: 4, total: 4 })} · <span className="font-normal text-ink-2">{t('checkout.step.confirmation')}</span>
@@ -40,20 +40,22 @@ export default function Order({ meta, order, regions, deliveryEstimate }: { meta
                             </div>
                         </div>
 
-                        <div className="mt-8 grid h-12 w-12 place-items-center rounded-control bg-success-bg text-success">
+                        <div className="v3-confirm__check">
                             <Icon name="check" size={28} />
                         </div>
-                        <h1 tabIndex={-1} className="mt-4 font-display text-[30px] font-bold focus:outline-none @3xl:text-h1">
+                        <h1 tabIndex={-1} className="v3-confirm__title focus:outline-none">
                             {t('order.thanks')}
                         </h1>
-                        <div className="mt-5">
-                            <label htmlFor="o-ref" className="field-label">
+                        <div className="v3-confirm__ref">
+                            <label htmlFor="o-ref" className="v3-confirm__ref-label">
                                 {t('order.reference')}
                             </label>
-                            <div className="flex gap-2">
-                                <input id="o-ref" className="input font-mono" readOnly value={order.order_number} aria-describedby="o-ref-hint" />
-                                <CopyButton text={order.order_number} label={t('order.copy_reference')} className="btn btn--secondary" />
+                            <div className="v3-confirm__ref-row">
+                                <input id="o-ref" className="v3-confirm__ref-value" readOnly value={order.order_number} aria-describedby="o-ref-hint" />
+                                <CopyButton text={order.order_number} label={t('order.copy_reference')} className="v3-confirm__copy" />
                             </div>
+                        </div>
+                        <div className="mt-3 text-center">
                             <p id="o-ref-hint" className="field-hint">
                                 {withElements(t('order.reference_hint'), {
                                     link: (
@@ -65,7 +67,7 @@ export default function Order({ meta, order, regions, deliveryEstimate }: { meta
                             </p>
                         </div>
 
-                        <dl className="mt-6 grid gap-3 rounded-control bg-page p-4 text-[15px] @3xl:grid-cols-2">
+                        <dl className="v3-confirm__facts">
                             <div>
                                 <dt className="text-caption text-ink-2">{t('order.items')}</dt>
                                 <dd>{items}</dd>
@@ -115,9 +117,12 @@ export default function Order({ meta, order, regions, deliveryEstimate }: { meta
                             </p>
                         )}
 
-                        <div className="mt-8 flex flex-wrap gap-3">
-                            <Link href="/products" className="btn btn--primary">
-                                <span>{t('order.continue')}</span>
+                        <div className="v3-confirm__actions">
+                            <Link href="/track" className="v3-solid-btn">
+                                {t('order.track_status')}
+                            </Link>
+                            <Link href="/products" className="v3-outline-btn">
+                                {t('order.continue')}
                             </Link>
                         </div>
                     </div>

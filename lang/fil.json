@@ -214,7 +214,7 @@
     "cart.error.unknown_product": "Hindi matukoy ang produktong iyon.",
     "cart.error.generic": "Hindi ma-update ang cart.",
     "cart.error.session_expired": "Nag-expire ang iyong session — paki-reload at subukang muli. Nawawala ang laman ng bag kapag nag-expire ang session.",
-    "checkout.title": "Checkout · :step",
+    "checkout.title": "Checkout",
     "checkout.description_shipping": "Checkout ng Habi, hakbang 1 ng 4: detalye ng pagpapadala.",
     "checkout.description_payment": "Checkout ng Habi, hakbang 2 ng 4: detalye ng bayad.",
     "checkout.description_review": "Checkout ng Habi, hakbang 3 ng 4: suriin ang order bago ito ilagay.",
@@ -473,5 +473,6 @@
     "track.intro": "Ilagay ang reference mula sa kumpirmasyon ng iyong order para makita kung nasaan na ang iyong piraso.",
     "track.reference_hint": "Makikita mo ang numerong ito sa itaas ng kumpirmasyon ng iyong order.",
     "track.order_status": "Katayuan ng order",
-    "track.qty": "Dami :qty"
+    "track.qty": "Dami :qty",
+    "order.track_status": "I-track ang order"
 }

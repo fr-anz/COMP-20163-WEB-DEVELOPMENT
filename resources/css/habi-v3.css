@@ -522,3 +522,74 @@ img.v3-art { object-fit: cover; }
   .v3-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10.5px; }
   .v3-step:not(:last-child) .v3-step__row::after { content: ''; flex: 1; height: 1.3px; background: rgba(140, 119, 100, .5); }
 }
+
+/* Checkout (Figma "Checkout 1-3"): same flow, v3 title, orange actions and steps, gold panels. */
+.v3-checkout { position: relative; isolation: isolate; color: #352820; }
+.v3-checkout::before { content: ''; position: absolute; inset: 0 -40vw; z-index: -1; background: radial-gradient(35% 55% at 82% 30%, rgba(255, 168, 0, .2), transparent 70%), radial-gradient(30% 40% at 60% 80%, rgba(255, 220, 90, .22), transparent 70%); pointer-events: none; }
+.v3-checkout__title { margin: 8px 0 28px; font-size: clamp(48px, calc(80 * var(--u)), 96px); font-weight: 700; line-height: .95; letter-spacing: -0.04em; padding-bottom: .06em; }
+.v3-checkout .bg-action, .v3-checkout ol .bg-ink { background-color: var(--v3-orange); color: #FFFCF6; }
+.v3-checkout ol .bg-ink + span, .v3-checkout ol .bg-action + span { color: #352820; }
+.v3-checkout ol .h-px.bg-ink { background-color: var(--v3-orange); }
+.v3-checkout .btn--primary { background: var(--v3-orange); border-color: transparent; color: #FFFCF6; }
+.v3-checkout .btn--primary:hover:not(:disabled) { background: #C85F00; }
+.v3-checkout aside, .v3-checkout [data-checkout-summary] { border: 1px solid var(--v3-gold); border-radius: 12px; background: #FFFCF6; }
+.v3-checkout .input { border-color: #8C7764; background-color: #fff; }
+.v3-checkout fieldset label:has(input[type='radio']), .v3-checkout [role='radiogroup'] label { border-radius: 8px; }
+.v3-checkout label:has(input[type='radio']:checked) { border-color: var(--v3-accent); box-shadow: inset 0 0 0 1px var(--v3-accent); background: #FFFCF6; }
+
+.v3-confirm { max-width: 720px; margin: 24px auto 0; padding: clamp(24px, 3vw, 40px); border: 1.3px solid var(--v3-gold); border-radius: 12px; background: #fff; }
+.v3-confirm [aria-label] > p:first-child { color: var(--v3-body); }
+.v3-confirm__check { display: grid; place-items: center; width: 56px; height: 56px; margin: 28px auto 0; border-radius: 50%; background: linear-gradient(135deg, #FFE500, #E8B94D 45%, #D97923); color: #fff; box-shadow: 0 4px 12px rgba(255, 168, 0, .45); }
+.v3-confirm__title { margin-top: 16px; text-align: center; font-size: clamp(26px, 2.5vw, 34px); font-weight: 700; line-height: 1.15; letter-spacing: -0.03em; }
+.v3-confirm__ref { margin-top: 24px; padding: 14px 20px 18px; border-radius: 6px; background: linear-gradient(90deg, #FFE500 0%, #E8B94D 35%, #D97923 100%); color: #fff; text-align: center; }
+.v3-confirm__ref-label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.v3-confirm__ref-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
+.v3-confirm__ref-value { width: 100%; max-width: 16ch; border: 0; background: transparent; color: #fff; font-size: clamp(22px, 2.3vw, 32px); font-weight: 700; letter-spacing: -0.01em; text-align: center; }
+.v3-confirm__ref-value:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.v3-confirm__copy { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 6px; color: #fff; font-size: 14px; font-weight: 600; }
+.v3-confirm__copy:hover { background: rgba(255, 255, 255, .15); }
+.v3-confirm__facts { display: grid; gap: 16px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #DCCBAB; font-size: 15px; }
+.v3-confirm__facts dt { color: var(--v3-body); font-size: 13px; }
+.v3-confirm__actions { display: grid; gap: 12px; margin-top: 28px; }
+.v3-outline-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 24px; border: 1.3px solid #8C7764; border-radius: 7.9px; background: #fff; color: #352820; font-family: 'DM Sans', var(--v3-font); font-size: 18px; font-weight: 600; }
+.v3-outline-btn:hover { background: #FFF5E0; }
+.v3-confirm__actions .v3-solid-btn { font-size: 18px; }
+@container (width >= 48rem) {
+  .v3-confirm__facts { grid-template-columns: 1fr 1fr; }
+  .v3-confirm__facts > div:last-child { grid-column: 1 / -1; }
+  .v3-confirm__actions { grid-template-columns: 1fr 1fr; }
+}
+
+/* Staff and weaver sign-in (Figma "Sign in Sign up", main frame 1280 x 856). */
+.v3-signin { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 100dvh; padding: 40px 16px; background: #fff; color: #352820; }
+.v3-signin::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(35% 50% at 92% 8%, rgba(255, 168, 0, .2), transparent 70%), radial-gradient(35% 45% at 95% 95%, rgba(255, 210, 90, .22), transparent 70%); }
+.v3-signin__card { display: grid; width: min(100%, 1280px); overflow: hidden; border-radius: 20px; filter: drop-shadow(0 18px 24px rgba(53, 40, 32, .09)); }
+.v3-signin__brand { position: relative; display: none; min-height: 856px; }
+.v3-signin__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v3-signin__copy { position: absolute; left: 25px; right: 40px; bottom: 120px; display: grid; gap: 20px; }
+.v3-signin__rule { width: 48px; height: 2px; border-radius: 1px; background: #E8B94D; }
+.v3-signin__overline { color: #E8B94D; font-family: 'DM Sans', var(--v3-font); font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.v3-signin__headline { color: #fff; font-size: clamp(34px, 3.2vw, 46px); font-weight: 700; line-height: 1.13; letter-spacing: -0.03em; text-shadow: 0 4px 5.7px rgba(0, 0, 0, .45); }
+.v3-signin__body { color: #fff; font-size: 14.5px; line-height: 1.6; text-shadow: 0 4px 6.9px rgba(0, 0, 0, .39); }
+.v3-signin__panel { position: relative; display: grid; place-items: center; padding: 48px 24px; background: #fff; border-radius: 20px; }
+.v3-signin__panel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 5px; background: linear-gradient(135deg, #FFE500, #E8B94D 35%, #D97923); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.v3-signin__form { width: min(100%, 440px); }
+.v3-signin__home { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 20px; color: var(--v3-accent); font-family: var(--v3-font-brand); font-size: 24px; text-transform: uppercase; }
+.v3-signin__tabs { display: flex; height: 44px; padding: 4px; border-radius: 22px; background: #F2ECE1; }
+.v3-signin__tabs a { display: grid; flex: 1; place-items: center; border-radius: 18px; color: var(--v3-body); font-family: 'DM Sans', var(--v3-font); font-size: 13px; font-weight: 600; }
+.v3-signin__tabs a[aria-current='page'] { background: var(--v3-orange); color: #F9F5EE; box-shadow: 0 4px 5px rgba(168, 70, 44, .2); }
+.v3-signin__tabs a:not([aria-current]):hover { color: #352820; }
+.v3-signin__title { margin-top: 34px; color: #2C1E16; font-size: clamp(28px, 2.4vw, 34px); font-weight: 700; line-height: 1.18; letter-spacing: -0.03em; }
+.v3-signin__lead { margin-top: 10px; color: var(--v3-body); font-family: 'DM Sans', var(--v3-font); font-size: 14.5px; line-height: 1.5; }
+.v3-signin__fields { display: grid; gap: 18px; margin-top: 28px; }
+.v3-signin__label { display: block; margin-bottom: 8px; color: #352820; font-family: 'DM Sans', var(--v3-font); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; }
+.v3-signin .input { min-height: 48px; border: 1px solid #DCCFB8; border-radius: 8px; background-color: #F8F4EA; }
+.v3-signin__submit { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 8px; border-radius: 8px; background: var(--v3-orange); color: #F9F5EE; font-family: 'DM Sans', var(--v3-font); font-size: 14.5px; font-weight: 600; box-shadow: 0 8px 9px rgba(168, 70, 44, .22); }
+.v3-signin__submit:hover { background: #C85F00; }
+.v3-signin__note { display: flex; gap: 8px; margin-top: 32px; padding-top: 22px; border-top: 1px solid #DCCFB8; color: var(--v3-body); font-family: 'DM Sans', var(--v3-font); font-size: 13px; }
+@container (width >= 56rem) {
+  .v3-signin__card { grid-template-columns: 576fr 704fr; }
+  .v3-signin__brand { display: block; }
+  .v3-signin__panel { border-radius: 0 20px 20px 0; }
+  .v3-signin__panel::after { border-radius: 0 20px 20px 0; padding: 5px 5px 5px 0; }
+}
