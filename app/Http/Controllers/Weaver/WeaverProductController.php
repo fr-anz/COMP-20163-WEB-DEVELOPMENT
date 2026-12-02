@@ -1,0 +1,342 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Weaver;
+
+use App\Services\AdminActionException;
+use App\Services\AdminProductService;
+use App\Services\ImageUploadService;
+use App\Services\StockService;
+use App\Services\WeaverProductService;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+/**
+ * A weaver's own bags (R36, R23) and stock/availability (R37).
+ *
+ * Every product is loaded with WeaverProductService::find(weaver, id),
+ * which filters by owner in SQL; a miss is the same 404 whether the bag is
+ * missing or another weaver's (N10). Dialogs open over the list at their
+ * own URLs, as in the admin panel. Stock changes use the admin two-step
+ * review with the
+ * reviewed value as expected_stock and are audited with the weaver as
+ * actor. Admin-deactivated listings are shown read-only.
+ */
+final class WeaverProductController extends WeaverScreen
+{
+    public function __construct(
+        private readonly WeaverProductService $products,
+        private readonly StockService $stock,
+        private readonly ImageUploadService $uploads,
+    ) {
+    }
+
+    public function index(Request $request): Response
+    {
+        return $this->renderProducts($request, null);
+    }
+
+    public function createForm(Request $request): Response
+    {
+        $feedback = $this->takeFeedback('product-new');
+
+        return $this->renderProducts($request, [
+            'type' => 'product',
+            'product' => null,
+            'values' => $feedback['values'] ?? $this->products->formValues(null, $this->weaver($request)),
+            'errors' => $feedback['errors'] ?? [],
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $result = $this->products->validate(self::body($request), true);
+        $values = $result['values'];
+        $errors = $result['errors'];
+        $image = $this->checkImage($request, $errors);
+        if ($image === null && !isset($errors['image'])) {
+            $errors['image'] = 'Upload a photo of the bag.';
+        }
+        if ($errors !== []) {
+            $this->feedback('product-new', $values, $errors);
+
+            return $this->redirect('/weaver/products/new');
+        }
+
+        $path = $this->uploads->store($image);
+        try {
+            $this->products->create($this->weaverId($request), $values, $path);
+        } catch (Throwable $failure) {
+            $this->uploads->discard($path);
+            throw $failure;
+        }
+        $this->flash('success', sprintf(
+            '%s was added and is pending review. It appears in the shop once Habi approves it.',
+            $values['name']
+        ));
+
+        return $this->redirect('/weaver/products');
+    }
+
+    public function editForm(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $feedback = $this->takeFeedback('product-' . $product['id']);
+
+        return $this->renderProducts($request, [
+            'type' => 'product',
+            'product' => $product,
+            'values' => $feedback['values'] ?? $this->products->formValues($product, $this->weaver($request)),
+            'errors' => $feedback['errors'] ?? [],
+        ]);
+    }
+
+    public function update(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $result = $this->products->validate(self::body($request), false);
+        $values = $result['values'];
+        $errors = $result['errors'];
+        $image = $this->checkImage($request, $errors);
+        $form = '/weaver/products/' . $product['id'] . '/edit';
+        if ($errors !== []) {
+            $this->feedback('product-' . $product['id'], $values, $errors);
+
+            return $this->redirect($form);
+        }
+
+        $path = $image === null ? null : $this->uploads->store($image);
+        try {
+            $this->products->update($this->weaverId($request), $product['id'], $values, $path);
+        } catch (Throwable $failure) {
+            if ($path !== null) {
+                $this->uploads->discard($path);
+            }
+            if (!$failure instanceof AdminActionException) {
+                throw $failure;
+            }
+            $this->flash('error', $failure->getMessage());
+
+            return $this->redirect($form);
+        }
+        $this->flash('success', sprintf('%s was saved.', $values['name']));
+
+        return $this->redirect('/weaver/products');
+    }
+
+    public function archiveForm(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+
+        return $this->renderProducts($request, ['type' => 'archive', 'product' => $product]);
+    }
+
+    public function archive(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        try {
+            $this->products->archive($this->weaverId($request), $product['id']);
+            $this->flash('success', sprintf(
+                '%s was removed from the shop. Its order history is kept.',
+                $product['name']
+            ));
+        } catch (AdminActionException $refused) {
+            $this->flash('error', $refused->getMessage());
+        }
+
+        return $this->redirect('/weaver/products');
+    }
+
+    public function availability(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $available = (self::body($request)['available'] ?? '') === '1';
+        try {
+            $this->products->setAvailable($this->weaverId($request), $product['id'], $available);
+            $this->flash('success', $available
+                ? sprintf('%s is available again.', $product['name'])
+                : sprintf('%s is marked sold out.', $product['name']));
+        } catch (AdminActionException $refused) {
+            $this->flash('error', $refused->getMessage());
+        }
+
+        return $this->redirect('/weaver/stock');
+    }
+
+    public function stockList(Request $request): Response
+    {
+        return $this->renderStock($request, null);
+    }
+
+    public function adjustForm(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $feedback = $this->takeFeedback('adjust-' . $product['id']);
+
+        return $this->renderStock($request, [
+            'type' => 'adjust',
+            'product' => $product,
+            'values' => $feedback['values'] ?? self::stockValues($request->query()),
+            'errors' => $feedback['errors'] ?? [],
+        ]);
+    }
+
+    public function review(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $values = self::stockValues($request->query());
+        try {
+            $preview = $this->stock->preview(
+                $product['id'],
+                $values['change'],
+                $values['reason'],
+                $values['note'],
+                $this->weaverId($request)
+            );
+        } catch (AdminActionException $invalid) {
+            return $this->renderStock($request, [
+                'type' => 'adjust',
+                'product' => $product,
+                'values' => $values,
+                'errors' => [$invalid->field ?? 'change' => $invalid->getMessage()],
+            ]);
+        }
+
+        return $this->renderStock($request, [
+            'type' => 'review',
+            'product' => $product,
+            'values' => $values,
+            'preview' => $preview,
+        ]);
+    }
+
+    public function adjust(Request $request, string $id): Response
+    {
+        $product = $this->product($request, $id);
+        abort_if($product === null, 404);
+        $id = (int) $product['id'];
+        $body = self::body($request);
+        $values = self::stockValues($body);
+        $expected = is_string($body['expected_stock'] ?? null) && ctype_digit($body['expected_stock'])
+            ? (int) $body['expected_stock'] : -1;
+        try {
+            $result = $this->stock->adjustAsWeaver(
+                $id,
+                $this->weaverId($request),
+                $expected,
+                $values['change'],
+                $values['reason'],
+                $values['note']
+            );
+        } catch (AdminActionException $failure) {
+            if (isset($failure->context['current_stock'])) {
+                $this->flash('error', $failure->getMessage());
+
+                return $this->redirect('/weaver/stock/' . $id . '/review?' . http_build_query($values));
+            }
+            if ($failure->field === null) {
+                $this->flash('error', $product['listing_status'] === 'deactivated'
+                    ? 'This listing was deactivated by Habi and can no longer be changed.'
+                    : $failure->getMessage());
+
+                return $this->redirect('/weaver/stock');
+            }
+            $this->feedback('adjust-' . $id, $values, [$failure->field => $failure->getMessage()]);
+
+            return $this->redirect('/weaver/stock/' . $id . '/adjust');
+        }
+        $this->flash('success', sprintf(
+            'Stock for %s changed from %d to %d.',
+            $product['name'],
+            $result['old_stock'],
+            $result['new_stock']
+        ));
+
+        return $this->redirect('/weaver/stock');
+    }
+
+    /**
+     * The signed-in weaver's product named in the URL, or null (404).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function product(Request $request, string $id): ?array
+    {
+        return $this->products->find($this->weaverId($request), (int) $id);
+    }
+
+    /**
+     * @param array<string, string> $errors receives an "image" error when invalid
+     *
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function checkImage(Request $request, array &$errors): ?array
+    {
+        $file = $request->file('image');
+        if (!ImageUploadService::provided($file)) {
+            return null;
+        }
+        try {
+            return $this->uploads->validate($file);
+        } catch (AdminActionException $invalid) {
+            $errors['image'] = $invalid->getMessage();
+
+            return null;
+        }
+    }
+
+    /**
+     * @param array<string, mixed>|null $dialog
+     */
+    private function renderProducts(Request $request, ?array $dialog)
+    {
+        return $this->page('products', [
+            'active_nav' => 'products',
+            'products' => $this->products->list($this->weaverId($request)),
+            'dialog' => $dialog,
+            'listing_labels' => WeaverProductService::LISTING_LABELS,
+            'options' => [
+                'categories' => array_combine(AdminProductService::CATEGORIES, AdminProductService::CATEGORIES),
+                'fibers' => WeaverProductService::FIBER_LABELS,
+            ],
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed>|null $dialog
+     */
+    private function renderStock(Request $request, ?array $dialog)
+    {
+        return $this->page('stock', [
+            'active_nav' => 'stock',
+            'products' => $this->products->list($this->weaverId($request)),
+            'dialog' => $dialog,
+            'listing_labels' => WeaverProductService::LISTING_LABELS,
+            'reasons' => StockService::REASONS,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $source
+     *
+     * @return array{change: string, reason: string, note: string}
+     */
+    private static function stockValues(array $source): array
+    {
+        return [
+            'change' => is_string($source['change'] ?? null) ? $source['change'] : '',
+            'reason' => is_string($source['reason'] ?? null) ? $source['reason'] : '',
+            'note' => is_string($source['note'] ?? null) ? $source['note'] : '',
+        ];
+    }
+
+}

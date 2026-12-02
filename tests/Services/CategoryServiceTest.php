@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\CategoryService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminActionException;
+use App\Services\CategoryService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Category management (PRD R41): create and rename (product category labels
@@ -21,7 +20,7 @@ final class CategoryServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->categories = new CategoryService($this->database());
     }
 

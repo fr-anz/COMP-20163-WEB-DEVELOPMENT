@@ -9,6 +9,8 @@
 
 ---
 
+> **Migration (D11, 2026-12-01):** the app is being ported to Laravel + Inertia in `laravel/`. Phases L0–L8 and status: [MIGRATION.md](MIGRATION.md).
+
 ## 0. Workstreams (5 tracks)
 
 | Track | Owner focus | Owns |
@@ -1449,4 +1451,4 @@ Single maintainer, convention only: GitHub enforces no branch rules (D10).
 | Cross-weaver data leaks | SQL-level ownership filters + 404 tests on every weaver route (N10) |
 | Unverified transfer orders hold stock indefinitely | Dashboard "Payments to verify" count; admin rejects stale orders manually (PRD §8: manual statuses) |
 | Sample content mistaken for real weavers or uses real people | PRD §2/§8 truthfulness rule; illustrated portraits; sources cited; content review in M9 |
-| Filipino copy quality | A fluent Filipino speaker reviews `lang/fil.php` and content before M15 |
+| Filipino copy quality | A fluent Filipino speaker reviews `lang/fil.json` and content before M15 |

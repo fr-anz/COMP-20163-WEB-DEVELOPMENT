@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\JournalService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\JournalService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 final class JournalServiceTest extends IsolatedDatabaseTestCase
 {
@@ -15,7 +14,7 @@ final class JournalServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->database()->exec('DELETE FROM journal_articles');
         $insert = $this->database()->prepare(
             'INSERT INTO journal_articles (slug, title, excerpt, body, sources, status, published_at)

@@ -2,16 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CartService;
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Services\ProductService;
-use Habi\Support\SessionStore;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\CartService;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use App\Services\ProductService;
+use App\Support\Catalog;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\Sessions;
 
 /**
  * Bags of a deactivated weaver leave the storefront, cart and checkout; bags
@@ -25,7 +24,7 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->products = new ProductService($this->database());
     }
 
@@ -36,8 +35,7 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
         $rosa = (int) $pdo->query("SELECT weaver_id FROM products WHERE slug = 'lupa-satchel'")->fetchColumn();
         $price = (int) $pdo->query("SELECT price_centavos FROM products WHERE slug = 'lupa-satchel'")->fetchColumn();
 
-        $session = [];
-        $cart = new CartService($pdo, new SessionStore($session));
+        $cart = new CartService($pdo, Sessions::fresh());
         self::assertTrue($cart->add($lupa, 1)['ok'], 'Visible before deactivation.');
 
         $pdo->prepare('UPDATE weavers SET is_active = 0 WHERE id = ?')->execute([$rosa]);
@@ -77,14 +75,13 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
     public function testPlaceholderOwnedBagsStayBuyable(): void
     {
         $pdo = $this->database();
-        $placeholder = HeritageUpgrade::placeholderWeaverId($pdo);
+        $placeholder = Catalog::placeholderWeaverId($pdo);
         $pdo->prepare("UPDATE products SET weaver_id = ? WHERE slug = 'maya-clutch'")->execute([$placeholder]);
 
         self::assertNotNull($this->products->getBySlug('maya-clutch'));
         self::assertContains('maya-clutch', array_column($this->products->list()['products'], 'slug'));
 
-        $session = [];
-        $cart = new CartService($pdo, new SessionStore($session));
+        $cart = new CartService($pdo, Sessions::fresh());
         self::assertTrue($cart->add($this->productId('maya-clutch'), 1)['ok']);
     }
 

@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Services\CartService;
+use App\Services\ShippingService;
+use App\Support\Locale;
+use Illuminate\Http\Request;
+use Inertia\Middleware;
+
+class HandleInertiaRequests extends Middleware
+{
+    protected $rootView = 'app';
+
+    public function version(Request $request): ?string
+    {
+        return parent::version($request);
+    }
+
+    /**
+     * Props every page receives: the active language and its strings, the
+     * bag for the header and drawer, and one-time notices. Staff screens
+     * (admin, weaver) also get their notice, the signed-in email, the
+     * shipping region names and noindex SEO defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public function share(Request $request): array
+    {
+        return [
+            ...parent::share($request),
+            'appName' => config('app.name'),
+            'locale' => Locale::current(),
+            'translations' => Locale::strings(),
+            // The authoritative bag (lines, count, subtotal, stock notices) for
+            // the header badge and the cart drawer; null on staff screens.
+            'cart' => fn () => $this->isStaff($request) ? null : app(CartService::class)->cart(),
+            // One-time confirmation or error after a cart change.
+            'toast' => fn () => $request->session()->get('toast'),
+            ...($this->isStaff($request) ? $this->staff($request) : []),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function staff(Request $request): array
+    {
+        $weaver = $request->is('weaver', 'weaver/*');
+
+        return [
+            'meta' => [
+                'title' => config('app.name') . ($weaver ? ' weaver' : ' admin'),
+                'description' => 'Habi staff area.',
+                'noindex' => true,
+                'ogType' => 'website',
+            ],
+            'flash' => fn () => $request->session()->get('flash'),
+            'regions' => ShippingService::REGIONS,
+            $weaver ? 'staffEmail' : 'adminEmail' => (string) $request->session()->get($weaver ? 'weaver_email' : 'admin_email', ''),
+        ];
+    }
+
+    private function isStaff(Request $request): bool
+    {
+        return $request->is('admin', 'admin/*', 'weaver', 'weaver/*');
+    }
+}

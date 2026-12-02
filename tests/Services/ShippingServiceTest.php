@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\ShippingService;
+use App\Services\ShippingService;
 use InvalidArgumentException;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * Boundary tests for the shipping step (PRD R11/R12): the binding region

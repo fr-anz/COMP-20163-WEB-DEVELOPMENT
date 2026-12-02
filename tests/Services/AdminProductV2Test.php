@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\AdminProductService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Services\AdminActionException;
+use App\Services\AdminProductService;
+use App\Support\Catalog;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Product form v2 (PRD R20, R29, R40, R41): a real active weaver is
@@ -29,15 +28,15 @@ final class AdminProductV2Test extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
-        $this->products = new AdminProductService($this->database(), habi_repo_root() . '/public');
+        $this->migrateAndSeed();
+        $this->products = new AdminProductService($this->database(), base_path() . '/public');
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
         $this->weaver = $this->insertWeaver('ana');
     }
 
     public function testANewProductNeedsAnActiveRealWeaver(): void
     {
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
         $inactive = $this->insertWeaver('gone', 'x', false);
         foreach (['', 'abc', (string) $placeholder, (string) $inactive, '999999'] as $weaverId) {
             $result = $this->products->validate($this->input(['weaver_id' => $weaverId]), null);
@@ -120,7 +119,7 @@ final class AdminProductV2Test extends IsolatedDatabaseTestCase
             '/uploads/a.png',
             $this->adminId
         );
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
         $this->database()->exec('UPDATE products SET weaver_id = ' . $placeholder . ' WHERE id = ' . $id);
         self::assertContains($id, array_column($this->products->metrics()['unassigned'], 'id'));
 

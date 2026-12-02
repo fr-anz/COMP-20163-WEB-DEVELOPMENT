@@ -1,5 +1,7 @@
 # SDD — Habi System Design Document
 
+> **Implementation note (D11/D12, 2026-12-01):** the app now runs on Laravel + Inertia/React. Design rules here still apply; file and class names that refer to Slim, Twig or `src/` map to their Laravel equivalents as listed in [MIGRATION.md](MIGRATION.md#where-things-are-now).
+
 | | |
 |---|---|
 | Version | 2.0 |

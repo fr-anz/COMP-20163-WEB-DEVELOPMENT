@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminProductService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminProductService;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for administrator product management (PRD R20, R23):
@@ -23,8 +22,8 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
-        $this->products = new AdminProductService($this->database(), habi_repo_root() . '/public');
+        $this->migrateAndSeed();
+        $this->products = new AdminProductService($this->database(), base_path() . '/public');
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
     }
 

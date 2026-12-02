@@ -2,151 +2,52 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Http;
+namespace Tests\Http;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Controllers\AdminCategoryController;
-use Habi\Controllers\AdminCustomerController;
-use Habi\Controllers\AdminJournalController;
-use Habi\Controllers\AdminOrderController;
-use Habi\Controllers\AdminProductController;
-use Habi\Controllers\AdminResponder;
-use Habi\Controllers\AdminRoutes;
-use Habi\Controllers\AdminWeaverController;
-use Habi\Middleware\AdminAuthMiddleware;
-use Habi\Services\AdminJournalService;
-use Habi\Services\AdminProductService;
-use Habi\Services\AdminWeaverService;
-use Habi\Services\AuthService;
-use Habi\Services\CategoryService;
-use Habi\Services\CustomerService;
-use Habi\Services\ImageUploadService;
-use Habi\Services\OrderService;
-use Habi\Services\PaymentProofService;
-use Habi\Services\StockService;
-use Habi\Support\SessionStore;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
-use Nyholm\Psr7\Factory\Psr17Factory;
+use App\Services\AuthService;
+use App\Services\CustomerService;
+use App\Services\OrderService;
+use App\Services\PaymentProofService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Page;
+use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Http\Message\ResponseInterface;
-use Slim\App;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
+use Tests\TestSupport\HttpTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
- * The M13 admin routes through the real middleware, routes, controllers,
- * services and templates: every route requires an administrator (signed
- * out and weaver-only sessions go to the admin sign-in); proofs are
- * streamed only to admins with nosniff/no-store and 404 otherwise (N11);
- * reasons are required; a stale form changes nothing; content with HTML is
- * refused and stored text is escaped; every admin screen renders.
+ * Admin screens through HTTP: every route needs an administrator, proofs
+ * are served safely, transitions use the state token, generated passwords
+ * show once, and every screen renders.
  */
-final class AdminRoutesTest extends IsolatedDatabaseTestCase
+final class AdminRoutesTest extends HttpTestCase
 {
     use WeaverFixtures;
 
-    /** Every AdminRoutes route; a new route must be added here and tested. */
-    private const ROUTES = [
-        'GET /admin/orders/{number}/reject',
-        'POST /admin/orders/{number}/reject',
-        'GET /admin/orders/{number}/refuse',
-        'POST /admin/orders/{number}/payment',
-        'GET /admin/orders/{number}/proof',
-        'POST /admin/products/{id:[0-9]+}/approve',
-        'GET /admin/products/{id:[0-9]+}/deactivate',
-        'POST /admin/products/{id:[0-9]+}/deactivate',
-        'GET /admin/weavers',
-        'GET /admin/weavers/new',
-        'POST /admin/weavers',
-        'GET /admin/weavers/{id:[0-9]+}/edit',
-        'POST /admin/weavers/{id:[0-9]+}',
-        'GET /admin/weavers/{id:[0-9]+}/password',
-        'POST /admin/weavers/{id:[0-9]+}/password',
-        'GET /admin/weavers/{id:[0-9]+}/deactivate',
-        'POST /admin/weavers/{id:[0-9]+}/deactivate',
-        'POST /admin/weavers/{id:[0-9]+}/reactivate',
-        'GET /admin/categories',
-        'GET /admin/categories/new',
-        'POST /admin/categories',
-        'GET /admin/categories/{id:[0-9]+}/edit',
-        'POST /admin/categories/{id:[0-9]+}',
-        'POST /admin/categories/{id:[0-9]+}/deactivate',
-        'POST /admin/categories/{id:[0-9]+}/reactivate',
-        'GET /admin/customers',
-        'GET /admin/customers/{key:[a-f0-9]{64}}',
-        'GET /admin/journal',
-        'GET /admin/journal/new',
-        'POST /admin/journal',
-        'GET /admin/journal/{id:[0-9]+}/edit',
-        'POST /admin/journal/{id:[0-9]+}',
-        'POST /admin/journal/{id:[0-9]+}/publish',
-        'POST /admin/journal/{id:[0-9]+}/unpublish',
-    ];
-
-    /** @var array<string, mixed> */
-    private array $session = [];
-    private Psr17Factory $factory;
-    private App $app;
-    private string $dataDir;
-    private OrderService $orders;
     private int $adminId;
     private int $weaver;
     private int $product;
+    private string $dataDir;
+    private OrderService $orders;
+
+    protected function database(): PDO
+    {
+        $pdo = DB::connection()->getPdo();
+        $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+
+        return $pdo;
+    }
 
     protected function setUp(): void
     {
         parent::setUp();
-        $pdo = $this->database();
-        Initializer::initialize($pdo, $this->migrationsDir());
-        $this->adminId = (int) $pdo->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
+        $this->adminId = (int) DB::table('admins')->value('id');
         $this->weaver = $this->insertWeaver('lita', 'lita-password');
         $this->product = $this->insertWeaverProduct($this->weaver, 'LITA-BAG', 5);
-
         $this->dataDir = sys_get_temp_dir() . '/habi-admin-routes-' . getmypid() . '-' . uniqid();
-        $proofs = new PaymentProofService($this->dataDir . '/proofs');
-        $uploads = new ImageUploadService($this->dataDir . '/uploads');
-        $this->orders = new OrderService($pdo, $proofs);
-        $this->factory = new Psr17Factory();
-        $this->app = new App($this->factory);
-        $store = fn (): SessionStore => new SessionStore($this->session);
-        $this->app->add(new AdminAuthMiddleware($this->factory, $store));
-        $twig = new Environment(new FilesystemLoader(habi_repo_root() . '/views'), ['autoescape' => 'html']);
-        $view = static fn (): AdminResponder => new AdminResponder($twig, $store());
-        $orders = fn (): AdminOrderController => new AdminOrderController(
-            $view(),
-            new OrderService($pdo),
-            $proofs,
-            $this->factory
-        );
-        AdminRoutes::register(
-            $this->app,
-            $orders,
-            static fn (): AdminProductController => new AdminProductController(
-                $view(),
-                new AdminProductService($pdo, habi_repo_root() . '/public'),
-                new StockService($pdo),
-                $uploads
-            ),
-            static fn (): AdminWeaverController =>
-                new AdminWeaverController($view(), new AdminWeaverService($pdo), $uploads),
-            static fn (): AdminCategoryController => new AdminCategoryController($view(), new CategoryService($pdo)),
-            static fn (): AdminCustomerController => new AdminCustomerController($view(), new CustomerService($pdo)),
-            static fn (): AdminJournalController =>
-                new AdminJournalController($view(), new AdminJournalService($pdo), $uploads)
-        );
-        // The M6 product list and order detail/status/cancel routes live in public/index.php.
-        $catalog = static fn (): AdminProductController => new AdminProductController(
-            $view(),
-            new AdminProductService($pdo, habi_repo_root() . '/public'),
-            new StockService($pdo),
-            $uploads
-        );
-        $this->app->get('/admin/products', fn ($q, $r) => $catalog()->index($q, $r));
-        $this->app->get('/admin/orders/{number}', fn ($q, $r, array $a) => $orders()->show($q, $r, $a));
-        $this->app->get('/admin/orders/{number}/cancel', fn ($q, $r, array $a) => $orders()->cancelForm($q, $r, $a));
-        $this->app->post('/admin/orders/{number}/status', fn ($q, $r, array $a) => $orders()->updateStatus($q, $r, $a));
-        $this->app->post('/admin/orders/{number}/cancel', fn ($q, $r, array $a) => $orders()->cancel($q, $r, $a));
+        config(['habi.data_dir' => $this->dataDir]);
+        $this->orders = new OrderService($this->database(), new PaymentProofService($this->dataDir . '/proofs'));
     }
 
     protected function tearDown(): void
@@ -163,120 +64,166 @@ final class AdminRoutesTest extends IsolatedDatabaseTestCase
         parent::tearDown();
     }
 
-    public function testTheRouteListIsExactlyTheTestedOne(): void
+    private function signIn(): void
     {
-        $registered = [];
-        foreach ($this->app->getRouteCollector()->getRoutes() as $route) {
-            foreach ($route->getMethods() as $method) {
-                $registered[] = $method . ' ' . $route->getPattern();
-            }
-        }
-        $registered = array_values(array_diff($registered, [
-            'GET /admin/products', 'GET /admin/orders/{number}', 'GET /admin/orders/{number}/cancel',
-            'POST /admin/orders/{number}/status', 'POST /admin/orders/{number}/cancel',
-        ]));
-        sort($registered);
-        $expected = self::ROUTES;
-        sort($expected);
-
-        self::assertSame($expected, $registered);
+        $this->withSession(['admin_id' => $this->adminId, 'admin_email' => 'admin@example.test']);
     }
 
-    /** @return array<string, array{string, string}> */
-    public static function routes(): array
+    /** @return array<string, mixed> */
+    private function place(string $method, string $key): array
+    {
+        $payment = ['method' => $method];
+        if ($method === 'transfer') {
+            $name = bin2hex(random_bytes(16)) . '.png';
+            @mkdir($this->dataDir . '/proofs/tmp', 0770, true);
+            copy(base_path() . '/tests/Fixtures/images/tiny.png', $this->dataDir . '/proofs/tmp/' . $name);
+            $payment += ['proof' => $name, 'sender_reference' => 'GCASH-123'];
+        }
+
+        return $this->orders->placeOrder(
+            [['product_id' => $this->product, 'quantity' => 1, 'price_centavos' => 150000]],
+            [
+                'name' => 'Maria Clara', 'email' => 'maria@example.com', 'phone' => '+63 917 123 4567',
+                'address1' => '12 Katipunan Ave', 'address2' => '', 'city' => 'Quezon City',
+                'postal_code' => '1108', 'region' => 'metro_manila',
+            ],
+            $payment,
+            $key
+        );
+    }
+
+    private function stock(): int
+    {
+        return (int) DB::table('products')->where('id', $this->product)->value('stock');
+    }
+
+    /** @return array<string, int> */
+    private function snapshot(): array
+    {
+        $counts = [];
+        foreach (['orders', 'order_events', 'stock_audit', 'weavers', 'categories', 'journal_articles'] as $table) {
+            $counts[$table] = DB::table($table)->count();
+        }
+        $counts['active'] = DB::table('products')->where('listing_status', 'active')->count();
+
+        return $counts;
+    }
+
+    /** @return list<string> "METHOD /uri" for every admin route except sign-in */
+    private static function adminRoutes(): array
     {
         $routes = [];
-        foreach (self::ROUTES as $route) {
-            [$method, $pattern] = explode(' ', $route, 2);
-            $routes[$route] = [$method, str_replace(
-                ['{number}', '{id:[0-9]+}', '{key:[a-f0-9]{64}}'],
-                ['H-20261120-0001', '1', str_repeat('a', 64)],
-                $pattern
-            )];
+        foreach (Route::getRoutes() as $route) {
+            if (!str_starts_with($route->uri(), 'admin') || $route->uri() === 'admin/login') {
+                continue;
+            }
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $routes[] = $method . ' /' . $route->uri();
+            }
         }
+        sort($routes);
 
         return $routes;
     }
 
-    #[DataProvider('routes')]
-    public function testSignedOutAndWeaverSessionsGoToAdminSignIn(string $method, string $path): void
+    public function testEveryAdminRouteNeedsAnAdministratorAndChangesNothingOtherwise(): void
     {
+        $routes = self::adminRoutes();
+        self::assertCount(54, $routes, 'A new admin route must be added here and tested.');
         $before = $this->snapshot();
+
         foreach ([[], ['weaver_id' => $this->weaver, 'weaver_email' => 'lita@weavers.test']] as $session) {
-            $this->session = $session;
-            $response = $this->send($method, $path, ['reason' => 'x', 'action' => 'accept', 'name' => 'X']);
-            self::assertSame(303, $response->getStatusCode(), $method . ' ' . $path);
-            self::assertSame('/admin/login', $response->getHeaderLine('Location'));
+            foreach ($routes as $route) {
+                [$method, $uri] = explode(' ', $route, 2);
+                $path = strtr($uri, ['{number}' => 'H-20261120-0001', '{id}' => '1', '{key}' => str_repeat('a', 64)]);
+                $this->flushSession();
+                $this->withSession($session);
+                $response = $this->call($method, $path, ['reason' => 'x', 'action' => 'accept', 'name' => 'X']);
+                self::assertSame(303, $response->getStatusCode(), $route);
+                self::assertStringEndsWith('/admin/login', (string) $response->headers->get('Location'), $route);
+            }
         }
         self::assertSame($before, $this->snapshot());
+    }
+
+    public function testSignInWithTheSeededAdministratorAndLockout(): void
+    {
+        $this->post('/admin/login', ['email' => 'admin@example.test', 'password' => 'wrong'])->assertRedirect('/admin/login');
+        $this->get('/admin/login')->assertOk()->assertInertia(fn (Page $page) => $page
+            ->component('Admin/Login')
+            ->where('message', 'Invalid email or password.')
+            ->where('email', 'admin@example.test'));
+
+        $this->post('/admin/login', ['email' => 'admin@example.test', 'password' => 'habi-demo-password'])->assertRedirect('/admin');
+        $this->get('/admin')->assertOk()->assertInertia(fn (Page $page) => $page->component('Admin/Dashboard')->has('summary')->has('metrics'));
+
+        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $this->get('/admin')->assertRedirect('/admin/login');
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/admin/login', ['email' => 'admin@example.test', 'password' => 'wrong']);
+        }
+        $this->get('/admin/login')->assertOk();
     }
 
     public function testProofIsStreamedOnlyToAdminsWithSafeHeaders(): void
     {
         $order = $this->place('transfer', 'proof-1');
         $path = '/admin/orders/' . $order['order_number'] . '/proof';
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png');
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png');
 
-        $this->session = [];
-        self::assertSame(303, $this->send('GET', $path)->getStatusCode());
-        $this->session = ['weaver_id' => $this->weaver];
-        self::assertSame(303, $this->send('GET', $path)->getStatusCode());
+        $this->get($path)->assertStatus(303);
+        $this->withSession(['weaver_id' => $this->weaver])->get($path)->assertStatus(303);
 
         $this->signIn();
-        $response = $this->send('GET', $path);
-        self::assertSame(200, $response->getStatusCode());
-        self::assertSame('image/png', $response->getHeaderLine('Content-Type'));
-        self::assertSame('nosniff', $response->getHeaderLine('X-Content-Type-Options'));
-        self::assertStringContainsString('no-store', $response->getHeaderLine('Cache-Control'));
-        self::assertSame($bytes, (string) $response->getBody());
+        $response = $this->get($path);
+        $response->assertOk();
+        self::assertSame('image/png', $response->headers->get('Content-Type'));
+        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        self::assertSame($bytes, (string) file_get_contents($response->baseResponse->getFile()->getPathname()));
 
         $cod = $this->place('cod', 'proof-2');
-        self::assertSame(404, $this->send('GET', '/admin/orders/' . $cod['order_number'] . '/proof')->getStatusCode());
-        self::assertSame(404, $this->send('GET', '/admin/orders/H-29991231-9999/proof')->getStatusCode());
-        $stored = (string) $this->database()->query('SELECT path FROM payment_proofs')->fetchColumn();
-        unlink($this->dataDir . '/proofs/' . $stored);
-        self::assertSame(404, $this->send('GET', $path)->getStatusCode());
+        $this->get('/admin/orders/' . $cod['order_number'] . '/proof')->assertNotFound();
+        $this->get('/admin/orders/H-29991231-9999/proof')->assertNotFound();
+        unlink($this->dataDir . '/proofs/' . DB::table('payment_proofs')->value('path'));
+        $this->get($path)->assertNotFound();
     }
 
-    public function testTheOrderDetailShowsProofEventsGroupsAndOnlyAllowedActions(): void
+    public function testTheOrderDetailShowsProofGroupsAndOnlyAllowedActions(): void
     {
         $order = $this->place('transfer', 'detail-1');
         $this->signIn();
 
-        $html = (string) $this->send('GET', '/admin/orders/' . $order['order_number'])->getBody();
-
-        self::assertStringContainsString('/proof"', $html);
-        self::assertStringContainsString('Lita Weaver', $html, 'Items are grouped under the weaver snapshot.');
-        self::assertStringContainsString('Accept payment', $html);
-        self::assertStringContainsString('Reject…', $html);
-        self::assertStringNotContainsString('Confirm order', $html, 'An unpaid transfer cannot be confirmed.');
-        self::assertStringContainsString('For verification', $html);
-        self::assertStringContainsString('value="pending/for_verification"', $html);
+        $this->get('/admin/orders/' . $order['order_number'])->assertOk()->assertInertia(fn (Page $page) => $page
+            ->component('Admin/Order')
+            ->where('proof.sender_reference', 'GCASH-123')
+            ->where('groups.0.weaver', 'Lita Weaver')
+            ->where('actions.review_payment', true)
+            ->where('actions.reject', true)
+            ->where('actions.confirm', false)
+            ->where('order.payment_status', 'for_verification')
+            ->where('expected', 'pending/for_verification'));
     }
 
-    public function testRejectNeedsAReasonThenRestoresStockThroughTheForm(): void
+    public function testRejectNeedsAReasonThenRestoresStock(): void
     {
         $order = $this->place('cod', 'reject-1');
         $number = (string) $order['order_number'];
         $this->signIn();
 
-        $missing = $this->send('POST', '/admin/orders/' . $number . '/reject', [
-            'reason' => ' ', 'expected' => 'pending/unpaid',
-        ]);
-        self::assertSame('/admin/orders/' . $number . '/reject', $missing->getHeaderLine('Location'));
-        $dialog = $this->send('GET', '/admin/orders/' . $number . '/reject');
-        self::assertSame(422, $dialog->getStatusCode());
-        self::assertStringContainsString('Enter a reason', (string) $dialog->getBody());
+        $this->post('/admin/orders/' . $number . '/reject', ['reason' => ' ', 'expected' => 'pending/unpaid'])
+            ->assertRedirect('/admin/orders/' . $number . '/reject');
+        $this->get('/admin/orders/' . $number . '/reject')->assertOk()->assertInertia(fn (Page $page) => $page
+            ->where('dialog', 'reject')
+            ->where('errors.reason', fn (string $message) => str_contains($message, 'Enter a reason')));
         self::assertSame(4, $this->stock());
 
-        $done = $this->send('POST', '/admin/orders/' . $number . '/reject', [
-            'reason' => 'Out of delivery area', 'expected' => 'pending/unpaid',
-        ]);
-        self::assertSame('/admin/orders/' . $number, $done->getHeaderLine('Location'));
+        $this->post('/admin/orders/' . $number . '/reject', ['reason' => 'Out of delivery area', 'expected' => 'pending/unpaid'])
+            ->assertRedirect('/admin/orders/' . $number);
         self::assertSame(5, $this->stock());
-        $html = (string) $this->send('GET', '/admin/orders/' . $number)->getBody();
-        self::assertStringContainsString('Out of delivery area', $html);
-        self::assertStringContainsString('was rejected and its stock restored', $html);
+        $this->get('/admin/orders/' . $number)->assertInertia(fn (Page $page) => $page
+            ->where('order.status', 'rejected')
+            ->where('order.rejection_reason', 'Out of delivery area'));
     }
 
     public function testAStalePaymentFormChangesNothing(): void
@@ -284,49 +231,44 @@ final class AdminRoutesTest extends IsolatedDatabaseTestCase
         $order = $this->place('transfer', 'stale-1');
         $number = (string) $order['order_number'];
         $this->signIn();
-        $events = (int) $this->database()->query('SELECT COUNT(*) FROM order_events')->fetchColumn();
+        $events = DB::table('order_events')->count();
 
         $payment = '/admin/orders/' . $number . '/payment';
-        $this->send('POST', $payment, ['action' => 'accept', 'expected' => 'pending/paid']);
-
+        $this->post($payment, ['action' => 'accept', 'expected' => 'pending/paid']);
         self::assertSame('for_verification', $this->orders->findByNumber($number)['payment_status']);
-        self::assertSame($events, (int) $this->database()->query('SELECT COUNT(*) FROM order_events')->fetchColumn());
-        $detail = (string) $this->send('GET', '/admin/orders/' . $number)->getBody();
-        self::assertStringContainsString('Review it again', $detail);
+        self::assertSame($events, DB::table('order_events')->count());
+        $this->get('/admin/orders/' . $number)->assertInertia(fn (Page $page) => $page
+            ->where('flash.message', fn (string $message) => str_contains($message, 'Review it again')));
 
-        $this->send('POST', $payment, ['action' => 'accept', 'expected' => 'pending/for_verification']);
+        $this->post($payment, ['action' => 'accept', 'expected' => 'pending/for_verification']);
         self::assertSame('paid', $this->orders->findByNumber($number)['payment_status']);
     }
 
     public function testCreatingAWeaverShowsAGeneratedPasswordOnceAndItSignsIn(): void
     {
         $this->signIn();
-        $response = $this->send('POST', '/admin/weavers', [
-            'email' => 'ana@weavers.test', 'display_name' => 'Ana', 'password' => '', 'story' => 'Plain story.',
-        ]);
-        self::assertSame('/admin/weavers', $response->getHeaderLine('Location'));
+        $this->post('/admin/weavers', ['email' => 'ana@weavers.test', 'display_name' => 'Ana', 'password' => '', 'story' => 'Plain story.'])
+            ->assertRedirect('/admin/weavers');
 
-        $html = (string) $this->send('GET', '/admin/weavers')->getBody();
-        self::assertSame(1, preg_match('/temporary password ([A-Za-z0-9]{16})/', $html, $match));
-        self::assertSame(
-            AuthService::STATUS_OK,
-            (new AuthService($this->database()))->attemptWeaver('ana@weavers.test', $match[1], '10.0.0.1')['status']
-        );
-        self::assertStringNotContainsString($match[1], (string) $this->send('GET', '/admin/weavers')->getBody());
+        $message = '';
+        $this->get('/admin/weavers')->assertInertia(function (Page $page) use (&$message) {
+            $message = (string) ($page->toArray()['props']['flash']['message'] ?? '');
+        });
+        self::assertSame(1, preg_match('/temporary password ([A-Za-z0-9]{16})/', $message, $match));
+        self::assertSame(AuthService::STATUS_OK, (new AuthService($this->database()))->attemptWeaver('ana@weavers.test', $match[1], '10.0.0.1')['status']);
+        self::assertStringNotContainsString($match[1], $this->get('/admin/weavers')->getContent());
     }
 
     public function testRejectedWeaverFormNeverKeepsThePassword(): void
     {
         $this->signIn();
-        $this->send('POST', '/admin/weavers', [
-            'email' => 'bad', 'display_name' => 'Ana', 'password' => 'secret-password-1', 'story' => '<b>x</b>',
-        ]);
-        $form = $this->send('GET', '/admin/weavers/new');
+        $this->post('/admin/weavers', ['email' => 'bad', 'display_name' => 'Ana', 'password' => 'secret-password-1', 'story' => '<b>x</b>']);
+        $form = $this->get('/admin/weavers/new');
 
-        self::assertSame(422, $form->getStatusCode());
-        self::assertStringNotContainsString('secret-password-1', (string) $form->getBody());
-        self::assertStringNotContainsString('secret-password-1', serialize($this->session));
-        self::assertStringContainsString('HTML tags are not allowed', (string) $form->getBody());
+        $form->assertOk();
+        self::assertStringNotContainsString('secret-password-1', $form->getContent());
+        self::assertStringNotContainsString('secret-password-1', serialize(session()->all()));
+        $form->assertInertia(fn (Page $page) => $page->where('errors.story', fn (string $message) => str_contains($message, 'HTML tags are not allowed')));
     }
 
     public function testApprovingAPendingListingMakesItActive(): void
@@ -334,35 +276,37 @@ final class AdminRoutesTest extends IsolatedDatabaseTestCase
         $pending = $this->insertWeaverProduct($this->weaver, 'LITA-NEW', 2, 'pending_review');
         $this->signIn();
 
-        $list = (string) $this->send('GET', '/admin/products?stock=pending')->getBody();
-        self::assertStringContainsString('LITA-NEW', $list);
-        self::assertStringContainsString('Pending review', $list);
-        $this->send('POST', '/admin/products/' . $pending . '/approve');
+        $this->get('/admin/products?stock=pending')->assertInertia(fn (Page $page) => $page
+            ->where('products', fn ($products) => collect($products)->contains(fn ($p) => $p['sku'] === 'LITA-NEW' && $p['listing_status'] === 'pending_review')));
+        $this->post('/admin/products/' . $pending . '/approve');
 
-        $status = $this->database()->query('SELECT listing_status FROM products WHERE id = ' . $pending);
-        self::assertSame('active', $status->fetchColumn());
+        self::assertSame('active', DB::table('products')->where('id', $pending)->value('listing_status'));
     }
 
-    public function testStoredTextIsEscapedOnAdminScreens(): void
+    public function testStoredTextNeverBreaksOutOfThePageData(): void
     {
-        $this->database()->prepare(
+        DB::insert(
             "INSERT INTO orders (order_number, status, payment_method, payment_status, customer_name, customer_email,
                  shipping_region, created_at, updated_at)
              VALUES ('H-20261120-0009', 'pending', 'cod', 'unpaid', '<script>x()</script>', 'x@example.test',
                  'luzon', datetime('now'), datetime('now'))"
-        )->execute();
+        );
         $this->signIn();
 
-        $html = (string) $this->send('GET', '/admin/customers')->getBody();
+        $html = $this->get('/admin/customers')->getContent();
 
         self::assertStringNotContainsString('<script>x()</script>', $html);
-        self::assertStringContainsString('&lt;script&gt;', $html);
     }
 
     /** @return array<string, array{string}> */
     public static function screens(): array
     {
         return [
+            'dashboard' => ['/admin'], 'audit' => ['/admin/audit'], 'products' => ['/admin/products'],
+            'product new' => ['/admin/products/new'], 'product edit' => ['/admin/products/{product}/edit'],
+            'archive' => ['/admin/products/{product}/archive'], 'inventory' => ['/admin/inventory'],
+            'adjust' => ['/admin/inventory/{product}/adjust'], 'review' => ['/admin/inventory/{product}/review?change=2&reason=Restock+received'],
+            'orders' => ['/admin/orders'],
             'weavers' => ['/admin/weavers'], 'weaver new' => ['/admin/weavers/new'],
             'weaver edit' => ['/admin/weavers/{weaver}/edit'], 'password' => ['/admin/weavers/{weaver}/password'],
             'deactivate weaver' => ['/admin/weavers/{weaver}/deactivate'], 'categories' => ['/admin/categories'],
@@ -389,75 +333,13 @@ final class AdminRoutesTest extends IsolatedDatabaseTestCase
             '{customer}' => CustomerService::key('maria@example.com'),
         ]);
 
-        $response = $this->send('GET', $path);
+        $response = $this->get($path);
 
-        self::assertSame(200, $response->getStatusCode(), $path);
-        $html = (string) $response->getBody();
-        self::assertStringContainsString('<main id="main-content"', $html);
-        self::assertStringContainsString('name="robots" content="noindex, nofollow"', $html);
-        if (str_contains($path, '/reject') || str_contains($path, '/refuse') || str_contains($path, '/cancel')) {
-            self::assertStringContainsString('role="dialog"', $html);
-            self::assertStringContainsString('name="reason"', $html);
+        $response->assertOk();
+        self::assertStringContainsString('<meta name="robots" content="noindex">', $response->getContent(), $path);
+        $response->assertInertia(fn (Page $page) => self::assertStringStartsWith('Admin/', $page->toArray()['component']));
+        if (preg_match('#/(reject|refuse|cancel)$#', $path) === 1) {
+            $response->assertInertia(fn (Page $page) => $page->where('dialog', fn ($dialog) => in_array($dialog, ['reject', 'refuse', 'cancel'], true)));
         }
-    }
-
-    private function signIn(): void
-    {
-        $this->session = ['admin_id' => $this->adminId, 'admin_email' => 'admin@example.test'];
-    }
-
-    /** @return array<string, mixed> */
-    private function place(string $method, string $key): array
-    {
-        $payment = ['method' => $method];
-        if ($method === 'transfer') {
-            $name = bin2hex(random_bytes(16)) . '.png';
-            @mkdir($this->dataDir . '/proofs/tmp', 0770, true);
-            copy(habi_repo_root() . '/tests/Fixtures/images/tiny.png', $this->dataDir . '/proofs/tmp/' . $name);
-            $payment += ['proof' => $name, 'sender_reference' => 'GCASH-123'];
-        }
-
-        return $this->orders->placeOrder(
-            [['product_id' => $this->product, 'quantity' => 1, 'price_centavos' => 150000]],
-            [
-                'name' => 'Maria Clara', 'email' => 'maria@example.com', 'phone' => '+63 917 123 4567',
-                'address1' => '12 Katipunan Ave', 'address2' => '', 'city' => 'Quezon City',
-                'postal_code' => '1108', 'region' => 'metro_manila',
-            ],
-            $payment,
-            $key
-        );
-    }
-
-    private function stock(): int
-    {
-        return (int) $this->database()->query('SELECT stock FROM products WHERE id = ' . $this->product)->fetchColumn();
-    }
-
-    /** @return array<string, int> */
-    private function snapshot(): array
-    {
-        $counts = [];
-        foreach (['orders', 'order_events', 'stock_audit', 'weavers', 'categories', 'journal_articles'] as $table) {
-            $counts[$table] = (int) $this->database()->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();
-        }
-        $counts['active'] = (int) $this->database()->query(
-            "SELECT COUNT(*) FROM products WHERE listing_status = 'active'"
-        )->fetchColumn();
-
-        return $counts;
-    }
-
-    /** @param array<string, string> $body */
-    private function send(string $method, string $path, array $body = []): ResponseInterface
-    {
-        $request = $this->factory->createServerRequest(
-            $method,
-            'http://localhost' . $path,
-            ['REMOTE_ADDR' => '10.1.1.1']
-        );
-        parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
-
-        return $this->app->handle($request->withQueryParams($query)->withParsedBody($body));
     }
 }

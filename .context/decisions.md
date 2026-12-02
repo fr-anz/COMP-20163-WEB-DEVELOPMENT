@@ -57,3 +57,14 @@
 - **Reason:** keep development standards without other reviewers; squash keeps `dev` one commit per change, merge commits keep `dev` and `main` from diverging.
 - **Alternatives rejected:** hosted staging on the e2-micro or Render (cost/RAM); protecting `main`/`dev` (user choice); squash everywhere (branches diverge after each release).
 - **Source:** user Q&A 2026-11-21; docs/BUILD.md §2, §4; issue #29.
+
+## D11 — 2026-12-01 — requested by user — Migrate from Slim to Laravel + Inertia
+- **Decision:** port Habi to Laravel 13 + Inertia 3 + React 19/TypeScript, keeping SQLite and the same table names; build it in `laravel/` beside the Slim app and switch over at the end (docs/MIGRATION.md). Replaces D1's Slim + Twig + vanilla JS stack; D1's SQLite and simulated-commerce choices stay.
+- **Reason:** the professor now allows other languages (user, 2026-12-01). The owner finds the hand-built Slim plumbing hard to read and mostly vibecodes; Laravel provides auth, CSRF, validation, migrations and translations built in, and Inertia lets the UI be written in React.
+- **Alternatives considered:** Next.js + TypeScript (full rewrite, loses PHP services and tests); staying on Slim; Symfony (verbose).
+- **Consequences:** PRD §8's PHP-only constraint is lifted; DSD's "no React runtime or Tailwind build" rule no longer holds for the new app; M15 waits for or runs on the new app.
+
+## D12 — 2026-12-01 — made during the migration (D11), revised the same day at the owner's request — Laravel cutover details
+- **Decision:** nothing from the Slim build remains. Admin and weaver screens use plain Laravel controllers on `StaffController` (flash, error bag, old input); services keep their SQL on Laravel's PDO handle and use Laravel's session and `UploadedFile`; the schema is one Laravel migration (with `SchemaV2Upgrade` for pre-PRD 2.0 databases) plus `DatabaseSeeder`; strings use Laravel localization (`lang/*.json`, `__()`); the 3D viewer glue is a React component. `app.css` stays the reference's Tailwind output; SEO tags are printed by Blade from a `meta` prop (no Inertia SSR); TrimStrings/ConvertEmptyStringsToNull stay off; production runs PHP's built-in server via `docker/entrypoint.sh`, which keeps `APP_KEY` on the volume and backs up a pre-Laravel database once before migrating.
+- **Reason:** the owner asked for no leftovers from the previous build (first pass had kept the Slim controllers behind a PSR-7 adapter); avoid a Node process on the e2-micro VM; keep the one-volume deployment.
+- **Consequences:** failed staff and checkout forms now re-render with status 200 (Inertia's way) instead of 422/429. Moving service SQL to Eloquent is optional later work.

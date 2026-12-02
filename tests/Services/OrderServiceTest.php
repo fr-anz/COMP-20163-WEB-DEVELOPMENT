@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
 use PDO;
 use RuntimeException;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for order placement (PRD R10/R14/R15, SDD §8): the
@@ -25,7 +24,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->orders = new OrderService($this->database());
     }
 

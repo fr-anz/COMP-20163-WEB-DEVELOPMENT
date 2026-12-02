@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\EarningsService;
-use Habi\Services\WeaverOrderService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Services\EarningsService;
+use App\Services\WeaverOrderService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Weaver order view and earnings (R38, R39, N4, N10): only the weaver's own
@@ -29,7 +28,7 @@ final class WeaverOrderServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->lita = $this->insertWeaver('lita');
         $this->rosa = $this->insertWeaver('rosa');
         $this->litaBag = $this->insertWeaverProduct($this->lita, 'LITA-1', 10, 'active', 100000);

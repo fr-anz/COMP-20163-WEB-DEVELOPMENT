@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\CheckoutException;
-use Habi\Services\PaymentProofService;
-use Nyholm\Psr7\Stream;
-use Nyholm\Psr7\UploadedFile;
-use PHPUnit\Framework\TestCase;
+use App\Services\CheckoutException;
+use App\Services\PaymentProofService;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+use Tests\TestSupport\Uploads;
 
 /**
  * Boundary tests for proof-of-payment staging (PRD N11): only real JPEG,
@@ -24,6 +24,7 @@ final class PaymentProofServiceTest extends TestCase
 
     protected function setUp(): void
     {
+        parent::setUp();
         $this->directory = sys_get_temp_dir() . '/habi-proof-test-' . getmypid() . '-' . uniqid();
         $this->proofs = new PaymentProofService($this->directory);
     }
@@ -36,11 +37,12 @@ final class PaymentProofServiceTest extends TestCase
             }
             @rmdir($directory);
         }
+        parent::tearDown();
     }
 
     public function testStagesARealImageUnderARandomNameWithTheDetectedExtension(): void
     {
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.jpeg');
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.jpeg');
         $name = $this->proofs->stage($this->upload($bytes, 'receipt.gif'));
 
         self::assertMatchesRegularExpression('/^[a-f0-9]{32}\.jpg$/', $name);
@@ -54,7 +56,7 @@ final class PaymentProofServiceTest extends TestCase
         $cases = [
             'missing' => [null, 'Upload a photo or screenshot of your payment.'],
             'empty input' => [
-                new UploadedFile(Stream::create(''), 0, UPLOAD_ERR_NO_FILE),
+                Uploads::make('', '', 'image/png', UPLOAD_ERR_NO_FILE),
                 'Upload a photo or screenshot of your payment.',
             ],
             'php named png' => [$this->upload('<?php echo 1;', 'receipt.png'), 'Upload a JPG, PNG or WebP image.'],
@@ -77,7 +79,7 @@ final class PaymentProofServiceTest extends TestCase
 
     public function testPurgesOnlyStaleStagedProofs(): void
     {
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png');
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png');
         $old = $this->proofs->stage($this->upload($bytes, 'a.png'));
         $fresh = $this->proofs->stage($this->upload($bytes, 'b.png'));
         touch($this->directory . '/tmp/' . $old, time() - PaymentProofService::STALE_SECONDS - 10);
@@ -98,6 +100,6 @@ final class PaymentProofServiceTest extends TestCase
 
     private function upload(string $bytes, string $clientName): UploadedFile
     {
-        return new UploadedFile(Stream::create($bytes), strlen($bytes), UPLOAD_ERR_OK, $clientName, 'image/png');
+        return Uploads::make($bytes, $clientName, 'image/png');
     }
 }

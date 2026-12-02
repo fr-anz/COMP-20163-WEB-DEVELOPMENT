@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\I18n;
+namespace Tests\I18n;
 
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
- * N9: lang/en.php and lang/fil.php have identical key sets, every value is a
- * non-empty string with the same {placeholders}, and every literal key used
- * in templates, PHP and the JavaScript dictionary exists in the catalogs.
+ * N9: lang/en.json and lang/fil.json have identical key sets, every value is
+ * a non-empty string with the same :placeholders, and every literal key used
+ * in PHP (__('…'), Locale::plural('…')) and React (t('…'), tn('…')) exists.
  */
 final class CatalogParityTest extends TestCase
 {
@@ -24,8 +24,8 @@ final class CatalogParityTest extends TestCase
         self::assertSame(
             [[], []],
             [$missingInFil, $extraInFil],
-            "Catalog keys differ.\nMissing from lang/fil.php: " . implode(', ', $missingInFil)
-            . "\nMissing from lang/en.php (extra in fil): " . implode(', ', $extraInFil)
+            "Catalog keys differ.\nMissing from lang/fil.json: " . implode(', ', $missingInFil)
+            . "\nMissing from lang/en.json (extra in fil): " . implode(', ', $extraInFil)
         );
     }
 
@@ -44,8 +44,7 @@ final class CatalogParityTest extends TestCase
                 $a = self::placeholders($value);
                 $b = self::placeholders($fil[$key]);
                 if ($a !== $b) {
-                    $problems[] = "$key placeholders differ: en {" . implode('}{', $a)
-                        . "} fil {" . implode('}{', $b) . '}';
+                    $problems[] = "$key placeholders differ: en :" . implode(' :', $a) . ' fil :' . implode(' :', $b);
                 }
             }
         }
@@ -56,17 +55,17 @@ final class CatalogParityTest extends TestCase
     public function testEveryReferencedKeyExists(): void
     {
         $en = self::catalog('en');
-        $root = habi_repo_root();
+        $root = base_path();
         $files = array_merge(
-            glob($root . '/views/{storefront,layouts,macros}/*.twig', GLOB_BRACE) ?: [],
-            self::phpFiles($root . '/src')
+            self::sourceFiles($root . '/resources/js', ['ts', 'tsx']),
+            self::sourceFiles($root . '/app', ['php'])
         );
         $missing = [];
         foreach ($files as $file) {
             $source = (string) file_get_contents($file);
-            // t('key'), tn('key', n), t_html('key'), Translator::translate('key'), ->t('key')
+            // t('key') and tn('key', n) in React, __('key') and Locale::plural('key', n) in PHP
             preg_match_all(
-                "/(?:\\bt|\\btn|\\bt_html|::translate|->t|->plural)\\(\\s*'([a-z0-9_]+(?:\\.[a-z0-9_]+)+)'/",
+                "/(?:\\bt|\\btn|\\b__|::plural)\\(\\s*'([a-z0-9_]+(?:\\.[a-z0-9_]+)+)'/",
                 $source,
                 $matches
             );
@@ -78,30 +77,15 @@ final class CatalogParityTest extends TestCase
             }
         }
 
-        self::assertSame([], array_values(array_unique($missing)), 'Keys referenced but missing from lang/en.php');
+        self::assertSame([], array_values(array_unique($missing)), 'Keys referenced but missing from lang/en.json');
     }
 
-    public function testJavascriptKeysUsedExistInTheDictionary(): void
-    {
-        $en = self::catalog('en');
-        $missing = [];
-        foreach (HardcodedStringsTest::customerScripts() as $file) {
-            preg_match_all("/\\bi18n\\(\\s*'([a-z0-9_.]+)'/", (string) file_get_contents($file), $matches);
-            foreach ($matches[1] as $key) {
-                if (!isset($en['js.' . $key])) {
-                    $missing[] = basename($file) . ': js.' . $key;
-                }
-            }
-        }
-
-        self::assertSame([], array_values(array_unique($missing)), 'JavaScript keys missing from lang/en.php');
-    }
 
     /** @return array<string, mixed> */
     private static function catalog(string $locale): array
     {
-        $catalog = require habi_repo_root() . '/lang/' . $locale . '.php';
-        self::assertIsArray($catalog, "lang/$locale.php must return an array");
+        $catalog = json_decode((string) file_get_contents(base_path() . '/lang/' . $locale . '.json'), true);
+        self::assertIsArray($catalog, "lang/$locale.json must be a JSON object");
 
         return $catalog;
     }
@@ -109,7 +93,7 @@ final class CatalogParityTest extends TestCase
     /** @return list<string> */
     private static function placeholders(string $text): array
     {
-        preg_match_all('/\{([a-z0-9_]+)\}/', $text, $matches);
+        preg_match_all('/:([a-z][a-z0-9_]*)/', $text, $matches);
         $names = array_values(array_unique($matches[1]));
         sort($names);
 
@@ -117,11 +101,11 @@ final class CatalogParityTest extends TestCase
     }
 
     /** @return list<string> */
-    private static function phpFiles(string $dir): array
+    private static function sourceFiles(string $dir, array $extensions): array
     {
         $files = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir)) as $file) {
-            if ($file->isFile() && $file->getExtension() === 'php') {
+            if ($file->isFile() && in_array($file->getExtension(), $extensions, true)) {
                 $files[] = $file->getPathname();
             }
         }

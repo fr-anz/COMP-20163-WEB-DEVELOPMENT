@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\StockService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminActionException;
+use App\Services\StockService;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for administrator stock adjustments (PRD R18, R21): every
@@ -25,7 +24,7 @@ final class StockServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->stock = new StockService($this->database());
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
     }

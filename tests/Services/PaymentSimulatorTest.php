@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\PaymentSimulator;
-use PHPUnit\Framework\TestCase;
+use App\Services\PaymentSimulator;
+use Tests\TestCase;
 
 /**
  * Boundary tests for the simulated gateway (PRD R13/R14, SDD §9): Luhn

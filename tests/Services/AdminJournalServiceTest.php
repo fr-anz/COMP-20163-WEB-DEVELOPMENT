@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminJournalService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminJournalService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Heritage Journal management (PRD R31, R43, N2): plain-text articles
@@ -21,7 +20,7 @@ final class AdminJournalServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->journal = new AdminJournalService($this->database());
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
     }

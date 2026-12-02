@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AuthService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Services\AuthService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Boundary tests for the administrator sign-in throttle (PRD R19, SDD §10):
@@ -32,7 +31,7 @@ final class AuthServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->now = 1_700_000_000;
         $this->auth = new AuthService($this->database(), function (): int {
             return $this->now;

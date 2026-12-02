@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Services\AdminActionException;
-use Habi\Services\ImageUploadService;
-use Nyholm\Psr7\Stream;
-use Nyholm\Psr7\UploadedFile;
-use PHPUnit\Framework\TestCase;
+use App\Services\AdminActionException;
+use App\Services\ImageUploadService;
+use Illuminate\Http\UploadedFile;
+use Tests\TestCase;
+use Tests\TestSupport\Uploads;
 
 /**
  * Boundary tests for product image uploads (PRD R23, SDD §10): real JPEG,
@@ -23,6 +23,7 @@ final class ImageUploadServiceTest extends TestCase
     private ImageUploadService $uploads;
     protected function setUp(): void
     {
+        parent::setUp();
         $this->directory = sys_get_temp_dir() . '/habi-upload-test-' . getmypid() . '-' . uniqid();
         self::assertTrue(mkdir($this->directory, 0775, true));
         $this->uploads = new ImageUploadService($this->directory);
@@ -36,6 +37,7 @@ final class ImageUploadServiceTest extends TestCase
         if (is_dir($this->directory)) {
             @rmdir($this->directory);
         }
+        parent::tearDown();
     }
 
     public function testAcceptsRealPngJpegAndWebpWithContentDetectedExtension(): void
@@ -134,7 +136,7 @@ final class ImageUploadServiceTest extends TestCase
 
     private function upload(string $bytes, string $clientName, string $clientMime): UploadedFile
     {
-        return new UploadedFile(Stream::create($bytes), strlen($bytes), UPLOAD_ERR_OK, $clientName, $clientMime);
+        return Uploads::make($bytes, $clientName, $clientMime);
     }
 
     /** A real tiny checked-in image in the given format (no GD needed). */

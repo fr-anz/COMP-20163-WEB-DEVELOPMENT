@@ -200,7 +200,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 
 ## 8. Constraints
 
-- Backend language **must be PHP** (course requirement); Composer allowed.
+- Backend language: PHP (Laravel, D11). The course allows other languages since 2026-12-01; Composer allowed.
 - All transactions are **simulated only** (N3): orders, payments and shipping are processed only within the system.
 - Order statuses are updated manually by admins (R22); shipping fees are computed by broad region only (R12).
 - Sample content only: researchers are not weavers and did not contact, recruit or partner with weaving communities. Do not use real people's names, photos or likeness for sample weavers.

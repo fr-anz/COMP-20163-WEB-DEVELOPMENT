@@ -1,10 +1,35 @@
+# Dependencies and builds
 /vendor/
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+
+# Secrets and local settings (.env.example is the template)
 /.env
 /.env.*
 !/.env.example
-/data/*.sqlite
-/data/*.sqlite-*
-/data/uploads/
-/data/proofs/
+/auth.json
+/storage/*.key
+/storage/pail
+
+# Local data: SQLite files, administrator uploads and payment proofs
+/data/
+/database/*.sqlite
+/database/*.sqlite-*
+
+# Tooling caches
 /.phpunit.cache/
-/.phpunit.result.cache
+.phpunit.result.cache
+*.log
+.DS_Store
+Thumbs.db
+/.idea
+/.vscode
+/.zed
+/.cursor/
+/.codex
+/.nova
+.phpactor.json
+_ide_helper.php

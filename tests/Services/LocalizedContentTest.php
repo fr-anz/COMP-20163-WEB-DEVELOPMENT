@@ -2,14 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\JournalService;
-use Habi\Services\ProductService;
-use Habi\Services\WeaverDirectoryService;
-use Habi\Support\Translator;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\JournalService;
+use App\Services\ProductService;
+use App\Services\WeaverDirectoryService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * R33 content fallback: in Filipino the read services return *_fil fields,
@@ -21,13 +19,7 @@ final class LocalizedContentTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
-    }
-
-    protected function tearDown(): void
-    {
-        Translator::reset();
-        parent::tearDown();
+        $this->migrateAndSeed();
     }
 
     public function testProductDescriptionStoryAndCategoryFallBackToEnglish(): void
@@ -69,16 +61,16 @@ final class LocalizedContentTest extends IsolatedDatabaseTestCase
         self::assertSame($category, (new ProductService($pdo, 'en'))->categoryLabels()[$category]);
     }
 
-    public function testLocaleDefaultsToTheRequestTranslator(): void
+    public function testLocaleDefaultsToTheRequestLocale(): void
     {
         $pdo = $this->database();
         $slug = (string) $pdo->query("SELECT slug FROM products WHERE listing_status = 'active' ORDER BY id LIMIT 1")
             ->fetchColumn();
         $pdo->prepare('UPDATE products SET description_fil = ? WHERE slug = ?')->execute(['Paglalarawan.', $slug]);
 
-        Translator::setCurrent(Translator::current()->withLocale('fil'));
+        app()->setLocale('fil');
         self::assertSame('Paglalarawan.', (new ProductService($pdo))->getBySlug($slug)['description']);
-        Translator::setCurrent(Translator::current()->withLocale('en'));
+        app()->setLocale('en');
         self::assertNotSame('Paglalarawan.', (new ProductService($pdo))->getBySlug($slug)['description']);
     }
 

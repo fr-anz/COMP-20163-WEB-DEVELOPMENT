@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\OrderService;
-use Habi\Services\TrackingService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\OrderService;
+use App\Services\TrackingService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for order tracking (PRD R32, N4; SDD §15.10): the
@@ -25,7 +24,7 @@ final class TrackingServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->tracking = new TrackingService($this->database(), fn (): int => $this->now);
         $product = $this->insertProduct('track-1', 'Track Tote', 120000, 3);
         $order = (new OrderService($this->database()))->placeOrder(

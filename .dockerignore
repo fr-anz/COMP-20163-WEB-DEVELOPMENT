@@ -1,10 +1,28 @@
-# Allowlist: only runtime sources enter the image. This keeps .env secrets,
-# local SQLite data, uploads, vendor/ (rebuilt), .git and dev tooling out.
+# Allowlist: only what the image needs. Keeps .env secrets, local SQLite data,
+# uploads, vendor/ and node_modules/ (rebuilt), .git and tooling out.
 *
+!app/
+!bootstrap/
+bootstrap/cache/*.php
+!config/
+!database/
+database/*.sqlite*
+!docker/
+!lang/
+!public/
+public/build/
+public/hot
+!resources/
+!routes/
+!storage/
+storage/logs/*.log
+storage/framework/cache/data/
+storage/framework/sessions/*
+storage/framework/views/*.php
+!artisan
 !composer.json
 !composer.lock
-!public/
-!src/
-!views/
-!migrations/
-!seed/
+!package.json
+!package-lock.json
+!vite.config.ts
+!tsconfig.json

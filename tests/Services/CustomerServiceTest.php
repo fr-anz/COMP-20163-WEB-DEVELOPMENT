@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CustomerService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\CustomerService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Customer records grouped by checkout email (PRD R42): case-insensitive
@@ -20,7 +19,7 @@ final class CustomerServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->customers = new CustomerService($this->database());
         $this->order('H-20261101-0001', 'Maria@Example.com', 'Maria C.', 'confirmed', 100000, '2026-11-01 10:00:00');
         $this->order('H-20261102-0001', 'maria@example.com', 'Maria Clara', 'delivered', 50000, '2026-11-02 10:00:00');

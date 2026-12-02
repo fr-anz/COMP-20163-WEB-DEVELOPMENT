@@ -2,35 +2,33 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CartService;
-use Habi\Support\SessionStore;
-use Habi\Support\Csrf;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use PDO;
+use App\Services\CartService;
+use Illuminate\Contracts\Session\Session;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\Sessions;
 
 /**
  * Boundary tests for the real service risks: live-stock clamping, sold-out
  * / inactive / deleted removal, the cumulative add cap, malformed input and
- * session persistence semantics (same array = same session, fresh array =
- * fresh session).
+ * session persistence semantics (same session store = same cart, a fresh
+ * store = an empty cart).
  */
 final class CartServiceTest extends IsolatedDatabaseTestCase
 {
     private CartService $cart;
 
     /** @var array<string, mixed> */
-    private array $session;
+    private Session $session;
 
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
 
-        $this->session = [];
-        $this->cart = new CartService($this->database(), new SessionStore($this->session));
+        $this->session = Sessions::fresh();
+        $this->cart = new CartService($this->database(), $this->session);
     }
 
     public function testAddClampsToLiveStockWithIntegerTotals(): void
@@ -231,7 +229,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
         $id = $this->productId('sinag-tote');
         $this->cart->add($id, 2);
 
-        $sameSession = new CartService($this->database(), new SessionStore($this->session));
+        $sameSession = new CartService($this->database(), $this->session);
         $cart = $sameSession->cart();
 
         self::assertSame(2, $cart['count']);
@@ -243,8 +241,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
         $id = $this->productId('sinag-tote');
         $this->cart->add($id, 2);
 
-        $freshSession = [];
-        $fresh = new CartService($this->database(), new SessionStore($freshSession));
+        $fresh = new CartService($this->database(), Sessions::fresh());
 
         self::assertSame(0, $fresh->cart()['count']);
         self::assertSame(2, $this->cart->cart()['count']);
@@ -269,21 +266,6 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
         self::assertSame(7, CartService::parseId('7'));
     }
 
-    public function testCsrfTokenIsStablePerSessionAndRejectsOthers(): void
-    {
-        $token = $this->cart->csrfToken();
-
-        self::assertSame($token, $this->cart->csrfToken());
-        $store = new SessionStore($this->session);
-        self::assertTrue(Csrf::validate($store, $token));
-        self::assertFalse(Csrf::validate($store, 'nope'));
-        self::assertFalse(Csrf::validate($store, null));
-        self::assertFalse(Csrf::validate($store, ''));
-
-        $freshSession = [];
-        $fresh = new CartService($this->database(), new SessionStore($freshSession));
-        self::assertNotSame($token, $fresh->csrfToken());
-    }
 
     public function testTransientMessageIsConsumedExactlyOnce(): void
     {

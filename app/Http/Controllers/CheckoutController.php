@@ -1,0 +1,387 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Services\CartService;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use App\Services\PaymentProofService;
+use App\Services\PaymentSimulator;
+use App\Services\ShippingService;
+use App\Support\Meta;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+/**
+ * Guest checkout (R12–R16): shipping → payment (cash on delivery, bank or
+ * e-wallet transfer with proof, simulated card) → review → place. The
+ * session holds the checkout state; an approved payment is bound to a
+ * fingerprint of the bag, and Place is idempotent per key. Invalid input goes
+ * back to its step with Laravel's errors and old input.
+ */
+final class CheckoutController
+{
+    public function __construct(
+        private readonly CartService $cart,
+        private readonly Session $session,
+        private readonly OrderService $orders,
+        private readonly PaymentSimulator $payments,
+        private readonly PaymentProofService $proofs,
+    ) {
+    }
+
+    public function shipping(): Response
+    {
+        $cart = $this->cart->cart();
+        if ($cart['count'] === 0) {
+            return $this->emptyCart();
+        }
+        $old = $this->session->getOldInput();
+
+        return $this->render('CheckoutShipping', $cart, 1, $old !== [] ? ['shipping' => $old] : []);
+    }
+
+    public function saveShipping(Request $request): RedirectResponse
+    {
+        $cart = $this->cart->cart();
+        if ($cart['count'] === 0) {
+            return $this->emptyCart();
+        }
+        $validated = ShippingService::validate($request->all());
+        if ($validated['errors'] !== []) {
+            return redirect('/checkout', 303)->withErrors($validated['errors'])->withInput($validated['shipping']);
+        }
+        // Editing shipping requires a fresh payment choice; keep no prior authorization.
+        $this->clearApproval();
+        $this->session->put('checkout', ['shipping' => $validated['shipping']]);
+
+        return redirect('/checkout/payment', 303);
+    }
+
+    public function payment(): Response
+    {
+        $cart = $this->cart->cart();
+        if (($guard = $this->guard($cart)) !== null) {
+            return $guard;
+        }
+
+        return $this->render('CheckoutPayment', $cart, 2, array_filter([
+            'method' => $this->session->getOldInput('method'),
+            'senderReference' => $this->session->getOldInput('sender_reference'),
+            'message' => $this->session->get('payment_message'),
+        ], static fn ($value) => $value !== null));
+    }
+
+    public function submitPayment(Request $request): RedirectResponse
+    {
+        $cart = $this->cart->cart();
+        if (($guard = $this->guard($cart)) !== null) {
+            return $guard;
+        }
+        $method = $request->input('method');
+        if ($method === 'card') {
+            return $this->simulate($request);
+        }
+        $this->clearApproval();
+        $state = $this->state();
+        if ($method === 'cod') {
+            $state['payment'] = ['method' => 'cod'];
+
+            return $this->approve($cart, $state);
+        }
+        if ($method !== 'transfer') {
+            return $this->paymentFeedback(['method' => __('payment.error.method')], null, '');
+        }
+
+        $reference = is_string($request->input('sender_reference')) ? trim($request->input('sender_reference')) : '';
+        $errors = [];
+        if ($reference === '') {
+            $errors['sender_reference'] = __('payment.error.sender_reference');
+        } elseif (mb_strlen($reference) > OrderService::MAX_SENDER_REFERENCE_LENGTH) {
+            $errors['sender_reference'] = __(
+                'payment.error.sender_reference_length',
+                ['max' => OrderService::MAX_SENDER_REFERENCE_LENGTH]
+            );
+        }
+        $proof = null;
+        try {
+            $proof = $this->proofs->stage($request->file('proof'));
+        } catch (CheckoutException $invalid) {
+            $errors['proof'] = $invalid->getMessage();
+        }
+        if ($errors !== []) {
+            if ($proof !== null) {
+                $this->proofs->release($proof);
+            }
+
+            return $this->paymentFeedback($errors, null, 'transfer', $reference);
+        }
+        $state['payment'] = ['method' => 'transfer', 'proof' => $proof, 'sender_reference' => $reference];
+
+        return $this->approve($cart, $state);
+    }
+
+    public function simulate(Request $request): RedirectResponse
+    {
+        $cart = $this->cart->cart();
+        if (($guard = $this->guard($cart)) !== null) {
+            return $guard;
+        }
+        $this->clearApproval();
+        $state = $this->state();
+        // The simulator returns only errors/result and optionally last4/brand.
+        // Card number, expiry and CVC never enter the session or the logs.
+        $result = $this->payments->simulate($request->only(['card_number', 'expiry', 'cvc']));
+        if ($result['result'] !== 'approved') {
+            $message = match ($result['result']) {
+                'declined' => __('payment.error.declined'),
+                'insufficient_funds' => __('payment.error.insufficient_funds'),
+                default => __('payment.error.check_card'),
+            };
+
+            return $this->paymentFeedback($result['errors'], $message, 'card');
+        }
+        $state['payment'] = [
+            'method' => 'card',
+            'result' => 'approved',
+            'last4' => $result['last4'],
+            'brand' => $result['brand'],
+        ];
+
+        return $this->approve($cart, $state);
+    }
+
+    public function review(): Response
+    {
+        $cart = $this->cart->cart();
+        if (($guard = $this->guard($cart, true)) !== null) {
+            return $guard;
+        }
+        $state = $this->state();
+        if (!isset($state['idempotency_key'])) {
+            $state['idempotency_key'] = bin2hex(random_bytes(32));
+            $this->session->put('checkout', $state);
+        }
+
+        return $this->render('CheckoutReview', $cart, 3);
+    }
+
+    public function place(Request $request): Response
+    {
+        $key = $request->input('idempotency_key');
+        $completed = $this->session->get('completed_orders', []);
+        // A committed retry is checked before the now-empty cart or new checkout.
+        if (is_string($key) && isset($completed[$key])) {
+            return redirect('/order/' . rawurlencode($completed[$key]), 303);
+        }
+        $state = $this->state();
+        if (!is_string($key) || !isset($state['idempotency_key']) || !hash_equals($state['idempotency_key'], $key)) {
+            return redirect('/checkout/review', 303);
+        }
+        if (!self::paymentReady($state) || !isset($state['shipping'], $state['lines'])) {
+            return redirect('/checkout/payment', 303);
+        }
+        // Do not reconcile/clamp before the transaction: Place must fail rather
+        // than silently buying fewer pieces than the reviewed order.
+        $quantities = [];
+        foreach ($state['lines'] as $line) {
+            $quantities[$line['product_id']] = $line['quantity'];
+        }
+        if ($this->session->get('cart', []) !== $quantities) {
+            return $this->changedCart();
+        }
+
+        try {
+            $order = $this->orders->placeOrder($state['lines'], $state['shipping'], $state['payment'], $key);
+        } catch (CheckoutException $failure) {
+            $this->clearApproval();
+            $this->cart->cart();
+            $this->cart->setMessage(__('checkout.error.review_bag', ['message' => $failure->getMessage()]));
+
+            return redirect('/cart', 303);
+        } catch (Throwable) {
+            // Keep the exact key and approval: retry is safe even after a lost
+            // response. Do not log exceptions containing user/payment input.
+            $response = $this->render('CheckoutReview', $this->cart->cart(), 3, [
+                'message' => __('checkout.error.retry_place'),
+            ]);
+
+            return request()->header('X-Inertia') ? $response : $response->setStatusCode(503);
+        }
+
+        $completed[$key] = $order['order_number'];
+        $this->session->put('completed_orders', $completed);
+        $this->session->put('cart', []);
+        $this->session->forget(['cart_notices', 'checkout']);
+
+        return redirect('/order/' . rawurlencode($order['order_number']), 303);
+    }
+
+    public function confirmation(string $orderNumber): Response
+    {
+        $owned = $this->session->get('completed_orders', []);
+        $order = in_array($orderNumber, $owned, true) ? $this->orders->findByNumber($orderNumber) : null;
+        abort_if($order === null, 404);
+
+        return Inertia::render('Order', [
+            'meta' => Meta::page(
+                __('order.title', ['number' => $order['order_number']]),
+                __('order.description'),
+                noindex: true,
+            ),
+            'order' => $order,
+            'regions' => ShippingService::regionLabels(),
+            'deliveryEstimate' => __('checkout.delivery_estimate'),
+        ])->toResponse(request());
+    }
+
+    private function guard(array $cart, bool $approved = false): ?RedirectResponse
+    {
+        if ($cart['count'] === 0) {
+            return $this->emptyCart();
+        }
+        $state = $this->state();
+        if (!isset($state['shipping'])) {
+            return redirect('/checkout', 303);
+        }
+        if ($approved) {
+            if (!self::paymentReady($state)) {
+                return redirect('/checkout/payment', 303);
+            }
+            if (($state['fingerprint'] ?? '') !== $this->fingerprint($cart, (string) $state['payment']['method'])) {
+                return $this->changedCart();
+            }
+        }
+
+        return null;
+    }
+
+    private function changedCart(): RedirectResponse
+    {
+        $this->clearApproval();
+        $this->cart->setMessage(__('checkout.error.bag_changed'));
+
+        return redirect('/cart', 303);
+    }
+
+    private function clearApproval(): void
+    {
+        $state = $this->state();
+        // A revoked transfer choice leaves its staged proof behind; it is
+        // removed now rather than by the 24-hour purge.
+        if (($state['payment']['method'] ?? '') === 'transfer') {
+            $this->proofs->release((string) ($state['payment']['proof'] ?? ''));
+        }
+        unset($state['payment'], $state['fingerprint'], $state['idempotency_key'], $state['lines']);
+        $this->session->put('checkout', $state);
+    }
+
+    private function approve(array $cart, array $state): RedirectResponse
+    {
+        $state['fingerprint'] = $this->fingerprint($cart, (string) $state['payment']['method']);
+        $state['lines'] = $this->snapshot($cart);
+        $this->session->put('checkout', $state);
+
+        return redirect('/checkout/review', 303);
+    }
+
+    /** Back to the payment step with field errors; only the method and reference are kept as input. */
+    private function paymentFeedback(array $errors, ?string $message, string $method, string $senderReference = ''): RedirectResponse
+    {
+        return redirect('/checkout/payment', 303)
+            ->withErrors($errors)
+            ->withInput(['method' => $method, 'sender_reference' => $senderReference])
+            ->with('payment_message', $message);
+    }
+
+    private static function paymentReady(array $state): bool
+    {
+        $payment = $state['payment'] ?? null;
+        if (!is_array($payment)) {
+            return false;
+        }
+
+        return match ($payment['method'] ?? null) {
+            'cod' => true,
+            'transfer' => PaymentProofService::isValidName($payment['proof'] ?? null)
+                && is_string($payment['sender_reference'] ?? null),
+            'card' => ($payment['result'] ?? '') === 'approved',
+            default => false,
+        };
+    }
+
+    private function emptyCart(): RedirectResponse
+    {
+        $this->clearApproval();
+        $this->cart->setMessage(__('checkout.error.bag_empty'));
+
+        return redirect('/cart', 303);
+    }
+
+    private function state(): array
+    {
+        $state = $this->session->get('checkout', []);
+
+        return is_array($state) ? $state : [];
+    }
+
+    private function snapshot(array $cart): array
+    {
+        return array_map(static fn (array $line): array => [
+            'product_id' => $line['product_id'],
+            'quantity' => $line['quantity'],
+            'price_centavos' => $line['price_centavos'],
+        ], $cart['lines']);
+    }
+
+    private function fingerprint(array $cart, string $method): string
+    {
+        return hash('sha256', json_encode([$method, $this->snapshot($cart)], JSON_THROW_ON_ERROR));
+    }
+
+    /** One checkout step as an Inertia page; field errors come from Laravel's shared `errors`. */
+    private function render(string $component, array $cart, int $step, array $data = []): Response
+    {
+        $state = $this->state();
+        $shipping = $data['shipping'] ?? $state['shipping'] ?? [];
+        $region = $shipping['region'] ?? 'metro_manila';
+        $fee = ShippingService::fee(isset(ShippingService::REGIONS[$region]) ? $region : 'metro_manila', $cart['subtotal_centavos']);
+        $payment = $state['payment'] ?? [];
+        [$stepKey, $descriptionKey] = match ($step) {
+            1 => ['checkout.step.shipping', 'checkout.description_shipping'],
+            2 => ['checkout.step.payment', 'checkout.description_payment'],
+            default => ['checkout.step.review', 'checkout.description_review'],
+        };
+
+        return Inertia::render($component, array_merge([
+            'meta' => Meta::page(
+                __('checkout.title', ['step' => __($stepKey)]),
+                __($descriptionKey),
+                noindex: true,
+            ),
+            'checkoutCart' => $cart,
+            'shipping' => $shipping,
+            'regions' => ShippingService::regionLabels(),
+            'shippingFeeCentavos' => $fee,
+            'totalCentavos' => $cart['subtotal_centavos'] + $fee,
+            'payment' => [
+                'method' => $payment['method'] ?? null,
+                'sender_reference' => $payment['sender_reference'] ?? null,
+                'brand' => $payment['brand'] ?? null,
+                'last4' => $payment['last4'] ?? null,
+            ],
+            'method' => $payment['method'] ?? 'card',
+            'senderReference' => $payment['sender_reference'] ?? '',
+            'transferAccounts' => config('habi.transfer_accounts'),
+            'idempotencyKey' => $state['idempotency_key'] ?? '',
+            'message' => null,
+            'deliveryEstimate' => __('checkout.delivery_estimate'),
+        ], $data))->toResponse(request());
+    }
+}

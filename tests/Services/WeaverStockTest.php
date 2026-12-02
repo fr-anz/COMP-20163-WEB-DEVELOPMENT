@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\StockService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Habi\Tests\TestSupport\WeaverFixtures;
+use App\Services\AdminActionException;
+use App\Services\StockService;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\WeaverFixtures;
 
 /**
  * Weaver stock changes (R37, R18, N10): the same reviewed two-step change
@@ -26,7 +25,7 @@ final class WeaverStockTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->stock = new StockService($this->database());
         $this->lita = $this->insertWeaver('lita');
         $this->rosa = $this->insertWeaver('rosa');

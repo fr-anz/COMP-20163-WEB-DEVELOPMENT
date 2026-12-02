@@ -2,17 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\CheckoutException;
-use Habi\Services\OrderService;
-use Habi\Services\PaymentProofService;
-use Habi\Support\Env;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
-use Nyholm\Psr7\Stream;
-use Nyholm\Psr7\UploadedFile;
+use App\Services\CheckoutException;
+use App\Services\OrderService;
+use App\Services\PaymentProofService;
+use Illuminate\Http\UploadedFile;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
+use Tests\TestSupport\Uploads;
 
 /**
  * Boundary tests for checkout v2 placement (PRD R13, R15, R44, N4, N11;
@@ -31,7 +29,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->proofDirectory = sys_get_temp_dir() . '/habi-proofs-' . getmypid() . '-' . uniqid();
         $this->proofs = new PaymentProofService($this->proofDirectory);
         $this->orders = new OrderService($this->database(), $this->proofs);
@@ -192,7 +190,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     public function testConcurrentLastItemPlacementsNeverOversellForAnyMethod(): void
     {
-        $dsn = (string) Env::get('DB_DSN');
+        $dsn = $this->dsn();
         foreach (['cod', 'transfer', 'card'] as $method) {
             $product = $this->insertProduct('race-' . $method, 'Race ' . $method, 70000, 1);
             $startAt = sprintf('%.6F', microtime(true) + 1.0);
@@ -200,7 +198,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
             for ($worker = 0; $worker < 6; $worker++) {
                 $proof = $method === 'transfer' ? $this->proofs->stage($this->upload('png')) : '-';
                 $command = [
-                    PHP_BINARY, habi_repo_root() . '/tests/TestSupport/place-order-worker.php',
+                    PHP_BINARY, base_path() . '/tests/TestSupport/place-order-worker.php',
                     $dsn, $this->proofDirectory, (string) $product, '70000', $method,
                     "race-{$method}-{$worker}", $proof, $startAt,
                 ];
@@ -250,15 +248,9 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     private function upload(string $type): UploadedFile
     {
-        $bytes = (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.' . $type);
+        $bytes = (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.' . $type);
 
-        return new UploadedFile(
-            Stream::create($bytes),
-            strlen($bytes),
-            UPLOAD_ERR_OK,
-            'receipt.' . $type,
-            'image/' . $type
-        );
+        return Uploads::make($bytes, 'receipt.' . $type, 'image/' . $type);
     }
 
     /**

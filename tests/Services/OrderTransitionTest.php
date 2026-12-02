@@ -2,15 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\OrderService;
-use Habi\Services\PaymentProofService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminActionException;
+use App\Services\OrderService;
+use App\Services\PaymentProofService;
 use PDO;
 use PDOException;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Merged order and payment transitions (PRD R22, R44; SDD §15.4): reject
@@ -30,7 +29,7 @@ final class OrderTransitionTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->proofDir = sys_get_temp_dir() . '/habi-transition-proofs-' . getmypid() . '-' . uniqid();
         $this->orders = new OrderService($this->database(), new PaymentProofService($this->proofDir));
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
@@ -401,7 +400,7 @@ final class OrderTransitionTest extends IsolatedDatabaseTestCase
         }
         file_put_contents(
             $this->proofDir . '/tmp/' . $name,
-            (string) file_get_contents(habi_repo_root() . '/tests/Fixtures/images/tiny.png')
+            (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png')
         );
 
         return $name;

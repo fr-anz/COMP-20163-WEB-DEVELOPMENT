@@ -2,14 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\HeritageUpgrade;
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\AdminWeaverService;
-use Habi\Services\AuthService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminActionException;
+use App\Services\AdminWeaverService;
+use App\Services\AuthService;
+use App\Support\Catalog;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Admin-managed weaver accounts (PRD R40, R43; D9: no self-registration):
@@ -27,7 +26,7 @@ final class AdminWeaverServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->weavers = new AdminWeaverService($this->database());
         $this->auth = new AuthService($this->database());
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
@@ -185,7 +184,7 @@ final class AdminWeaverServiceTest extends IsolatedDatabaseTestCase
 
     public function testThePlaceholderWeaverIsNeverListedOrChangeable(): void
     {
-        $placeholder = HeritageUpgrade::placeholderWeaverId($this->database());
+        $placeholder = Catalog::placeholderWeaverId($this->database());
 
         self::assertNotContains($placeholder, array_column($this->weavers->list(), 'id'));
         self::assertNull($this->weavers->find($placeholder));

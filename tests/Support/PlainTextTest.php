@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Support;
+namespace Tests\Support;
 
-use Habi\Support\PlainText;
-use PHPUnit\Framework\TestCase;
+use App\Support\PlainText;
+use Tests\TestCase;
 
 /**
  * Content sanitization for admin-managed text (R43, N2): stored values are
