@@ -246,8 +246,14 @@ img.v3-art { object-fit: cover; }
 .v3-journal__head { display: grid; justify-items: center; text-align: center; }
 .v3-journal__from { color: #fff; font-family: var(--v3-font-script); font-size: max(40px, calc(81.7 * var(--u))); line-height: 1.1; }
 .v3-journal__title {
+  position: relative; isolation: isolate;
   margin-top: calc(14 * var(--u)); padding: calc(15 * var(--u)) calc(90 * var(--u));
-  background: #fff; font-size: max(34px, calc(89.7 * var(--u))); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+  font-size: max(34px, calc(89.7 * var(--u))); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+}
+/* The torn white paper sits behind the gradient text (a background on the text box itself would
+ * replace the clipped gradient and leave the words transparent). */
+.v3-journal__title::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; background: #fff;
   clip-path: polygon(0 6%, 4% 0, 12% 5%, 20% 1%, 31% 4%, 44% 0, 58% 5%, 70% 1%, 83% 4%, 94% 0, 100% 7%, 98% 34%, 100% 62%, 97% 100%, 85% 95%, 72% 100%, 60% 96%, 46% 100%, 33% 95%, 20% 100%, 8% 96%, 0 100%, 2% 66%, 0 35%);
 }
 .v3-journal__cards { display: grid; gap: calc(100 * var(--u)) 32px; max-width: calc(1280 * var(--u)); margin: calc(56 * var(--u)) auto 0; }
@@ -418,7 +424,7 @@ img.v3-art { object-fit: cover; }
 }
 
 /* Heritage Journal (Figma "Heritage Journal" and "Contents"). */
-.v3-tag { display: inline-flex; width: fit-content; padding: 6px 12px; border: 1px solid var(--v3-accent); color: var(--v3-accent); font-family: 'DM Sans', var(--v3-font); font-size: 10.5px; font-weight: 600; line-height: 1.4; letter-spacing: .17em; text-transform: uppercase; }
+.v3-tag { display: inline-flex; width: fit-content; padding: 6px 12px; border: 1px solid var(--v3-accent); color: var(--v3-accent); font-family: 'DM Sans', var(--v3-font); font-size: 12px; font-weight: 600; line-height: 1.4; letter-spacing: .15em; text-transform: uppercase; }
 .v3-tag--lg { padding: 10px 20px; border-width: 1.7px; font-size: 16.9px; font-weight: 700; letter-spacing: .17em; }
 .v3-read-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v3-accent); font-size: 15px; font-weight: 700; }
 .v3-read-link span:first-child { text-decoration: underline; text-underline-offset: 3px; }
@@ -443,14 +449,14 @@ img.v3-art { object-fit: cover; }
 
 .v3-article-page { position: relative; isolation: isolate; }
 .v3-article-page::before { content: ''; position: absolute; inset: 0 0 auto; height: 1500px; z-index: -1; background: radial-gradient(60% 45% at 85% 12%, rgba(255, 168, 0, .22), transparent 70%), radial-gradient(50% 40% at 8% 45%, rgba(255, 200, 80, .22), transparent 70%); pointer-events: none; }
-.v3-article { display: grid; justify-items: center; gap: 22px; max-width: calc(1216px + 32px); margin: 0 auto; padding: 80px 16px 48px; text-align: center; }
+.v3-article { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; max-width: calc(1216px + 32px); margin: 0 auto; padding: 80px 16px 48px; text-align: center; }
 .v3-article__back { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--v3-accent); font-size: 16px; letter-spacing: .12em; text-transform: uppercase; }
 .v3-article__back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .v3-article__title { max-width: 19ch; font-size: clamp(36px, calc(64 * var(--u)), 68px); font-weight: 700; line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
 .v3-article__lead { max-width: 1216px; font-size: 20px; line-height: 1.7; }
 .v3-article__cover { width: 100%; max-height: 560px; margin-top: 12px; object-fit: cover; }
 .v3-article__body { display: grid; gap: 34px; width: 100%; margin-top: 24px; font-size: 20px; line-height: 1.7; text-align: justify; hyphens: auto; }
-.v3-article__sources { width: 100%; margin-top: 16px; padding-top: 24px; border-top: 1px solid #DCCBAB; font-size: 15px; text-align: left; }
+.v3-article__sources { width: 100%; overflow-wrap: anywhere; margin-top: 16px; padding-top: 24px; border-top: 1px solid #DCCBAB; font-size: 15px; text-align: left; }
 .v3-article__sources h2 { font-weight: 700; color: #352820; }
 
 .v3-featured { max-width: calc(1290px + 32px); margin: 0 auto; padding: 8px 16px 96px; }
@@ -565,7 +571,7 @@ img.v3-art { object-fit: cover; }
 .v3-signin__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .v3-signin__copy { position: absolute; left: 25px; right: 40px; bottom: 120px; display: grid; gap: 20px; }
 .v3-signin__rule { width: 48px; height: 2px; border-radius: 1px; background: #E8B94D; }
-.v3-signin__overline { color: #E8B94D; font-family: 'DM Sans', var(--v3-font); font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+.v3-signin__overline { color: #E8B94D; font-family: 'DM Sans', var(--v3-font); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
 .v3-signin__headline { color: #fff; font-size: clamp(34px, 3.2vw, 46px); font-weight: 700; line-height: 1.13; letter-spacing: -0.03em; text-shadow: 0 4px 5.7px rgba(0, 0, 0, .45); }
 .v3-signin__body { color: #fff; font-size: 14.5px; line-height: 1.6; text-shadow: 0 4px 6.9px rgba(0, 0, 0, .39); }
 .v3-signin__panel { position: relative; display: grid; place-items: center; padding: 48px 24px; background: #fff; border-radius: 20px; }
@@ -646,3 +652,9 @@ img.v3-art { object-fit: cover; }
 .v3-error__code { font-family: var(--v3-font-brand); font-size: clamp(96px, 16vw, 180px); line-height: .9; }
 .v3-error__title { color: #352820; font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.03em; }
 .v3-error__body { color: var(--v3-body); font-size: 18px; line-height: 1.6; }
+@container not (width >= 48rem) { .v3-article__body { text-align: left; hyphens: manual; } }
+
+/* Gradient headings size to their words, so the whole yellow-to-orange ramp lands on the text
+ * (a full-width box would leave short headings in the pale first stop only). */
+.v3-hero__title, .v3-band__name, .v3-bags__heading, .v3-featured__heading, .v3-article__title { width: fit-content; max-width: 100%; margin-inline: auto; }
+.v3-journal-card__title, .v3-intro__title, .v3-title, .v3-weaver__bags h2, .v3-feature__title, .v3-staff__main h1 { width: fit-content; max-width: 100%; }

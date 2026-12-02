@@ -219,7 +219,9 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                     <section className="v3-journal" aria-labelledby="journal-h">
                         <h2 id="journal-h" className="v3-journal__head">
                             <span className="v3-journal__from">{t('home.journal_script')}</span>
-                            <span className="v3-journal__title v3-gradient-text">{t('home.journal_heading')}</span>
+                            <span className="v3-journal__title">
+                                <span className="v3-gradient-text">{t('home.journal_heading')}</span>
+                            </span>
                         </h2>
                         <ul className="v3-journal__cards">
                             {articles.map((article, index) => (
