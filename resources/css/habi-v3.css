@@ -318,7 +318,6 @@ img.v3-art { object-fit: cover; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .v3-eyebrow { color: var(--v3-body); font-size: 14px; line-height: 1.6; letter-spacing: .02em; text-transform: uppercase; }
-.v3-chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 4px; background: var(--v3-gradient-deep); color: #fff; font-size: 14px; font-weight: 700; line-height: 1.6; }
 .v3-text-link { color: var(--v3-accent); font-size: 16px; font-weight: 700; line-height: 1.6; text-decoration: underline; text-underline-offset: 3px; }
 .v3-text-link:hover { color: var(--v3-accent-dark); }
 
@@ -341,8 +340,8 @@ img.v3-art { object-fit: cover; }
 .v3-profile__name { margin-top: 24px; color: var(--v3-body); font-size: clamp(26px, 2.4vw, 34px); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
 .v3-profile__place { margin-top: 8px; font-size: 18px; line-height: 1.6; }
 .v3-profile__line { font-size: 16px; line-height: 1.6; }
-.v3-profile__fibers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
-.v3-profile__link { align-self: center; margin-top: 6px; }
+/* Pinned to the bottom of the card so the links line up across a row, whatever the story length. */
+.v3-profile__link { margin-top: auto; padding-top: 12px; }
 
 /* Quote band on the orange texture. */
 .v3-quote { position: relative; padding: clamp(64px, calc(127 * var(--u)), 140px) 16px clamp(56px, calc(150 * var(--u)), 160px); background: url(/assets/img/v3/texture-orange-4.webp) center / cover; }

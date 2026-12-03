@@ -49,7 +49,6 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                         <ul className="v3-profiles">
                             {weavers.map((weaver, index) => {
                                 const place = [weaver.community, weaver.region].filter((v) => v !== '').join(', ');
-                                const fibers = fiberList(weaver.fibers).split(', ').filter((v) => v !== '');
                                 const line = firstLine(weaver.story);
                                 return (
                                     <li key={weaver.id} className="v3-profile">
@@ -65,17 +64,8 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                                         <h3 className="v3-profile__name">{weaver.display_name}</h3>
                                         {place !== '' && <p className="v3-profile__place">{place}</p>}
                                         {line !== '' && <p className="v3-profile__line">“{line}”</p>}
-                                        {fibers.length > 0 && (
-                                            <ul className="v3-profile__fibers" aria-label={t('weavers.fibers')}>
-                                                {fibers.map((fiber) => (
-                                                    <li key={fiber} className="v3-chip">
-                                                        {fiber}
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-                                        <Link href={`/weavers/${encodeURIComponent(weaver.slug)}`} className="v3-text-link v3-profile__link" aria-label={t('weavers.read_story_of', { name: weaver.display_name })}>
-                                            {t('weavers.read_story')}
+                                        <Link href={`/weavers/${encodeURIComponent(weaver.slug)}`} className="v3-read-link v3-profile__link" aria-label={t('weavers.read_story_of', { name: weaver.display_name })}>
+                                            <span>{t('weavers.read_story')}</span> <span aria-hidden="true">→</span>
                                         </Link>
                                     </li>
                                 );
