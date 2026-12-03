@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
-import type { CSSProperties } from 'react';
+import { useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -51,45 +52,139 @@ const WEAVER_PHOTOS: { back: string; backBox: [number, number, number, number]; 
     { back: 'texture-orange-1', backBox: [619, 528, 507, 314], photo: 'weavers-photo-5', box: [664, 486, 507, 314], focus: '50% 17%' },
 ];
 
-// Materials and origin: artwork id (as in StorefrontController::MATERIAL_FIBERS),
-// its fiber, the two faded side swatches and the two tilted chips.
-const MATERIALS: { id: string; fiber: string; sides: [string, string]; chips: { src: string; style: CSSProperties }[] }[] = [
+// Materials and origin carousel: artwork id (as in StorefrontController::MATERIAL_FIBERS),
+// its fiber and the tilted chips. The faded side swatches are the previous and next slides.
+const MATERIALS: { id: string; fiber: string; chips: { src: string; style: CSSProperties }[] }[] = [
     {
         id: 'fiber',
         fiber: 'tikog',
-        sides: ['loom', 'strip'],
         chips: [
-            { src: 'chip-1', style: { right: '2%', top: '106%', width: '12.5%', aspectRatio: '180 / 128', borderRadius: 16, transform: 'rotate(7.9deg)' } },
-            { src: 'chip-2', style: { left: '4%', top: '125%', width: '14.7%', aspectRatio: '212 / 203', borderRadius: 28, transform: 'rotate(-9.92deg)' } },
+            { src: 'chip-1', style: { right: '2%', top: '106%', width: 'calc(180 * var(--u))', aspectRatio: '180 / 128', borderRadius: 16, transform: 'rotate(7.9deg)' } },
+            { src: 'chip-2', style: { left: '4%', top: '125%', width: 'calc(211.7 * var(--u))', aspectRatio: '212 / 203', borderRadius: 28, transform: 'rotate(-9.92deg)' } },
         ],
     },
     {
         id: 'strip',
         fiber: 'buri',
-        sides: ['fiber', 'yarn'],
         chips: [
-            { src: 'chip-3', style: { left: '6%', top: '108%', width: '12.4%', aspectRatio: '179 / 238', borderRadius: 39, transform: 'rotate(-11.28deg)' } },
-            { src: 'texture-orange-2', style: { right: '3%', top: '120%', width: '14%', aspectRatio: '201 / 252', borderRadius: 25, transform: 'rotate(16.25deg)' } },
+            { src: 'chip-3', style: { left: '6%', top: '108%', width: 'calc(178.6 * var(--u))', aspectRatio: '179 / 238', borderRadius: 39, transform: 'rotate(-11.28deg)' } },
+            { src: 'texture-orange-2', style: { right: '3%', top: '120%', width: 'calc(201.6 * var(--u))', aspectRatio: '201 / 252', borderRadius: 25, transform: 'rotate(16.25deg)' } },
         ],
     },
     {
         id: 'yarn',
         fiber: 'pandan',
-        sides: ['strip', 'loom'],
         chips: [
-            { src: 'chip-4', style: { left: '5%', top: '118%', width: '21%', aspectRatio: '303 / 216', borderRadius: 35, transform: 'rotate(-14.02deg)' } },
-            { src: 'texture-orange-1', style: { right: '3%', top: '104%', width: '15.2%', aspectRatio: '1', borderRadius: 32, transform: 'rotate(13.17deg)' } },
+            { src: 'chip-4', style: { left: '5%', top: '118%', width: 'calc(302.4 * var(--u))', aspectRatio: '303 / 216', borderRadius: 35, transform: 'rotate(-14.02deg)' } },
+            { src: 'texture-orange-1', style: { right: '3%', top: '104%', width: 'calc(218.9 * var(--u))', aspectRatio: '1', borderRadius: 32, transform: 'rotate(13.17deg)' } },
         ],
     },
     {
         id: 'loom',
         fiber: 'abaca',
-        sides: ['yarn', 'fiber'],
-        chips: [{ src: 'texture-orange-3', style: { right: '3%', top: '98%', width: '21%', aspectRatio: '305 / 231', borderRadius: 41, transform: 'rotate(14.12deg)' } }],
+        chips: [{ src: 'texture-orange-3', style: { right: '3%', top: '98%', width: 'calc(302.4 * var(--u))', aspectRatio: '305 / 231', borderRadius: 41, transform: 'rotate(14.12deg)' } }],
     },
 ];
 
 const WAVES = ['band-wave-1', 'band-wave-2', 'band-wave-3', 'band-wave-2'];
+
+const Chevron = ({ flip }: { flip?: boolean }) => (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
+        <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+/**
+ * One fiber at a time. The faded swatches either side are the previous and next
+ * fibers and act as controls; the side arrows, swipe and the arrow keys also move it.
+ */
+function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsSeen'] }) {
+    const { t } = useT();
+    const [active, setActive] = useState(0);
+    const [direction, setDirection] = useState<'next' | 'prev'>('next');
+    const swipeStart = useRef<number | null>(null);
+    const total = MATERIALS.length;
+    const neighbour = (offset: number) => MATERIALS[(active + offset + total) % total];
+    const go = (index: number, dir: 'next' | 'prev') => {
+        setDirection(dir);
+        setActive((index + total) % total);
+    };
+    const step = (offset: 1 | -1) => go(active + offset, offset === 1 ? 'next' : 'prev');
+
+    const material = MATERIALS[active];
+    const prev = neighbour(-1);
+    const next = neighbour(1);
+    const seen = materialsSeen[material.id];
+    const name = (item: (typeof MATERIALS)[number]) => t(`fiber.${item.fiber}`);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            step(event.key === 'ArrowRight' ? 1 : -1);
+        }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+        swipeStart.current = event.pointerType === 'mouse' ? null : event.clientX;
+    };
+    const onPointerUp = (event: PointerEvent) => {
+        if (swipeStart.current === null) return;
+        const delta = event.clientX - swipeStart.current;
+        swipeStart.current = null;
+        if (Math.abs(delta) > 40) step(delta < 0 ? 1 : -1);
+    };
+
+    return (
+        <div className="v3-carousel" role="region" aria-roledescription={t('home.carousel')} aria-label={t('home.materials_carousel')} onKeyDown={onKeyDown}>
+            <article
+                className="v3-band"
+                data-dir={direction}
+                aria-roledescription={t('home.slide')}
+                aria-labelledby={`material-${material.id}`}
+                aria-describedby="material-count"
+            >
+                <img className="v3-band__wave" src={`${IMG}/${WAVES[active]}.svg`} alt="" aria-hidden="true" loading="lazy" />
+                <div className="v3-band__frame" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (swipeStart.current = null)}>
+                    <button type="button" className="v3-band__side v3-band__side--left" onClick={() => step(-1)} aria-label={t('home.material_prev', { name: name(prev) })} tabIndex={-1}>
+                        <img src={`${IMG}/material-${prev.id}.webp`} alt="" loading="lazy" decoding="async" />
+                    </button>
+                    <img key={material.id} className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" decoding="async" draggable={false} />
+                    <button type="button" className="v3-band__side v3-band__side--right" onClick={() => step(1)} aria-label={t('home.material_next', { name: name(next) })} tabIndex={-1}>
+                        <img src={`${IMG}/material-${next.id}.webp`} alt="" loading="lazy" decoding="async" />
+                    </button>
+                    {material.chips.map((chip) => (
+                        <img key={`${material.id}-${chip.src}`} className="v3-band__chip" style={chip.style} src={`${IMG}/${chip.src}.webp`} alt="" loading="lazy" decoding="async" />
+                    ))}
+                </div>
+                <button type="button" className="v3-carousel__arrow v3-carousel__arrow--prev" onClick={() => step(-1)} aria-label={t('home.material_prev', { name: name(prev) })}>
+                    <Chevron />
+                </button>
+                <button type="button" className="v3-carousel__arrow v3-carousel__arrow--next" onClick={() => step(1)} aria-label={t('home.material_next', { name: name(next) })}>
+                    <Chevron flip />
+                </button>
+                {seen && (
+                    <Link href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
+                        {t('home.view_product', { name: seen.name })}
+                    </Link>
+                )}
+                {/* Every fiber's copy shares one grid cell, so the block is always as tall as the
+                    longest description and the dots below never move. Only the active one shows. */}
+                <div className="v3-band__copies">
+                    {MATERIALS.map((item) => (
+                        <div key={item.id} className={`v3-band__copy${item.id === material.id ? ' is-active' : ''}`} aria-hidden={item.id === material.id ? undefined : true}>
+                            <h3 id={`material-${item.id}`} className="v3-band__name v3-gradient-text">
+                                {name(item)}
+                            </h3>
+                            <p className="v3-band__line">{t(`home.material.${item.fiber}`)}</p>
+                        </div>
+                    ))}
+                </div>
+            </article>
+            <p id="material-count" className="sr-only" aria-live="polite">
+                {name(material)}, {t('home.slide_of', { n: active + 1, total })}
+            </p>
+        </div>
+    );
+}
 
 /**
  * Habi home (R1), Figma HABI v3: hero, meet the weavers, materials and
@@ -131,7 +226,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                 </section>
 
                 <section className="v3-weavers" aria-labelledby="weavers-h">
-                    <h2 id="weavers-h" className="v3-heading" style={{ '--shift': 50 } as CSSProperties}>
+                    <h2 id="weavers-h" className="v3-heading">
                         <span className="v3-heading__script v3-gradient-text">{t('home.weavers_script')}</span>
                         <span className="v3-heading__main v3-gradient-text">{t('home.weavers_heading')}</span>
                     </h2>
@@ -150,38 +245,14 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
 
                 <section id="materials" className="v3-materials" aria-labelledby="mat-h">
                     <div className="v3-materials__strips" aria-hidden="true">
-                        <img src={`${IMG}/texture-orange-4.webp`} alt="" style={{ left: 'calc(35 * var(--u))', width: 'calc(504 * var(--u))' }} loading="lazy" />
-                        <img src={`${IMG}/texture-orange-3.webp`} alt="" style={{ left: 'calc(1017 * var(--u))', width: 'calc(475 * var(--u))' }} loading="lazy" />
+                        <img className="v3-materials__strip v3-materials__strip--left" src={`${IMG}/texture-orange-4.webp`} alt="" loading="lazy" />
+                        <img className="v3-materials__strip v3-materials__strip--right" src={`${IMG}/texture-orange-3.webp`} alt="" loading="lazy" />
                     </div>
-                    <h2 id="mat-h" className="v3-heading" style={{ '--shift': 30 } as CSSProperties}>
+                    <h2 id="mat-h" className="v3-heading">
                         <span className="v3-heading__script v3-gradient-text">{t('home.materials_script')}</span>
                         <span className="v3-heading__main v3-gradient-text">{t('home.materials_heading')}</span>
                     </h2>
-                    {MATERIALS.map((material, index) => {
-                        const seen = materialsSeen[material.id];
-                        return (
-                            <article key={material.id} className="v3-band" aria-labelledby={`material-${material.id}`}>
-                                <img className="v3-band__wave" src={`${IMG}/${WAVES[index]}.svg`} alt="" aria-hidden="true" loading="lazy" />
-                                <div className="v3-band__frame">
-                                    <img className="v3-band__side v3-band__side--left" src={`${IMG}/material-${material.sides[0]}.webp`} alt="" loading="lazy" decoding="async" />
-                                    <img className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" loading="lazy" decoding="async" />
-                                    <img className="v3-band__side v3-band__side--right" src={`${IMG}/material-${material.sides[1]}.webp`} alt="" loading="lazy" decoding="async" />
-                                    {material.chips.map((chip) => (
-                                        <img key={chip.src} className="v3-band__chip" style={chip.style} src={`${IMG}/${chip.src}.webp`} alt="" loading="lazy" decoding="async" />
-                                    ))}
-                                </div>
-                                {seen && (
-                                    <Link href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
-                                        {t('home.view_product', { name: seen.name })}
-                                    </Link>
-                                )}
-                                <h3 id={`material-${material.id}`} className="v3-band__name v3-gradient-text">
-                                    {t(`fiber.${material.fiber}`)}
-                                </h3>
-                                <p className="v3-band__line">{t(`home.material.${material.fiber}`)}</p>
-                            </article>
-                        );
-                    })}
+                    <MaterialsCarousel materialsSeen={materialsSeen} />
                 </section>
 
                 {featuredProducts.length > 0 && (
@@ -200,7 +271,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                                         <img className="v3-bag__photo" src={product.image_path} alt="" loading="lazy" decoding="async" />
                                     </div>
                                     <div className="v3-bag__text">
-                                        <h3 className="v3-bag__name">{product.name}</h3>
+                                        <h3 className="v3-bag__name v3-gradient-text">{product.name}</h3>
                                         <p className="v3-bag__price">
                                             <span className="sr-only">{t('product.price_label')} </span>
                                             {money(product.price_centavos)}
