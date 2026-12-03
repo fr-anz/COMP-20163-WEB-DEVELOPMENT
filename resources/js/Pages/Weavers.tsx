@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { weaverPhoto } from '@/components/WeaverPortrait';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
-import { fiberList } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Meta, Weaver } from '@/types';
 
@@ -10,10 +9,9 @@ const IMG = '/assets/img/v3';
 /** First sentence of a weaver's story, shown as their line on the card. */
 const firstLine = (story: string) => (story.split(/\n+/)[0] ?? '').match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? story.trim();
 
-/** Meet the Weavers (R30), Figma HABI v3: intro, profile grid, a quote band and the way back to the collection. */
+/** Meet the Weavers (R30), Figma HABI v3: intro, profile grid and a closing band that leads to the collection. */
 export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver[] }) {
     const { t, tn } = useT();
-    const quoted = weavers.find((weaver) => weaver.story.trim() !== '');
 
     return (
         <StorefrontLayout meta={meta} activeNav="weavers">
@@ -76,25 +74,16 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                     )}
                 </section>
 
-                {quoted && (
-                    <figure className="v3-quote">
-                        <blockquote className="v3-quote__text">“{firstLine(quoted.story)}”</blockquote>
-                        <figcaption className="v3-quote__by">
-                            <strong>{quoted.display_name}</strong>
-                            <span aria-hidden="true" className="v3-quote__rule" />
-                            <span>{[fiberList(quoted.fibers), [quoted.community, quoted.region].filter((v) => v !== '').join(', ')].filter((v) => v !== '').join(' · ')}</span>
-                        </figcaption>
-                    </figure>
-                )}
-
-                <section className="v3-closing" aria-labelledby="closing-h">
-                    <h2 id="closing-h" className="v3-closing__title v3-gradient-text">
-                        {t('weavers.closing_heading')}
-                    </h2>
-                    <p className="v3-closing__lead">{t('weavers.closing_lead')}</p>
-                    <Link href="/products" className="v3-pill">
-                        {t('home.shop')}
-                    </Link>
+                <section className="v3-quote" aria-labelledby="closing-h">
+                    <div className="v3-quote__inner">
+                        <h2 id="closing-h" className="v3-quote__text">
+                            {t('weavers.closing_heading')}
+                        </h2>
+                        <p className="v3-quote__lead">{t('weavers.closing_lead')}</p>
+                        <Link href="/products" className="v3-pill v3-pill--light">
+                            {t('home.shop')}
+                        </Link>
+                    </div>
                 </section>
             </div>
         </StorefrontLayout>

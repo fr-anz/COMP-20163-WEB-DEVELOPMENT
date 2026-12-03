@@ -345,16 +345,11 @@ img.v3-art { object-fit: cover; }
 
 /* Quote band on the orange texture. */
 .v3-quote { position: relative; padding: clamp(64px, calc(127 * var(--u)), 140px) 16px clamp(56px, calc(150 * var(--u)), 160px); background: url(/assets/img/v3/texture-orange-4.webp) center / cover; }
-.v3-quote__text, .v3-quote__by { max-width: 1210px; margin: 0 auto; }
-.v3-quote__text { color: #FFFCF6; font-size: clamp(34px, calc(74.2 * var(--u)), 80px); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; text-shadow: 0 4.6px 9.5px #4B1D10; text-wrap: balance; }
-.v3-quote__by { display: flex; width: fit-content; max-width: min(100%, 1210px); flex-wrap: wrap; align-items: center; gap: 8px 27px; margin: 32px 0 0 max(0px, calc((100% - 1210px) / 2)); padding: 4px 20px; border-radius: 35px; background: #fff; color: var(--v3-body); font-family: 'DM Sans', var(--v3-font); font-size: 16px; }
-.v3-quote__by strong { font-weight: 600; }
-.v3-quote__rule { width: 1.7px; height: 30px; background: var(--v3-body); }
+.v3-quote__inner { display: grid; justify-items: start; gap: 28px; max-width: 1210px; margin: 0 auto; }
+.v3-quote__text { color: #FFFCF6; font-size: clamp(34px, calc(74.2 * var(--u)), 80px); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; text-shadow: 0 4.6px 9.5px #4B1D10; text-wrap: balance; max-width: 13em; }
+.v3-quote__lead { max-width: 686px; color: #FFFCF6; font-size: clamp(18px, calc(24 * var(--u)), 24px); font-weight: 500; line-height: 1.6; text-shadow: 0 2px 6px rgba(75, 29, 16, .55); }
 
 /* Closing call to the collection. */
-.v3-closing { display: grid; justify-items: center; gap: 24px; padding: clamp(72px, calc(111 * var(--u)), 120px) 16px clamp(72px, calc(140 * var(--u)), 150px); text-align: center; }
-.v3-closing__title { max-width: 9.5em; font-size: clamp(44px, calc(96 * var(--u)), 104px); font-weight: 700; line-height: .875; letter-spacing: -0.02em; padding-bottom: .08em; }
-.v3-closing__lead { max-width: 686px; font-size: clamp(18px, calc(22 * var(--u)), 22px); line-height: 1.6; }
 
 @container (width >= 48rem) {
   .v3-intro { grid-template-columns: minmax(0, 540px) minmax(0, 694px); justify-content: space-between; padding-inline: 59px 88px; }
