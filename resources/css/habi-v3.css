@@ -132,7 +132,7 @@
 .v3-menu li a:hover, .v3-menu li a[aria-current='page'] { background: rgba(232, 185, 77, .18); }
 
 .v3-footer { position: relative; overflow: hidden; height: clamp(200px, calc(424 * var(--u)), 600px); margin-top: 18px; filter: drop-shadow(0 -18px 14px rgba(0, 0, 0, .32)); }
-.v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; background: url(/assets/img/v3/footer-weave.webp) center 52% / cover no-repeat; }
+.v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; background: url(/assets/img/v3/footer-weave-band.webp) center / cover no-repeat; }
 .v3-footer__plaque {
   position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%);
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -198,8 +198,10 @@ img.v3-art { object-fit: cover; }
 .v3-heading {
   position: relative; display: grid; justify-items: center; margin: 0 auto; text-align: center; line-height: 1;
 }
-.v3-heading__script { position: relative; z-index: 1; margin-bottom: calc(-40 * var(--u)); font-family: var(--v3-font-script); font-size: max(48px, calc(162.6 * var(--u))); font-weight: 400; letter-spacing: -0.02em; transform: translateX(calc(var(--shift, 0) * var(--u))); }
-.v3-heading__main { font-size: max(40px, calc(141.7 * var(--u))); font-weight: 400; letter-spacing: -0.04em; }
+/* Blacksword swashes reach past the glyph box, and background-clip: text only paints inside the
+   box, so the padding gives the gradient room and the negative margins keep the layout unchanged. */
+.v3-heading__script { position: relative; z-index: 1; padding: .2em .8em .1em .4em; margin: -.2em -.8em calc(-40 * var(--u) - .1em) -.4em; font-family: var(--v3-font-script); font-size: max(48px, calc(162.6 * var(--u))); font-weight: 400; letter-spacing: -0.02em; transform: translateX(calc(var(--shift, 0) * var(--u))); }
+.v3-heading__main { padding-bottom: .2em; margin-bottom: -.2em; font-size: max(40px, calc(141.7 * var(--u))); font-weight: 400; letter-spacing: -0.04em; }
 
 /* Meet the weavers */
 .v3-weavers { position: relative; padding: calc(20 * var(--u)) 0 calc(120 * var(--u)); }
@@ -273,7 +275,7 @@ img.v3-art { object-fit: cover; }
 
 /* Finale */
 .v3-finale { position: relative; padding: calc(110 * var(--u)) 16px calc(90 * var(--u)); text-align: center; perspective: 900px; }
-.v3-finale__title { position: relative; z-index: 1; font-size: max(34px, calc(89.7 * var(--u))); font-weight: 700; line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.v3-finale__title { position: relative; z-index: 1; padding-bottom: .15em; margin-bottom: -.15em; font-size: max(34px, calc(89.7 * var(--u))); font-weight: 700; line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
 .v3-finale__tile { position: absolute; width: calc(229 * var(--u)); aspect-ratio: 1; border: 5px solid var(--v3-gold); object-fit: cover; }
 .v3-finale__tile--left { left: calc(82 * var(--u)); top: calc(280 * var(--u)); border-radius: calc(31 * var(--u)); box-shadow: -13px 11px 16.8px rgba(0, 0, 0, .29); transform: rotateX(-18.8deg) rotateY(18.4deg); }
 .v3-finale__tile--right { right: calc(86 * var(--u)); top: calc(284 * var(--u)); border-radius: calc(34 * var(--u)); box-shadow: 9px 10px 18.2px rgba(0, 0, 0, .25); transform: rotateX(-14deg) rotateY(-22deg); }
