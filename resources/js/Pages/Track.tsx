@@ -1,22 +1,14 @@
 import { router } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
-import Icon, { type IconName } from '@/components/Icon';
 import { ErrorBanner, FieldError, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
-import { PaymentChip, STATUSES, StatusChip, useOrderLabels } from '@/components/OrderLabels';
+import { PaymentChip, StatusChip, useOrderLabels } from '@/components/OrderLabels';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { money } from '@/lib/format';
-import { useT, withElements } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import type { Meta, Order } from '@/types';
 
-const STEP_ICONS: Record<string, IconName> = {
-    pending: 'orders',
-    confirmed: 'check',
-    packed: 'box',
-    shipped: 'truck',
-    delivered: 'home',
-    rejected: 'close',
-    cancelled: 'close',
-};
+/** The four steps shown in the tracker; "packed" counts as confirmed. */
+const STEP_ORDER = ['pending', 'confirmed', 'shipped', 'delivered'];
 
 type Props = {
     meta: Meta;
@@ -28,7 +20,7 @@ type Props = {
     order: Order | null;
 };
 
-/** Track an order with its reference and checkout email (R16). */
+/** Track an order with its reference and checkout email (R16), Figma HABI v3: lookup card, then the status card with a four-step tracker. */
 export default function Track({ meta, regions, reference, email, errors, message, order }: Props) {
     const { t } = useT();
     const labels = useOrderLabels();
@@ -42,27 +34,32 @@ export default function Track({ meta, regions, reference, email, errors, message
     };
     const events = order?.events ?? [];
 
+    const statusAt = (status: string) => events.find((event) => event.field === 'status' && event.new_value === status);
+    const current = order ? STEP_ORDER.indexOf(order.status === 'packed' ? 'confirmed' : order.status) : -1;
+    const stopped = order !== null && (order.status === 'rejected' || order.status === 'cancelled');
+
     return (
-        <StorefrontLayout meta={meta}>
-            <div className="mx-auto max-w-[720px] px-4 py-10 @3xl:py-16">
-                <div className="mx-auto max-w-[520px] overflow-hidden rounded-panel border border-line bg-surface">
-                    <div className="h-3" aria-hidden="true">
-                        <img src="/assets/img/reference/footer-selvedge.svg" alt="" className="block h-full w-full" />
-                    </div>
-                    <form method="post" action="/track" noValidate className="p-6 @3xl:p-8" aria-labelledby="track-h" onSubmit={submit}>
-                        <h1 id="track-h" tabIndex={-1} className="font-display text-h2 font-semibold focus:outline-none">
+        <StorefrontLayout meta={meta} activeNav="track">
+            <div className="v3 v3-page v3-track-page">
+                <div className="v3-track">
+                    <h1 className="v3-catalog__title v3-gradient-text--diagonal">{t('nav.track')}</h1>
+                    <p className="v3-track__lead">{t('track.lead')}</p>
+
+                    <form method="post" action="/track" noValidate className="v3-panel v3-track__lookup" aria-labelledby="track-h" onSubmit={submit}>
+                        <h2 id="track-h" tabIndex={-1} className="v3-panel__title focus:outline-none">
                             {t('track.heading')}
-                        </h1>
+                        </h2>
+                        <p className="v3-panel__lead">{t('track.intro')}</p>
 
                         {message && (
-                            <ErrorBanner className="mt-4">
+                            <ErrorBanner className="mt-6">
                                 <p className="text-[15px] font-semibold">{message}</p>
                             </ErrorBanner>
                         )}
 
-                        <div className="mt-5 grid gap-5">
-                            <div>
-                                <label htmlFor="t-ref" className="field-label">
+                        <div className="v3-track__fields">
+                            <div className="v3-track__ref">
+                                <label htmlFor="t-ref" className="v3-overline">
                                     {t('order.reference')}
                                     <span className="ml-1 text-error" aria-hidden="true">
                                         *
@@ -71,18 +68,21 @@ export default function Track({ meta, regions, reference, email, errors, message
                                 <input
                                     id="t-ref"
                                     name="reference"
-                                    className="input font-mono"
+                                    className="v3-input"
                                     autoComplete="off"
                                     placeholder={t('track.reference_placeholder')}
                                     value={form.reference}
                                     onChange={(event) => setForm({ ...form, reference: event.target.value })}
                                     aria-invalid={errors.reference ? true : undefined}
-                                    aria-describedby={errors.reference ? 't-ref-err' : undefined}
+                                    aria-describedby={errors.reference ? 't-ref-hint t-ref-err' : 't-ref-hint'}
                                 />
+                                <p id="t-ref-hint" className="v3-panel__hint">
+                                    {t('track.reference_hint')}
+                                </p>
                                 <FieldError id="t-ref-err" text={errors.reference} />
                             </div>
-                            <div>
-                                <label htmlFor="t-email" className="field-label">
+                            <div className="v3-track__email">
+                                <label htmlFor="t-email" className="v3-overline">
                                     {t('checkout.field.email')}
                                     <span className="ml-1 text-error" aria-hidden="true">
                                         *
@@ -92,93 +92,96 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     id="t-email"
                                     name="email"
                                     type="email"
-                                    className="input"
+                                    className="v3-input"
                                     autoComplete="email"
                                     value={form.email}
                                     onChange={(event) => setForm({ ...form, email: event.target.value })}
                                     aria-describedby={errors.email ? 't-email-hint t-email-err' : 't-email-hint'}
                                     aria-invalid={errors.email ? true : undefined}
                                 />
-                                <p id="t-email-hint" className="field-hint">
+                                <p id="t-email-hint" className="v3-panel__hint">
                                     {t('track.email_hint')}
                                 </p>
                                 <FieldError id="t-email-err" text={errors.email} />
                             </div>
+                            <button type="submit" className="v3-solid-btn v3-track__submit" disabled={sending}>
+                                <span>{t('nav.track')}</span>
+                                <span aria-hidden="true">→</span>
+                            </button>
                         </div>
-
-                        <button type="submit" className="btn btn--primary btn--lg mt-6" disabled={sending}>
-                            <span>{t('footer.track')}</span>
-                            <Icon name="arrow-right" size={20} />
-                        </button>
                     </form>
-                </div>
 
-                {order && (
-                    <section className="mt-8 overflow-hidden rounded-panel border border-line bg-surface" aria-labelledby="result-h">
-                        <div className="p-6 @3xl:p-10">
-                            <h2 id="result-h" className="font-display text-h3 font-semibold">
-                                {withElements(t('track.order_heading'), { number: <span className="font-mono">{order.order_number}</span> })}
-                            </h2>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                                <StatusChip status={order.status} />
-                                <PaymentChip status={order.payment_status} />
+                    {order && (
+                        <section className="v3-panel v3-track__status" aria-labelledby="result-h">
+                            <div className="v3-track__head">
+                                <div>
+                                    <p className="v3-overline v3-overline--rust">{t('track.order_status')}</p>
+                                    <h2 id="result-h" className="v3-track__number">
+                                        {order.order_number}
+                                    </h2>
+                                </div>
+                                <div className="v3-track__chips">
+                                    <span className="v3-status-chip">{labels.status(order.status)}</span>
+                                    <PaymentChip status={order.payment_status} />
+                                </div>
                             </div>
 
-                            <dl className="mt-6 grid gap-3 rounded-control bg-page p-4 text-[15px] @3xl:grid-cols-2">
-                                <div>
-                                    <dt className="text-caption text-ink-2">{t('order.items')}</dt>
-                                    <dd>{order.items.map((item) => `${item.qty} × ${item.name_snapshot}`).join(', ')}</dd>
+                            {stopped ? (
+                                <div className="v3-track__stopped">
+                                    <StatusChip status={order.status} />
+                                    {order.status === 'rejected' && order.rejection_reason && (
+                                        <p>
+                                            <span className="font-semibold">{t('track.reason')}: </span>
+                                            {order.rejection_reason}
+                                        </p>
+                                    )}
                                 </div>
-                                <div>
-                                    <dt className="text-caption text-ink-2">{t('track.delivering_to')}</dt>
-                                    <dd>
-                                        {order.shipping_city}, {regions[order.shipping_region] ?? order.shipping_region}
-                                    </dd>
-                                </div>
-                                <div>
-                                    <dt className="text-caption text-ink-2">{t('checkout.total')}</dt>
-                                    <dd className="font-semibold tabular-nums">{money(order.total_centavos)}</dd>
-                                </div>
-                                <div>
-                                    <dt className="text-caption text-ink-2">{t('checkout.step.payment')}</dt>
-                                    <dd>{labels.method(order.payment_method)}</dd>
-                                </div>
-                                {order.status === 'rejected' && order.rejection_reason && (
-                                    <div className="@3xl:col-span-2">
-                                        <dt className="text-caption text-ink-2">{t('track.reason')}</dt>
-                                        <dd>{order.rejection_reason}</dd>
-                                    </div>
-                                )}
-                            </dl>
-
-                            <h3 className="mt-8 text-[15px] font-semibold">{t('track.history')}</h3>
-                            <ol className="mt-3 grid gap-4">
-                                {events.map((event, index) => {
-                                    const latest = index === events.length - 1;
-                                    return (
-                                        <li key={index} className="flex items-start gap-3" aria-current={latest ? 'step' : undefined}>
-                                            <span className={`grid h-7 w-7 flex-none place-items-center rounded-sm ${latest ? 'bg-action text-on-action' : 'bg-inset text-ink-2'}`}>
-                                                <Icon name={event.field === 'status' ? (STEP_ICONS[event.new_value] ?? 'info') : 'lock'} size={16} />
-                                            </span>
-                                            <span className="min-w-0">
-                                                <span className={`block text-small ${latest ? 'font-semibold text-ink' : 'text-ink-2'}`}>
-                                                    {event.field === 'status'
-                                                        ? STATUSES.includes(event.new_value)
-                                                            ? t(`track.event.${event.new_value}`)
-                                                            : event.new_value
-                                                        : t('track.payment_event', { status: labels.payment(event.new_value) })}
+                            ) : (
+                                <ol className="v3-steps" aria-label={t('track.history')}>
+                                    {STEP_ORDER.map((step, index) => {
+                                        const reached = index <= current;
+                                        const event = statusAt(step) ?? (step === 'confirmed' ? statusAt('packed') : undefined);
+                                        return (
+                                            <li key={step} className={`v3-step${reached ? ' is-done' : ''}${index === current ? ' is-current' : ''}`} aria-current={index === current ? 'step' : undefined}>
+                                                <span className="v3-step__row">
+                                                    <span className="v3-step__num">{index + 1}</span>
+                                                    <span className="v3-step__label">{labels.status(step)}</span>
                                                 </span>
-                                                <time dateTime={event.time_iso} className="block text-caption text-ink-2 tabular-nums">
-                                                    {event.time_label}
-                                                </time>
+                                                {event && (
+                                                    <time dateTime={event.time_iso} className="v3-step__time">
+                                                        {event.time_label}
+                                                    </time>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                            )}
+
+                            <div className="v3-track__summary">
+                                <ul className="v3-track__items">
+                                    {order.items.map((item, index) => (
+                                        <li key={index}>
+                                            <span className="v3-track__item-name">{item.name_snapshot}</span>
+                                            <span className="v3-track__item-meta">
+                                                {t('track.qty', { qty: item.qty })}
                                             </span>
                                         </li>
-                                    );
-                                })}
-                            </ol>
-                        </div>
-                    </section>
-                )}
+                                    ))}
+                                </ul>
+                                <dl className="v3-track__region">
+                                    <dt className="v3-overline">{t('track.delivering_to')}</dt>
+                                    <dd className="v3-track__place">
+                                        {order.shipping_city}, {regions[order.shipping_region] ?? order.shipping_region}
+                                    </dd>
+                                    <dd className="v3-track__item-meta">
+                                        {labels.method(order.payment_method)} · {money(order.total_centavos)}
+                                    </dd>
+                                </dl>
+                            </div>
+                        </section>
+                    )}
+                </div>
             </div>
         </StorefrontLayout>
     );

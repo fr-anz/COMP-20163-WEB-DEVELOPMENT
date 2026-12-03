@@ -3,19 +3,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import PageHead from '@/components/PageHead';
-import Wordmark from '@/components/Wordmark';
 import CartDrawer from '@/components/cart/CartDrawer';
 import Toasts from '@/components/cart/Toasts';
 import { useT } from '@/lib/i18n';
 import type { Meta, SharedProps } from '@/types';
 
-export type NavKey = 'discover' | 'collection' | 'weavers' | 'journal';
+export type NavKey = 'discover' | 'collection' | 'weavers' | 'journal' | 'track';
 
 const NAV: { key: NavKey; href: string; label: string }[] = [
     { key: 'discover', href: '/', label: 'nav.discover' },
+    { key: 'weavers', href: '/weavers', label: 'nav.meet_weavers' },
     { key: 'collection', href: '/products', label: 'nav.collection' },
-    { key: 'weavers', href: '/weavers', label: 'nav.weavers' },
-    { key: 'journal', href: '/journal', label: 'nav.journal' },
+    { key: 'journal', href: '/journal', label: 'nav.heritage_journal' },
+    { key: 'track', href: '/track', label: 'nav.track' },
 ];
 
 type Props = {
@@ -27,10 +27,10 @@ type Props = {
 };
 
 /**
- * Habi storefront shell, matching the reference UI: 64px sticky header
- * (mark + wordmark, main nav, EN | FIL, search, bag with count), the mobile
- * menu as a native <dialog>, and the dark brown footer with the selvedge
- * strip. Anchors: #main-content.
+ * Habi storefront shell (Figma HABI v3): white sticky header with the mark,
+ * HABI wordmark, five links, EN | FIL, search and bag; the mobile menu as a
+ * native <dialog>; and the woven footer band with the logo plaque.
+ * Anchors: #main-content.
  */
 export default function StorefrontLayout({ children, meta, activeNav, overlays }: Props) {
     const { t, tn } = useT();
@@ -113,8 +113,8 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 {t('shell.skip_link')}
             </a>
 
-            <header className="sticky top-0 z-30 border-b border-line bg-page/95 backdrop-blur-sm">
-                <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-2 px-4 @3xl:px-8">
+            <header className={`v3 v3-header${activeNav === 'discover' ? '' : ' v3-header--bar'}`}>
+                <div className="v3-header__bar">
                     <button
                         ref={opener}
                         type="button"
@@ -123,46 +123,35 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                         aria-expanded={menuOpen}
                         aria-controls="mobile-menu"
                         onClick={openMenu}
-                        className="icon-btn relative -ml-2 @3xl:hidden"
+                        className="v3-icon-btn v3-menu-btn -ml-2"
                     >
                         <Icon name="menu" />
                     </button>
-                    <Link href="/" className="touch-target flex items-center gap-2 rounded-sm py-1">
-                        <img src="/assets/img/reference/brand-mark.svg" width="26" height="26" alt="" />
-                        <Wordmark size={26} label={appName} />
+                    <Link href="/" className="v3-brand" aria-label={appName}>
+                        <img className="v3-brand__mark" src="/assets/img/v3/brand-mark.svg" width="38" height="38" alt="" />
+                        <span className="v3-brand__name" aria-hidden="true">
+                            {appName}
+                        </span>
                     </Link>
-                    <nav aria-label={t('shell.nav_main')} className="ml-8 hidden @3xl:block">
-                        <ul className="flex gap-1">
-                            {NAV.map((item) => {
-                                const active = activeNav === item.key;
-                                return (
-                                    <li key={item.key}>
-                                        <Link
-                                            href={item.href}
-                                            className={`relative flex h-11 items-center px-3 text-[15px] font-medium ${active ? 'text-ink' : 'text-ink-2 hover:text-ink'}`}
-                                            aria-current={active ? 'page' : undefined}
-                                        >
-                                            {t(item.label)}
-                                            {active && <span className="absolute inset-x-3 bottom-1.5 h-[3px] bg-action" aria-hidden="true" />}
-                                        </Link>
-                                    </li>
-                                );
-                            })}
+                    <nav aria-label={t('shell.nav_main')} className="v3-nav">
+                        <ul>
+                            {NAV.map((item) => (
+                                <li key={item.key}>
+                                    <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined}>
+                                        {t(item.label)}
+                                    </Link>
+                                </li>
+                            ))}
                         </ul>
                     </nav>
-                    <div className="ml-auto flex items-center gap-1">
-                        <div className="hidden @3xl:block">
-                            <LanguageSwitch />
-                        </div>
-                        <Link href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="icon-btn relative">
-                            <Icon name="search" />
+                    <div className="v3-header__tools">
+                        <LanguageSwitch />
+                        <Link href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="v3-icon-btn">
+                            <img src="/assets/img/v3/icon-search.svg" width="29" height="29" alt="" />
                         </Link>
-                        <Link href="/cart" data-cart-bag className="icon-btn relative" aria-label={bagLabel} title={bagTitle} onClick={openDrawer}>
-                            <Icon name="bag" />
-                            <span
-                                className="absolute top-1 right-1 grid h-[18px] min-w-[18px] place-items-center rounded-sm bg-action px-1 text-[11px] font-bold text-on-action"
-                                hidden={cartCount === 0}
-                            >
+                        <Link href="/cart" data-cart-bag className="v3-icon-btn" aria-label={bagLabel} title={bagTitle} onClick={openDrawer}>
+                            <img src="/assets/img/v3/icon-bag.svg" width="29" height="29" alt="" />
+                            <span className="v3-bag-count" hidden={cartCount === 0}>
                                 {cartCount}
                             </span>
                         </Link>
@@ -174,7 +163,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 ref={menu}
                 id="mobile-menu"
                 aria-labelledby="mobile-menu-title"
-                className="anim-fade flex w-full max-w-[400px] flex-col bg-surface shadow-overlay"
+                className="anim-fade v3 v3-menu flex flex-col shadow-overlay"
                 onClick={(event) => {
                     const target = event.target as HTMLElement;
                     if (target === menu.current || target.closest('a[href]')) {
@@ -182,40 +171,33 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     }
                 }}
             >
-                <div className="flex items-center justify-between border-b border-line py-3 pr-3 pl-5">
+                <div className="v3-menu__head">
                     <h2 id="mobile-menu-title" className="text-h3 font-semibold">
                         {t('shell.menu')}
                     </h2>
-                    <button type="button" aria-label={t('shell.close')} title={t('shell.close')} onClick={closeMenu} className="icon-btn relative">
+                    <button type="button" aria-label={t('shell.close')} title={t('shell.close')} onClick={closeMenu} className="v3-icon-btn">
                         <Icon name="close" />
                     </button>
                 </div>
                 <div className="flex-1 overflow-auto">
                     <nav aria-label={t('shell.nav_mobile')}>
-                        <ul className="p-2">
+                        <ul>
                             {NAV.map((item) => (
                                 <li key={item.key}>
-                                    <Link
-                                        href={item.href}
-                                        className="flex h-14 w-full items-center justify-between rounded-control px-3 text-left font-display text-h3 font-semibold hover:bg-inset"
-                                    >
+                                    <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined}>
                                         {t(item.label)}
-                                        <Icon name="chevron-right" />
                                     </Link>
                                 </li>
                             ))}
-                            <li className="mt-2 border-t border-line pt-2">
-                                <Link href="/cart" data-cart-bag className="flex h-12 w-full items-center gap-3 rounded-control px-3 text-left font-medium hover:bg-inset" onClick={openDrawer}>
-                                    <Icon name="bag" /> {t('shell.your_bag')}
+                            <li>
+                                <Link href="/cart" data-cart-bag onClick={openDrawer}>
+                                    {t('shell.your_bag')}
                                     {cartCount > 0 && <span className="sr-only">, {tn('shell.items', cartCount)}</span>}
                                 </Link>
                             </li>
                         </ul>
                         <div className="mx-5 mt-4">
                             <LanguageSwitch />
-                        </div>
-                        <div className="mx-5 mt-6 h-24 overflow-hidden rounded-panel" aria-hidden="true">
-                            <img src="/assets/img/reference/hero-band.svg" alt="" className="block h-full w-full" />
                         </div>
                     </nav>
                 </div>
@@ -225,48 +207,12 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 {children}
             </main>
 
-            <footer className="bg-brown-900 text-inverse">
-                <div className="h-2.5" aria-hidden="true">
-                    <img src="/assets/img/reference/footer-selvedge.svg" alt="" className="block h-full w-full" />
-                </div>
-                <div className="mx-auto flex max-w-[1280px] flex-wrap items-end justify-between gap-8 px-4 py-12 @3xl:px-8">
-                    <Wordmark size={34} inverse label={appName} />
-                    <nav aria-label={t('shell.nav_footer')}>
-                        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-small">
-                            <li>
-                                <Link href="/#craft" className="touch-link inline-block py-1.5 underline-offset-4 hover:underline">
-                                    {t('footer.weave')}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/products" className="touch-link inline-block py-1.5 underline-offset-4 hover:underline">
-                                    {t('nav.collection')}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/cart" className="touch-link inline-block py-1.5 underline-offset-4 hover:underline">
-                                    {t('shell.your_bag')}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/track" className="touch-link inline-block py-1.5 underline-offset-4 hover:underline">
-                                    {t('footer.track')}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/weavers" className="touch-link inline-block py-1.5 underline-offset-4 hover:underline">
-                                    {t('nav.weavers')}
-                                </Link>
-                            </li>
-                            <li>
-                                <Link href="/journal" className="touch-link inline-block py-1.5 underline-offset-4 hover:underline">
-                                    {t('nav.journal')}
-                                </Link>
-                            </li>
-                        </ul>
-                    </nav>
-                    <LanguageSwitch />
-                </div>
+            <footer className="v3 v3-footer">
+                <div className="v3-footer__weave" aria-hidden="true" />
+                <Link href="/" className="v3-footer__plaque" aria-label={appName}>
+                    <img src="/assets/img/v3/brand-mark-lg.svg" width="70" height="70" alt="" />
+                    <span aria-hidden="true">{appName}</span>
+                </Link>
             </footer>
 
             {cart && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}

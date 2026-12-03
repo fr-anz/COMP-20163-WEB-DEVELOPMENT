@@ -3,60 +3,90 @@ import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { useT } from '@/lib/i18n';
 import type { Article, Meta } from '@/types';
 
-/** Heritage Journal index (R31): published articles, newest first. */
+const IMG = '/assets/img/v3';
+
+/** Heritage Journal index (R31), Figma HABI v3: the newest article as a featured story, the rest as cards. */
 export default function Journal({ meta, articles }: { meta: Meta; articles: Article[] }) {
     const { t } = useT();
+    const [featured, ...rest] = articles;
+
     return (
         <StorefrontLayout meta={meta} activeNav="journal">
-            <div className="mx-auto max-w-[1280px] px-4 py-8 @3xl:px-8 @3xl:py-12">
-                <div className="border-b border-line pb-6">
-                    <h1 className="font-display text-[30px] font-bold @3xl:text-h1">{t('journal.heading')}</h1>
-                </div>
+            <div className="v3 v3-page">
+                <div className="v3-journal-page">
+                    <h1 className="v3-catalog__title v3-gradient-text--diagonal">{t('journal.heading')}</h1>
+                    <p className="v3-journal-page__lead">{t('journal.lead')}</p>
 
-                {articles.length > 0 ? (
-                    <ul className="mt-6 grid gap-x-6 gap-y-8 @3xl:grid-cols-2 @5xl:grid-cols-3">
-                        {articles.map((article, index) => (
-                            <li key={article.slug} className="anim-fade">
-                                <article className="group relative flex flex-col">
-                                    <div className="aspect-[16/9] overflow-hidden rounded-panel border border-line bg-[#F3EEE4]">
-                                        <img
-                                            src={article.cover_path || '/assets/img/reference/hero-band.svg'}
-                                            alt=""
-                                            className="block h-full w-full object-cover"
-                                            width="640"
-                                            height="360"
-                                            {...(index < 3 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })}
-                                            decoding="async"
-                                        />
-                                    </div>
-                                    <h2 className="mt-4 font-display text-h3 font-semibold">
-                                        <Link
-                                            href={`/journal/${encodeURIComponent(article.slug)}`}
-                                            className="text-left decoration-action decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-panel focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
-                                        >
-                                            {article.title}
-                                        </Link>
-                                    </h2>
-                                    {article.excerpt !== '' && <p className="mt-2 text-ink-2">{article.excerpt}</p>}
-                                    {article.published_on && (
-                                        <p className="mt-2 text-small text-ink-2">
-                                            <time dateTime={article.published_on}>{article.published_label}</time>
+                    {featured ? (
+                        <>
+                            <article className="v3-feature">
+                                <img
+                                    className="v3-feature__image"
+                                    src={featured.cover_path || `${IMG}/journal-featured.webp`}
+                                    alt=""
+                                    width="625"
+                                    height="482"
+                                    fetchPriority="high"
+                                    decoding="async"
+                                />
+                                <div className="v3-feature__copy">
+                                    {featured.published_on && (
+                                        <p className="v3-tag">
+                                            <time dateTime={featured.published_on}>{featured.published_label}</time>
                                         </p>
                                     )}
-                                </article>
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <div className="mt-6 rounded-panel border border-line bg-surface p-6">
-                        <h2 className="font-display text-h3 font-semibold">{t('journal.empty')}</h2>
-                        <p className="mt-3">
-                            <Link className="link touch-link" href="/products">
-                                {t('shell.browse_collection')}
-                            </Link>
-                        </p>
-                    </div>
-                )}
+                                    <h2 className="v3-feature__title v3-gradient-text--diagonal">{featured.title}</h2>
+                                    {featured.excerpt !== '' && <p className="v3-feature__excerpt">{featured.excerpt}</p>}
+                                    <Link href={`/journal/${encodeURIComponent(featured.slug)}`} className="v3-read-link" aria-label={t('home.read_article', { title: featured.title })}>
+                                        <span>{t('journal.read_article')}</span> <span aria-hidden="true">→</span>
+                                    </Link>
+                                </div>
+                            </article>
+
+                            {rest.length > 0 && (
+                                <ul className="v3-stories">
+                                    {rest.map((article, index) => (
+                                        <li key={article.slug} className="anim-fade">
+                                            <article className="v3-story group">
+                                                <img
+                                                    className="v3-story__image"
+                                                    src={article.cover_path || `${IMG}/journal-thumb-${(index % 3) + 1}.webp`}
+                                                    alt=""
+                                                    width="407"
+                                                    height="361"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                />
+                                                <div className="v3-story__copy">
+                                                    <h2 className="v3-story__title v3-gradient-text--diagonal">
+                                                        <Link href={`/journal/${encodeURIComponent(article.slug)}`} className="v3-story__link">
+                                                            {article.title}
+                                                        </Link>
+                                                    </h2>
+                                                    {article.excerpt !== '' && <p className="v3-story__excerpt">{article.excerpt}</p>}
+                                                    {article.published_on && (
+                                                        <p className="v3-story__meta">
+                                                            <time dateTime={article.published_on}>{article.published_label}</time>
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </article>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </>
+                    ) : (
+                        <div className="v3-feature">
+                            <div className="v3-feature__copy">
+                                <h2 className="v3-feature__title v3-gradient-text--diagonal">{t('journal.empty')}</h2>
+                                <Link className="v3-read-link" href="/products">
+                                    {t('shell.browse_collection')}
+                                </Link>
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
         </StorefrontLayout>
     );

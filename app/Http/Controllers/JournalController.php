@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\JournalService;
+use App\Services\ProductService;
 use App\Support\LocalDate;
 use App\Support\Meta;
 use Inertia\Inertia;
@@ -25,7 +26,7 @@ final class JournalController
         ]);
     }
 
-    public function show(string $slug): Response
+    public function show(string $slug, ProductService $products): Response
     {
         $article = $this->journal->findPublished($slug);
         abort_if($article === null, 404);
@@ -37,11 +38,32 @@ final class JournalController
                 ogType: 'article',
             ),
             'article' => self::withDate($article),
+            'featuredProduct' => self::featuredProduct($article, $products),
         ]);
     }
 
+    /**
+     * "Featured in this story": the first bag made of a fiber the article
+     * names (title first, then body), or null when it names none.
+     */
+    private static function featuredProduct(array $article, ProductService $products): ?array
+    {
+        foreach ([(string) $article['title'], (string) $article['body']] as $text) {
+            foreach (array_keys(StorefrontController::MATERIAL_FIBERS_BY_FIBER) as $fiber) {
+                if (stripos($text, $fiber) !== false) {
+                    $first = $products->byFiber($fiber, 1)[0] ?? null;
+                    if ($first !== null) {
+                        return $first;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** Adds the publication date as shown in the active language. */
-    private static function withDate(array $article): array
+    public static function withDate(array $article): array
     {
         $article['published_label'] = LocalDate::format($article['published_on'] ?? null, 'date.long');
 

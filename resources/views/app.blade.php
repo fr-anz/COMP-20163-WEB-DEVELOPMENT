@@ -39,7 +39,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     @viteReactRefresh
-    @vite(['resources/css/app.css', 'resources/js/app.tsx'])
+    @vite(['resources/css/app.css', 'resources/css/habi-v3.css', 'resources/js/app.tsx'])
     @inertiaHead
 </head>
 <body class="@container bg-page">

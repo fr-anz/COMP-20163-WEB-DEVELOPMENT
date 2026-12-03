@@ -98,7 +98,7 @@ class DatabaseSeeder extends Seeder
             ]);
             DB::table('product_images')->insert([
                 'product_id' => $id,
-                'path' => '/assets/img/products/' . $product['slug'] . '.svg',
+                'path' => '/assets/img/products/' . $product['slug'] . '.webp',
                 'sort_order' => 0,
                 'is_primary' => 1,
             ]);

@@ -10,7 +10,8 @@ namespace Database\Seeders;
  * centavos (₱1 = 100). three_config.material is the bag's fiber.
  *
  * Image paths are public asset URLs served from public/assets/img/products/,
- * each an original deterministic SVG illustration (4:5 quiet framing).
+ * each a product photo (WebP, transparent background). The original SVG
+ * drawings stay beside them for images chosen before Habi v3.
  */
 final class ProductCatalog
 {

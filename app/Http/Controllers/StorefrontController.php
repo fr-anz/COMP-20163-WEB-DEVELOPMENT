@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\JournalService;
 use App\Services\ProductService;
 use App\Services\ShippingService;
 use App\Support\Meta;
@@ -23,11 +24,14 @@ final class StorefrontController
         'loom' => 'abaca',
     ];
 
+    /** The same fibers keyed by fiber, in catalog order. */
+    public const MATERIAL_FIBERS_BY_FIBER = ['buri' => 'strip', 'pandan' => 'yarn', 'tikog' => 'fiber', 'abaca' => 'loom'];
+
     public function __construct(private readonly ProductService $products)
     {
     }
 
-    public function home(): Response
+    public function home(JournalService $journal): Response
     {
         $listing = $this->products->list(['sort' => 'featured']);
         $materialsSeen = [];
@@ -42,9 +46,10 @@ final class StorefrontController
                 __('home.description'),
                 full: true,
             ),
-            'featuredProducts' => array_slice($listing['products'], 0, 3),
+            'featuredProducts' => array_slice($listing['products'], 0, 4),
             'materialsSeen' => $materialsSeen,
             'total' => $listing['total'],
+            'articles' => array_map(JournalController::withDate(...), array_slice($journal->published(), 0, 2)),
         ]);
     }
 
