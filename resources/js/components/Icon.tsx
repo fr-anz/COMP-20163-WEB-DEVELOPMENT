@@ -8,6 +8,8 @@ const PATHS = {
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    chat: '<path d="M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4.5 3.5v-3.5h-1a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/><path d="M8 10h8M8 13h5"/>',
+    send: '<path d="M4 12 20 4l-4.5 16-3.5-6.5L4 12Z"/><path d="m12 13.5 3.5-5"/>',
     'arrow-right': '<path d="M5 12h14M13 6l6 6-6 6"/>',
     'arrow-left': '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     'arrow-up': '<path d="M12 19V5M6 11l6-6 6 6"/>',

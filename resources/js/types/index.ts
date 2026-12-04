@@ -4,6 +4,8 @@ export type SharedProps = {
     locale: 'en' | 'fil';
     translations: Record<string, string>;
     cart: Cart | null;
+    /** The shop chatbot is offered (R45). */
+    chatEnabled?: boolean;
     toast: { id: string; text: string; error: boolean } | null;
     errors: Record<string, string>;
 };

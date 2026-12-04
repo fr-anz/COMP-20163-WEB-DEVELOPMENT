@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import LanguageSwitch from '@/components/LanguageSwitch';
 import PageHead from '@/components/PageHead';
 import CartDrawer from '@/components/cart/CartDrawer';
+import ChatWidget from '@/components/chat/ChatWidget';
 import Toasts from '@/components/cart/Toasts';
 import { useT } from '@/lib/i18n';
 import type { Meta, SharedProps } from '@/types';
@@ -34,7 +35,7 @@ type Props = {
  */
 export default function StorefrontLayout({ children, meta, activeNav, overlays }: Props) {
     const { t, tn } = useT();
-    const { appName, cart } = usePage<SharedProps>().props;
+    const { appName, cart, chatEnabled } = usePage<SharedProps>().props;
     const cartCount = cart?.count ?? 0;
     const drawer = useRef<HTMLDialogElement>(null);
     const drawerOpener = useRef<HTMLElement | null>(null);
@@ -217,6 +218,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
 
             {cart && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}
             <Toasts />
+            {chatEnabled && <ChatWidget />}
             {overlays}
         </>
     );
