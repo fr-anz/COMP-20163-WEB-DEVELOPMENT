@@ -260,6 +260,32 @@ Adding a string: add the same key to `lang/en.json` and `lang/fil.json` (flat `"
 from either catalog (`tests/I18n/CatalogParityTest`) and on hard-coded customer text in React
 components (`tests/I18n/HardcodedStringsTest`).
 
+### Shop chatbot
+
+PRD R45 (D13): a chat button on every storefront page opens a small assistant that answers
+questions about Habi, its bags, fibers, weavers and journal, in English or Filipino. It is off
+until `GEMINI_API_KEY` is set (a Google AI Studio key; in `.env` locally, in `/srv/habi/habi.env`
+on the VM).
+
+How an answer is made (`app/Services/Chat/`):
+1. `KnowledgeBase` collects the grounding text: the curated question-and-answer sheet in
+   `resources/chatbot/knowledge.csv` (exported from the "bayong_chatbot_dataset" Google Sheet;
+   keep the columns `user_role,intent,user_prompt,bot_response`) and the public catalog,
+   read through the storefront services so hidden products, inactive weavers and drafts stay out.
+   Orders, customers and payments are never read.
+2. `Retriever` ranks that text against the question (BM25 keyword match) and keeps the top 6.
+3. `ChatService` sends the matches with fixed grounding rules to the model and returns the
+   reply with links to the product, weaver or article pages it drew on.
+4. `GeminiChatModel` calls Gemini's REST `generateContent` through Laravel's HTTP client
+   (`gemini-3.5-flash-lite`, thinking level `LOW`; `HABI_CHAT_MODEL` and `HABI_CHAT_THINKING`
+   change them). Tests replace it with a fake or faked HTTP, so they need no key.
+
+`POST /api/chat` keeps the conversation (last 6 messages) in the session; `POST /api/chat/reset`
+clears it. Limits: 6 questions a minute per visitor and 30 a minute for the whole site, and a
+20-second timeout without retries, because each question holds one PHP server worker until the
+model answers (`HABI_CHAT_PER_VISITOR`, `HABI_CHAT_SITE_PER_MINUTE`, `HABI_CHAT_TIMEOUT`).
+To update the knowledge, re-export the sheet as CSV over `resources/chatbot/knowledge.csv`.
+
 ### Exterior and interior viewer
 
 Open a product and choose **3D**. Desktop inspection is inline; below 900 px
