@@ -477,5 +477,18 @@
     "track.reference_hint": "You will find this number at the top of your order confirmation.",
     "track.order_status": "Order status",
     "track.qty": "Qty :qty",
-    "order.track_status": "Track order status"
+    "order.track_status": "Track order status",
+    "chat.open": "Ask Habi",
+    "chat.close": "Close chat",
+    "chat.title": "Ask Habi",
+    "chat.reset": "New chat",
+    "chat.greeting": "Mabuhay! Ask me about our bags, the native fibers they are woven from, or the weavers who make them.",
+    "chat.placeholder": "Ask about a bag, fiber or weaver",
+    "chat.label": "Your question",
+    "chat.send": "Send",
+    "chat.thinking": "Thinking…",
+    "chat.sources": "Related pages",
+    "chat.unavailable": "Sorry, I can't answer right now. Please try again in a moment.",
+    "chat.too_many": "You're sending questions quickly. Please wait a minute and try again.",
+    "chat.invalid": "Please write a question of up to 500 characters."
 }

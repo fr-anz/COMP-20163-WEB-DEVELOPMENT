@@ -35,6 +35,8 @@ class HandleInertiaRequests extends Middleware
             // The authoritative bag (lines, count, subtotal, stock notices) for
             // the header badge and the cart drawer; null on staff screens.
             'cart' => fn () => $this->isStaff($request) ? null : app(CartService::class)->cart(),
+            // Whether the shop chatbot is offered (R45); never on staff screens.
+            'chatEnabled' => !$this->isStaff($request) && (bool) config('habi.chat.enabled'),
             // One-time confirmation or error after a cart change.
             'toast' => fn () => $request->session()->get('toast'),
             ...($this->isStaff($request) ? $this->staff($request) : []),

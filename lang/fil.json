@@ -477,5 +477,18 @@
     "track.reference_hint": "Makikita mo ang numerong ito sa itaas ng kumpirmasyon ng iyong order.",
     "track.order_status": "Katayuan ng order",
     "track.qty": "Dami :qty",
-    "order.track_status": "I-track ang order"
+    "order.track_status": "I-track ang order",
+    "chat.open": "Magtanong sa Habi",
+    "chat.close": "Isara ang chat",
+    "chat.title": "Magtanong sa Habi",
+    "chat.reset": "Bagong chat",
+    "chat.greeting": "Mabuhay! Magtanong tungkol sa aming mga bag, sa mga katutubong hibla na ginamit sa paghabi, o sa mga manghahabing gumawa nito.",
+    "chat.placeholder": "Magtanong tungkol sa bag, hibla o manghahabi",
+    "chat.label": "Ang iyong tanong",
+    "chat.send": "Ipadala",
+    "chat.thinking": "Nag-iisip…",
+    "chat.sources": "Mga kaugnay na pahina",
+    "chat.unavailable": "Paumanhin, hindi ako makasagot ngayon. Pakisubukang muli mamaya.",
+    "chat.too_many": "Mabilis ang pagpapadala mo ng tanong. Maghintay ng isang minuto at subukang muli.",
+    "chat.invalid": "Sumulat ng tanong na hanggang 500 character."
 }
