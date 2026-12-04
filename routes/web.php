@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\JournalController;
 use App\Http\Controllers\LanguageController;
@@ -39,6 +40,10 @@ Route::post('/checkout/place', [CheckoutController::class, 'place']);
 Route::get('/order/{orderNumber}', [CheckoutController::class, 'confirmation']);
 Route::get('/track', [TrackController::class, 'form']);
 Route::post('/track', [TrackController::class, 'lookup']);
+
+// Shop chatbot (R45)
+Route::post('/api/chat', [ChatController::class, 'ask'])->middleware('throttle:chat');
+Route::post('/api/chat/reset', [ChatController::class, 'reset']);
 
 require __DIR__ . '/admin.php';
 require __DIR__ . '/weaver.php';
