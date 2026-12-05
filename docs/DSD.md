@@ -225,6 +225,20 @@ shipping already lasts only for this session, with no persistent-device feature.
 These data/privacy adaptations and binding Luhn/CVC rules are not permission
 to change the reference's component styling.
 
+Checkout overhaul (2026-12-05, user request; supersedes the reference stepper/summary
+styling above): every step and the confirmation use `CheckoutShell`
+(`components/checkout/CheckoutParts.tsx`, CSS `.hx*` in habi-v3.css). Enclosed header
+(`StorefrontLayout checkout`): brand, Secure checkout, EN/FIL; no store nav, bag, chat or
+woven footer. Split surface from 896 px: form column on white (max 560 px), summary on a
+cream panel to the screen edge (sticky); below 896 px a summary band under the header
+(`<details>`, height-animated where supported). Three-step track (Shipping, Payment,
+Review; finished steps link back). Shipping groups Contact then Delivery address.
+Payment methods are one connected radio group (Card, Transfer, Cash) whose chosen row
+opens its panel in place; card number/expiry format as typed. Review is one recap block
+(Contact, Ship to, Delivery, Payment) with Edit links. Actions: primary on the right,
+back link on the left; stacked, primary first, on phones. Confirmation: check, title,
+reference card, note, recap, Track order; ordered items on the summary panel.
+
 ### Admin (`/admin`, R18–R23)
 
 Follow the published Admin application example and Admin components: no storefront

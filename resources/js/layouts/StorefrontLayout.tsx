@@ -25,6 +25,11 @@ type Props = {
     activeNav?: NavKey;
     /** Extra overlays rendered after the footer (for example the cart drawer). */
     overlays?: ReactNode;
+    /**
+     * Enclosed checkout: the header keeps only the brand, "Secure checkout" and the language
+     * switch; no store navigation, bag, chat or woven footer to pull the shopper away mid-order.
+     */
+    checkout?: boolean;
 };
 
 /**
@@ -33,7 +38,7 @@ type Props = {
  * native <dialog>; and the woven footer band with the logo plaque.
  * Anchors: #main-content.
  */
-export default function StorefrontLayout({ children, meta, activeNav, overlays }: Props) {
+export default function StorefrontLayout({ children, meta, activeNav, overlays, checkout = false }: Props) {
     const { t, tn } = useT();
     const { appName, cart, chatEnabled } = usePage<SharedProps>().props;
     const cartCount = cart?.count ?? 0;
@@ -125,6 +130,25 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 {t('shell.skip_link')}
             </a>
 
+            {checkout ? (
+                <header className="v3 v3-header v3-header--bar v3-header--checkout">
+                    <div className="v3-header__bar">
+                        <Link href="/" className="v3-brand" aria-label={appName}>
+                            <img className="v3-brand__mark" src="/assets/img/v3/brand-mark.svg" width="38" height="38" alt="" />
+                            <span className="v3-brand__name" aria-hidden="true">
+                                {appName}
+                            </span>
+                        </Link>
+                        <div className="v3-header__tools">
+                            <span className="hx-secure">
+                                <Icon name="lock" size={16} />
+                                <span>{t('checkout.secure')}</span>
+                            </span>
+                            <LanguageSwitch />
+                        </div>
+                    </div>
+                </header>
+            ) : (
             <header className={`v3 v3-header${activeNav === 'discover' ? '' : ' v3-header--bar'}`}>
                 <div className="v3-header__bar">
                     <button
@@ -170,7 +194,9 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     </div>
                 </div>
             </header>
+            )}
 
+            {!checkout && (
             <dialog
                 ref={menu}
                 id="mobile-menu"
@@ -214,11 +240,13 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     </nav>
                 </div>
             </dialog>
+            )}
 
             <main id="main-content" className="anim-fade" tabIndex={-1}>
                 {children}
             </main>
 
+            {!checkout && (
             <footer className="v3 v3-footer">
                 <div className="v3-footer__weave" aria-hidden="true" />
                 <Link href="/" className="v3-footer__plaque" aria-label={appName}>
@@ -226,10 +254,11 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     <span aria-hidden="true">{appName}</span>
                 </Link>
             </footer>
+            )}
 
-            {cart && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}
+            {cart && !checkout && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}
             <Toasts />
-            {chatEnabled && <ChatWidget />}
+            {chatEnabled && !checkout && <ChatWidget />}
             {overlays}
         </>
     );
