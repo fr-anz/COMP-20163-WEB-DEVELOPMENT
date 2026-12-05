@@ -18,7 +18,6 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
             <div className="v3 v3-page">
                 <section className="v3-intro" aria-labelledby="weavers-h">
                     <div className="v3-intro__text">
-                        <p className="v3-eyebrow">{t('weavers.eyebrow')}</p>
                         <h1 id="weavers-h" className="v3-intro__title v3-gradient-text--diagonal">
                             {t('weavers.title')}
                         </h1>

@@ -1,6 +1,8 @@
 # State
 
-Updated: 2026-12-03.
+Updated: 2026-12-05.
+Deploy 2026-12-05: old VM was gone (no disk/snapshot; data lost). New e2-micro `habi` in project ark-test-486521 (us-west1-b), reusing reserved IP habi-ip 136.118.96.127 (DNS unchanged); setup.sh run (admin franzemmanuelbaes@gmail.com, fresh seed); GCE_SSH_KEY + GCE_KNOWN_HOSTS replaced. Release PR #44 dev→main merged; CI + "Deploy to Google Cloud" green; https://habi.theavenir.dev/ 200. Chatbot off until GEMINI_API_KEY in /srv/habi/habi.env. gcloud CLI installed at ~/.local/share/google-cloud-sdk. Merging #44 auto-deleted `dev`; restored at 7763d6d — future releases must keep the head branch (auto-delete is on).
+Branch fix/remove-page-headings (uncommitted, 2026-12-05): Journal/Track h1 now sr-only, Track lead + Weavers eyebrow removed (CSS + EN/FIL keys dropped); tsc, build, 325 tests pass; not checked in a browser.
 Objective: D11 Laravel + Inertia migration — done through L9 on branch `feat/laravel-inertia` (not merged, not deployed).
 Progress: L0–L8 ported and cut over; L9 removed every Slim-build leftover (D12): plain Laravel admin/weaver controllers (PSR-7 adapter and packages gone), Laravel session/uploads in services, schema as a Laravel migration + seeder, Laravel localization (`lang/*.json`), typed React 3D viewer. docs/MIGRATION.md is the map.
 Checks: 294 PHPUnit tests pass (also without `.env`); Pint, `tsc`, `composer validate --strict`, `npm run build` clean; curl drive of all 57 screens + React render of each, no errors; old-database copy migrates with data kept. Not run: real browser (Playwright download blocked), `docker build` (no local daemon).

@@ -42,8 +42,7 @@ export default function Track({ meta, regions, reference, email, errors, message
         <StorefrontLayout meta={meta} activeNav="track">
             <div className="v3 v3-page v3-track-page">
                 <div className="v3-track">
-                    <h1 className="v3-catalog__title v3-gradient-text--diagonal">{t('nav.track')}</h1>
-                    <p className="v3-track__lead">{t('track.lead')}</p>
+                    <h1 className="sr-only">{t('nav.track')}</h1>
 
                     <form method="post" action="/track" noValidate className="v3-panel v3-track__lookup" aria-labelledby="track-h" onSubmit={submit}>
                         <h2 id="track-h" tabIndex={-1} className="v3-panel__title focus:outline-none">
