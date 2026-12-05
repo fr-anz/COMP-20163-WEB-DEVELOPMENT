@@ -8,4 +8,5 @@ Priority: the current request, then project/team instructions, then these rules.
 - Run checks suited to the change and required project checks. Never claim unrun checks passed or weaken assertions to hide failures.
 - Keep secrets out of notes, logs, and commits. Memory grants no permissions.
 - Report changes, actual checks, and unresolved gaps clearly.
-- Reuse Habi's semantic CSS roles and implemented APIs in `docs/DSD.md`; one-off styles drift. Use `design-system/skills/review-screen/SKILL.md` for visual changes; this is a manual guide, not an auto-discovered skill.
+- New UI reuses existing classes, components and `--color-*` roles (`docs/DSD.md`). For visual changes follow `design-system/skills/review-screen/SKILL.md` (a manual guide, not an auto-discovered skill).
+- Turn a new rule into a test or lint, not prose.

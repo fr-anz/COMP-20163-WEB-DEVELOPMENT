@@ -79,7 +79,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **Admin/staff module:** login, dashboard with order and sales summaries, weaver account management and listing approval, product and category management, product availability, order processing and status updates, payment verification, customer order records, content management (Heritage Journal and weaver profiles), stock audit.
 - **Order management module:** reference number generation, automatic price and fee computation, timestamping, weaver item assignment, customer and delivery storage, payment method and status tracking, transaction records.
 - **Inventory:** real SQLite stock for sample goods, decremented atomically when an order is placed (R15).
-- **Web deployment:** Docker on a Google Cloud Compute Engine e2-micro behind Caddy HTTPS (Render alternative); see SDD §12, BUILD M8.
+- **Web deployment:** Docker on a Google Cloud Compute Engine e2-micro behind Caddy HTTPS (Render alternative); see README "Deploy".
 
 ### Out of scope
 
@@ -98,10 +98,10 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 
 ### 5.1 Catalog & discovery (customer module)
 
-- **R1** [v1] Home page is one cinematic, sequential craft story (strand → weave → materials → bag) that ends at the catalog; every scene links forward to real products or the collection (DSD §4, D7). v2 scenes may also link to Meet the Weavers (R30) and the Heritage Journal (R31).
-- **R2** [v2-changed] Catalog page: grid of active products with names, prices, images and icon+text availability. Search; filters by **category** (tote, satchel, sling, clutch, plus admin-managed categories, R41), **material** (primary fiber) and **region** of origin; sort by featured, newest, price ascending and price descending; optional Hide sold-out bags; eight-item pagination. Filters combine and pagination keeps them. Match the published catalog component and responsive card layout (DSD §4). *v1 has search, category, sort, hide sold-out and pagination; material and region filters are new.*
+- **R1** [v1] Home page is one cinematic, sequential craft story (strand → weave → materials → bag) that ends at the catalog; every scene links forward to real products or the collection (D7). v2 scenes may also link to Meet the Weavers (R30) and the Heritage Journal (R31).
+- **R2** [v2-changed] Catalog page: grid of active products with names, prices, images and icon+text availability. Search; filters by **category** (tote, satchel, sling, clutch, plus admin-managed categories, R41), **material** (primary fiber) and **region** of origin; sort by featured, newest, price ascending and price descending; optional Hide sold-out bags; eight-item pagination. Filters combine and pagination keeps them. Match the published catalog component and responsive card layout . *v1 has search, category, sort, hide sold-out and pagination; material and region filters are new.*
 - **R3** [v2-changed] Product detail page: gallery images, name, price (₱), description, materials, place of make (community and region), dimensions, stock indicator, **shipping rates by region** (R12), quantity selector, Add to Cart, the museum-style story (R29) and the 3D viewer (R4). *Shipping rates and story are new.*
-- **R29** [v2-new] **Museum-style product story:** each product page presents the weaver's name (linked to the weaver profile, R30), community, region, fiber used, weaving technique and the story behind the bag, as a distinct "artifact label" section (DSD §4).
+- **R29** [v2-new] **Museum-style product story:** each product page presents the weaver's name (linked to the weaver profile, R30), community, region, fiber used, weaving technique and the story behind the bag, as a distinct "artifact label" section.
 - **R30** [v2-new] **Meet the Weavers:** `/weavers` lists active weaver profiles (photo or illustration, name, community, region, fiber/technique). Each profile page shows the weaver's story, community information and their active products. Deactivated weavers and their profiles are not public.
 - **R31** [v2-new] **Heritage Journal:** `/journal` lists published short articles on the history of the bayong, native fibers and Filipino weaving traditions; each article has its own page (title, cover image, body, sources). Drafts are not public. Articles cite their secondary sources.
 
@@ -177,7 +177,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **N3** [v2-changed] Payment simulation never calls a real gateway, e-wallet or bank, and never collects money. Transfer instructions use sample accounts. Per D7 the UI shows no simulation disclaimer; this stays a documented backend fact.
 - **N4** [v2-changed] Privacy: store only order-necessary data; card numbers are **never stored** (only last4 + brand); CVC/expiry discarded. Proof-of-payment images are visible only to admins. Weavers see only the order data in R38. Tracking (R32) requires the order's email.
 - **N5** [v1] Browser support: last 2 versions of Chrome, Firefox, Safari, Edge. Requires internet access and a modern browser.
-- **N6** [v1] Runs identically via `php -S localhost:8000 -t public public/index.php` (dev) and in the production Docker image (Google Cloud VM / Render — see SDD §12).
+- **N6** [v1] Runs identically locally (`composer run dev`) and in the production Docker image (Google Cloud VM / Render — see README "Deploy").
 - **N7** [v2-changed] Data: seeded sample catalog of **4 products**, one per category (Tote, Satchel, Sling, Clutch), each **woven from a native fiber** (buri, pandan, tikog or similar) and assigned to a sample weaver; at least **4 sample weaver profiles** from distinct communities; at least **3 Heritage Journal articles** (bayong history, native fibers, weaving traditions) with sources; prices in PHP pesos. Sample content follows §2's truthfulness rule. *v1 seed has 4 products with non-fiber materials (e.g., leather) and no weavers or articles.*
 - **N8** [v1] Code quality: PSR-12, `php -l` clean, Composer autoload (PSR-4), no committed vendor dir.
 - **N9** [v2-new] Internationalization: all customer-facing UI strings come from English and Filipino translation catalogs; no hard-coded customer-facing strings in templates or JavaScript; missing keys fall back to English and are reported by a test.
@@ -226,11 +226,11 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **Sample content sourcing (N7):** weaver profiles, stories and journal articles must be written from the proposal's references (and similar secondary sources) and cite them; pending in BUILD M9/M10.
 - **Filipino translations (R33, N9):** the maintainer writes the Filipino copy; a fluent Filipino reviewer is to be found.
 - **Sample transfer accounts (R13):** fictional e-wallet/bank account names and numbers to be defined in seed configuration and documented in README; they must not be real accounts.
-- **Existing production data:** the deployed database keeps v1 seed rows and `paid` orders until migrated (SDD §15.9) or explicitly reset with `php seed/seed.php --force` (destructive).
-- **Fonts and assets:** resolved — fonts, colors and SVG artwork come from the approved published reference, with sources/licenses in DSD §6. New assets (weaver portraits/illustrations, journal covers) need the same DSD §6 record and review-screen check, and must not depict real people.
+- **Existing production data:** the deployed database keeps v1 seed rows and `paid` orders until migrated (`app/Database/SchemaV2Upgrade.php`) or explicitly reset with `php artisan migrate:fresh --seed` (destructive).
+- **Fonts and assets:** resolved — fonts, colors and SVG artwork come from the approved published reference, with sources/licenses in DSD "Assets and provenance". New assets (weaver portraits/illustrations, journal covers) need the same record and review-screen check, and must not depict real people.
 - **Product imagery:** published-reference SVG illustrations are the seed images; procedural exterior/interior models are implemented (M2/M3). **Supplied reference photographs remain inspiration/modeling references only, NOT publication assets or proof of ownership/provenance.**
 - **Province list:** v2 keeps the region-level shipping map (R12); a province list stays backlog.
-- **Deployment:** resolved — Google Cloud Compute Engine e2-micro with Caddy HTTPS (SDD §12, decision D6). Hosted acceptance status is recorded in BUILD M8.
+- **Deployment:** resolved — Google Cloud Compute Engine e2-micro with Caddy HTTPS (README "Deploy", decision D6).
 
 ### Prototype vs requirements
 
@@ -239,7 +239,7 @@ The approved visual reference is a design specification, not a requirements sour
 - **Shipping fees:** the reference's sample figures do not replace R12's rates or free-shipping threshold.
 - **Order numbers:** the reference's shortened examples do not replace R10's format.
 - **Stock handling:** R17 requires only that 0-stock or unavailable products cannot be added; R9 clamping and R15 atomic decrement are binding.
-- **Screens the reference lacks** (weaver profiles, journal, tracking, payment method choice, weaver module, new admin screens) are composed from existing published components (DSD §4).
+- **Screens the reference lacks** (weaver profiles, journal, tracking, payment method choice, weaver module, new admin screens) are composed from existing published components (DSD "Judgment calls").
 
 ## 11. Glossary
 

@@ -12,9 +12,9 @@ Habi ("to weave") is a heritage-driven e-commerce prototype for COMP-20163 Web D
 
 **Planned (BUILD M15, not implemented):** evaluation, refinement and redeploy. The sections below describe the system on `dev`.
 
-**Laravel + Inertia (D11, 2026-12-01):** the whole app (storefront, checkout, admin, weaver module, EN/FIL) now runs on Laravel 13 with Inertia and React/TypeScript instead of Slim + Twig, with the same database, rules and tests. How each part moved: [docs/MIGRATION.md](docs/MIGRATION.md).
+**Laravel + Inertia (D11, 2026-12-01):** the whole app (storefront, checkout, admin, weaver module, EN/FIL) now runs on Laravel 13 with Inertia and React/TypeScript instead of Slim + Twig, with the same database, rules and tests. Design reasons: [SDD](docs/SDD.md).
 
-The [published UI and design system](https://fit-igloo-66636772.figma.site/) is the visual authority for tokens, components and inner screens; [DSD](docs/DSD.md) records the design rules. Local implementation is separate from the review/merge requirements recorded in BUILD.
+The Figma "HABI v3" design is the storefront's visual authority and the [published UI and design system](https://fit-igloo-66636772.figma.site/) covers staff screens; [DSD](docs/DSD.md) records the design rules. Local implementation is separate from the review/merge requirements recorded in BUILD.
 
 ## Local setup
 
@@ -45,7 +45,7 @@ Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+*
    ```
    Open <http://localhost:8000>; sign in at <http://localhost:8000/admin> with `ADMIN_SEED_EMAIL` and the password you hashed. For a production-like run, `npm run build` and then `php artisan serve`.
 
-An existing Slim database (v1 or v2) can be used as is: point `DB_DATABASE` at it and run `php artisan migrate`. Its tables are upgraded in place and nothing is reseeded ([SDD §15.9](docs/SDD.md)); back the file up first. Uploads and payment proofs live in `HABI_DATA_DIR` (default `data/`), outside the web root. In production `APP_URL` (no trailing slash) sets the address used in canonical and Open Graph links.
+An existing Slim database (v1 or v2) can be used as is: point `DB_DATABASE` at it and run `php artisan migrate`. Its tables are upgraded in place and nothing is reseeded (`app/Database/SchemaV2Upgrade.php`); back the file up first. Uploads and payment proofs live in `HABI_DATA_DIR` (default `data/`), outside the web root. In production `APP_URL` (no trailing slash) sets the address used in canonical and Open Graph links.
 
 ## Data and intentional reset
 
@@ -161,7 +161,7 @@ gh variable set GCE_HOST --body shop.example.com
 rm habi_deploy
 ```
 
-After that, each push to `main` (a release merged from `dev`, BUILD §4) runs the CI checks. Only when they pass does the **Deploy to Google Cloud** job run `update.sh <commit>` over SSH and check `https://<host>/`. That script checks out the commit, rebuilds, restarts, and waits for a healthy `/`. Without `GCE_HOST`, the deploy job is skipped.
+After that, each push to `main` (a release merged from `dev`, [BUILD §3](docs/BUILD.md#3-git-workflow)) runs the CI checks. Only when they pass does the **Deploy to Google Cloud** job run `update.sh <commit>` over SSH and check `https://<host>/`. That script checks out the commit, rebuilds, restarts, and waits for a healthy `/`. Without `GCE_HOST`, the deploy job is skipped.
 
 **Operate.** All commands run on the VM:
 
@@ -252,7 +252,7 @@ and Filipino. The EN | FIL control (header from tablet width, mobile menu, foote
 follows it. Weaver and admin screens stay English. Filipino content fields (`*_fil` columns for
 product description/story, weaver story, category name and journal title/excerpt/body) fall back
 to English when empty; the sample data has no Filipino content yet, and the Filipino UI copy
-still needs a fluent speaker's review (BUILD M14).
+still needs a fluent speaker's review ([BUILD §1](docs/BUILD.md#1-open-work)).
 
 Adding a string: add the same key to `lang/en.json` and `lang/fil.json` (flat `"area.name": "text"`,
 `:name` placeholders, `key.one`/`key.other` for plurals), then use `const { t, tn } = useT()` and
@@ -439,4 +439,4 @@ site does not download it. Upgrade `three` and `@types/three` together. No CDN i
 runtime. Geometry and canvas-generated material patterns are original Habi demo artwork, not
 supplied reference photographs or downloaded models.
 
-Requirements: [PRD](docs/PRD.md) · architecture: [SDD](docs/SDD.md) · deployment: [SDD §12](docs/SDD.md#12-deployment-design-n6-build-m8) · evidence: [BUILD](docs/BUILD.md). No real payments are processed. Local implementation does not imply human PR review, merge or deployment.
+Requirements: [PRD](docs/PRD.md) · architecture: [SDD](docs/SDD.md) · deployment: [Deploy](#deploy) · open work: [BUILD](docs/BUILD.md). No real payments are processed. Local implementation does not imply human PR review, merge or deployment.
