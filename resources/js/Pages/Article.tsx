@@ -56,9 +56,10 @@ export default function Article({ meta, article, featuredProduct }: Props) {
                                 <div className="v3-featured__copy">
                                     <h3 className="v3-featured__name v3-gradient-text--diagonal">{featuredProduct.name}</h3>
                                     <p className="v3-featured__origin">
-                                        {[featuredProduct.fiber_label, [featuredProduct.community, featuredProduct.region].filter((v) => v !== '').join(', ')]
-                                            .filter((v) => v !== '')
-                                            .join(' · ')}
+                                        {featuredProduct.fiber_label}
+                                        {[featuredProduct.community, featuredProduct.region].some((v) => v !== '') && (
+                                            <span className="block">{[featuredProduct.community, featuredProduct.region].filter((v) => v !== '').join(', ')}</span>
+                                        )}
                                     </p>
                                     <p className="v3-featured__price">
                                         <span className="sr-only">{t('product.price_label')} </span>

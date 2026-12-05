@@ -23,7 +23,7 @@
     <meta name="robots" content="noindex">
     @endif
     <meta name="description" content="{{ $description }}">
-    <meta name="theme-color" content="#f8f4ea">
+    <meta name="theme-color" content="#ffffff">
     <link rel="canonical" href="{{ $canonical }}">
     <meta property="og:site_name" content="{{ $appName }}">
     <meta property="og:type" content="{{ $meta['ogType'] ?? 'website' }}">
@@ -39,7 +39,9 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     @viteReactRefresh
-    @vite(['resources/css/app.css', 'resources/css/habi-v3.css', 'resources/js/app.tsx'])
+    {{-- The current page's own chunk is preloaded with the app, so the first paint does not
+         wait for a second round trip (pages are split per screen in app.tsx). --}}
+    @vite(['resources/css/app.css', 'resources/css/habi-v3.css', 'resources/js/app.tsx', "resources/js/Pages/{$page['component']}.tsx"])
     @inertiaHead
 </head>
 <body class="@container bg-page">

@@ -8,6 +8,7 @@ import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
 import { money as formatMoney } from '@/lib/format';
+import { focusField } from '@/lib/focusField';
 
 export const money = formatMoney;
 
@@ -252,7 +253,7 @@ export function ErrorSummary({ errors }: { errors: Errors }) {
                 <ul className="mt-1 space-y-1 text-small">
                     {entries.map(([field, message]) => (
                         <li key={field}>
-                            <a href={`#${fieldId(field)}`} className="underline underline-offset-2">
+                            <a href={`#${fieldId(field)}`} className="underline underline-offset-2" onClick={(event) => focusField(event, fieldId(field))}>
                                 {message}
                             </a>
                         </li>

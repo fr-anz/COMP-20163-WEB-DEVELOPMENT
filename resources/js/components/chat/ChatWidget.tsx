@@ -161,6 +161,7 @@ export default function ChatWidget() {
                             className="v3-chat__input"
                             rows={1}
                             maxLength={MAX_QUESTION}
+                            enterKeyHint="send"
                             placeholder={t('chat.placeholder')}
                             value={draft}
                             onChange={(event) => setDraft(event.target.value)}

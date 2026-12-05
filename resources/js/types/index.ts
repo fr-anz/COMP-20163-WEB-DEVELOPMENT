@@ -45,7 +45,7 @@ export type ProductSummary = {
 export type ProductDetail = ProductSummary & {
     story: string;
     has_3d: boolean;
-    weaver: { slug: string; display_name: string } | null;
+    weaver: { id: number; slug: string; display_name: string; photo_path: string | null } | null;
     images: { path: string }[];
 };
 

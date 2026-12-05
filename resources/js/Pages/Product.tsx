@@ -1,11 +1,12 @@
 import { Link } from '@inertiajs/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import { Paragraphs } from '@/components/Content';
 import Icon from '@/components/Icon';
 import StockChip from '@/components/StockChip';
+import { weaverPhoto } from '@/components/WeaverPortrait';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
-import { addToBag } from '@/lib/cart';
+import { addToBag, useCartBusy } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useMediaQuery } from '@/lib/useMediaQuery';
@@ -30,6 +31,17 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
     const { t } = useT();
     const [image, setImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
+    const [draft, setDraft] = useState('1');
+    useEffect(() => setDraft(String(quantity)), [quantity]);
+    // The add button shows it is working while the bag change is in flight (cart changes go
+    // one at a time, R7), instead of silently ignoring a second press.
+    const cartBusy = useCartBusy();
+    const [adding, setAdding] = useState(false);
+    useEffect(() => {
+        if (!cartBusy) {
+            setAdding(false);
+        }
+    }, [cartBusy]);
     const images = product.images.length > 0 ? product.images : [{ path: primaryImage }];
     const total = images.length;
     const price = money(product.price_centavos);
@@ -41,6 +53,13 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
     const focusToggle = useCallback(() => threeDButton.current?.focus(), []);
 
     const clamp = (value: number) => Math.max(1, Math.min(product.stock, value));
+    const commitDraft = () => {
+        const value = parseInt(draft, 10);
+        const next = clamp(Number.isNaN(value) ? 1 : value);
+        setQuantity(next);
+        setDraft(String(next));
+        return next;
+    };
     const showFiber = product.fiber !== 'other';
     const hasStory =
         product.weaver !== null || showFiber || product.community !== '' || product.region !== '' || product.technique !== '' || product.story.trim() !== '';
@@ -150,58 +169,73 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                     </>
                                 ) : (
                                     <form
-                                        className="flex flex-wrap items-end gap-3"
                                         onSubmit={(event) => {
                                             event.preventDefault();
-                                            addToBag(product.id, clamp(quantity));
+                                            if (cartBusy) {
+                                                return;
+                                            }
+                                            const next = commitDraft();
+                                            setAdding(true);
+                                            addToBag(product.id, next);
                                         }}
                                     >
-                                        <div>
-                                            <label className="field-label" htmlFor="product-qty">
-                                                {t('product.quantity')}
-                                            </label>
-                                            <div className="touch-stepper inline-flex h-11 items-stretch rounded-control border-[1.5px] border-line-strong bg-raised">
-                                                <button
-                                                    type="button"
-                                                    className="relative grid w-11 place-items-center rounded-l-[4px] hover:bg-inset disabled:cursor-not-allowed disabled:text-ink-2/50"
-                                                    aria-label={t('product.decrease')}
-                                                    disabled={quantity <= 1}
-                                                    onClick={() => setQuantity(clamp(quantity - 1))}
-                                                >
-                                                    <Icon name="minus" size={18} />
-                                                </button>
-                                                <input
-                                                    id="product-qty"
-                                                    name="quantity"
-                                                    inputMode="numeric"
-                                                    value={quantity}
-                                                    min={1}
-                                                    max={product.stock}
-                                                    onChange={(event) => {
-                                                        const value = parseInt(event.target.value, 10);
-                                                        setQuantity(Number.isNaN(value) ? 1 : clamp(value));
-                                                    }}
-                                                    className="w-10 border-x border-line bg-transparent text-center font-semibold tabular-nums focus:outline-none focus-visible:bg-info-bg"
-                                                    aria-describedby="product-qty-max"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className="relative grid w-11 place-items-center rounded-r-[4px] hover:bg-inset disabled:cursor-not-allowed disabled:text-ink-2/50"
-                                                    aria-label={t('product.increase')}
-                                                    disabled={quantity >= product.stock}
-                                                    onClick={() => setQuantity(clamp(quantity + 1))}
-                                                >
-                                                    <Icon name="plus" size={18} />
-                                                </button>
+                                        <div className="flex flex-wrap items-end gap-3">
+                                            <div>
+                                                <label className="field-label" htmlFor="product-qty">
+                                                    {t('product.quantity')}
+                                                </label>
+                                                <div className="touch-stepper inline-flex h-11 items-stretch rounded-control border-[1.5px] border-line-strong bg-raised">
+                                                    <button
+                                                        type="button"
+                                                        className="relative grid w-11 place-items-center rounded-l-[4px] hover:bg-inset disabled:cursor-not-allowed disabled:text-ink-2/50"
+                                                        aria-label={t('product.decrease')}
+                                                        disabled={quantity <= 1}
+                                                        onClick={() => {
+                                                            const next = clamp(quantity - 1);
+                                                            setQuantity(next);
+                                                            setDraft(String(next));
+                                                        }}
+                                                    >
+                                                        <Icon name="minus" size={18} />
+                                                    </button>
+                                                    <input
+                                                        id="product-qty"
+                                                        name="quantity"
+                                                        inputMode="numeric"
+                                                        value={draft}
+                                                        onChange={(event) => setDraft(event.target.value)}
+                                                        onBlur={commitDraft}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === 'Enter') {
+                                                                commitDraft();
+                                                            }
+                                                        }}
+                                                        className="w-10 border-x border-line bg-transparent text-center font-semibold tabular-nums focus:outline-none focus-visible:bg-info-bg"
+                                                        aria-describedby="product-qty-max"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="relative grid w-11 place-items-center rounded-r-[4px] hover:bg-inset disabled:cursor-not-allowed disabled:text-ink-2/50"
+                                                        aria-label={t('product.increase')}
+                                                        disabled={quantity >= product.stock}
+                                                        onClick={() => {
+                                                            const next = clamp(quantity + 1);
+                                                            setQuantity(next);
+                                                            setDraft(String(next));
+                                                        }}
+                                                    >
+                                                        <Icon name="plus" size={18} />
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <p id="product-qty-max" className="field-hint">
-                                                {t('product.up_to', { count: product.stock })}
-                                            </p>
+                                            <button type="submit" className="btn btn--primary btn--lg min-w-[200px] flex-1" aria-busy={adding || undefined} aria-disabled={cartBusy || undefined}>
+                                                <Icon name="bag" size={20} />
+                                                <span>{t('product.add_to_bag')}</span>
+                                            </button>
                                         </div>
-                                        <button type="submit" className="btn btn--primary btn--lg min-w-[200px] flex-1">
-                                            <Icon name="bag" size={20} />
-                                            <span>{t('product.add_to_bag_price', { price })}</span>
-                                        </button>
+                                        <p id="product-qty-max" className="field-hint">
+                                            {t('product.up_to', { count: product.stock })}
+                                        </p>
                                     </form>
                                 )}
                             </div>
@@ -254,9 +288,8 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                         {shippingRates.map((rate) => (
                                             <li key={rate.region} className="rounded-control border border-line px-3 py-2">
                                                 <span className="block font-semibold">{rate.label}</span>
-                                                <span className="text-ink-2">
-                                                    {money(rate.fee_centavos)} · {t(`shipping.days.${rate.region}`)}
-                                                </span>
+                                                <span className="block text-ink-2 tabular-nums">{money(rate.fee_centavos)}</span>
+                                                <span className="block text-caption text-ink-2">{t(`shipping.days.${rate.region}`)}</span>
                                             </li>
                                         ))}
                                     </ul>
@@ -274,7 +307,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             <div className="v3-museum__card">
                                 {product.weaver && (
                                     <div className="v3-museum__maker">
-                                        <img className="v3-museum__portrait" src="/assets/img/v3/weaver-portrait-1.webp" alt="" width="112" height="112" loading="lazy" />
+                                        <img className="v3-museum__portrait" src={weaverPhoto(product.weaver)} alt="" width="112" height="112" loading="lazy" />
                                         <div>
                                             <p className="v3-museum__label">{t('product.woven_by')}</p>
                                             <p className="v3-museum__name">{product.weaver.display_name}</p>
@@ -304,7 +337,6 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             </div>
                         </div>
                         <div className="v3-museum__story">
-                            <p className="v3-museum__eyebrow">{t('product.story_eyebrow')}</p>
                             <h2 id="story" className="v3-museum__title v3-gradient-text--diagonal">
                                 {t('product.story_heading', { name: product.name })}
                             </h2>

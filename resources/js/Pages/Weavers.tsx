@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import Icon from '@/components/Icon';
 import { weaverPhoto } from '@/components/WeaverPortrait';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { useT } from '@/lib/i18n';
@@ -18,7 +19,6 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
             <div className="v3 v3-page">
                 <section className="v3-intro" aria-labelledby="weavers-h">
                     <div className="v3-intro__text">
-                        <p className="v3-eyebrow">{t('weavers.eyebrow')}</p>
                         <h1 id="weavers-h" className="v3-intro__title v3-gradient-text--diagonal">
                             {t('weavers.title')}
                         </h1>
@@ -63,7 +63,7 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                                         {place !== '' && <p className="v3-profile__place">{place}</p>}
                                         {line !== '' && <p className="v3-profile__line">“{line}”</p>}
                                         <Link href={`/weavers/${encodeURIComponent(weaver.slug)}`} className="v3-read-link v3-profile__link" aria-label={t('weavers.read_story_of', { name: weaver.display_name })}>
-                                            <span>{t('weavers.read_story')}</span> <span aria-hidden="true">→</span>
+                                            <span>{t('weavers.read_story')}</span> <Icon name="arrow-right" size={16} />
                                         </Link>
                                     </li>
                                 );

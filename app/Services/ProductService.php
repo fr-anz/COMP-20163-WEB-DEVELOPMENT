@@ -246,7 +246,7 @@ final class ProductService
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . ', p.story, COALESCE(NULLIF(p.story_fil, \'\'), p.story) AS story_fil,
                     (p.three_config IS NOT NULL AND TRIM(p.three_config) <> \'\') AS has_3d,
-                    w.slug AS weaver_slug, w.display_name AS weaver_name
+                    w.id AS weaver_id, w.slug AS weaver_slug, w.display_name AS weaver_name, w.photo_path AS weaver_photo
              FROM products p
              LEFT JOIN weavers w ON w.id = p.weaver_id AND w.is_active = 1 AND w.slug <> :placeholder
              WHERE p.slug = :slug AND ' . self::VISIBLE . '
@@ -263,8 +263,10 @@ final class ProductService
         $product['story'] = (string) $row[$this->locale === 'fil' ? 'story_fil' : 'story'];
         $product['has_3d'] = (int) $row['has_3d'] === 1;
         $product['weaver'] = $row['weaver_slug'] === null ? null : [
+            'id' => (int) $row['weaver_id'],
             'slug' => (string) $row['weaver_slug'],
             'display_name' => (string) $row['weaver_name'],
+            'photo_path' => (string) $row['weaver_photo'] === '' ? null : (string) $row['weaver_photo'],
         ];
         $images = $this->pdo->prepare(
             'SELECT path FROM product_images WHERE product_id = :id
@@ -277,7 +279,7 @@ final class ProductService
     }
 
     /**
-     * Per-product procedural parameters, including for sold-out products;
+     * Per-product inspection parameters, including for sold-out products;
      * null for missing/inactive products and products without a config (R4).
      *
      * @return array<string, mixed>|null
@@ -295,7 +297,17 @@ final class ProductService
 
         $decoded = json_decode($config, true, 512, JSON_THROW_ON_ERROR);
 
-        return is_array($decoded) ? $decoded : null;
+        if (!is_array($decoded)) {
+            return null;
+        }
+
+        // Resolve at read time so previously seeded catalogs pick up shipped models.
+        if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)
+            && is_file(public_path("assets/models/{$slug}.glb"))) {
+            $decoded['model'] = "/assets/models/{$slug}.glb";
+        }
+
+        return $decoded;
     }
 
     /**

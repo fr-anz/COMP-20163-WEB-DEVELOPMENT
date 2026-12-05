@@ -1416,7 +1416,8 @@ vendor/bin/phpunit               # isolated first-boot/preservation tests
 ```
 ## 4. Git Workflow
 
-Single maintainer, convention only: GitHub enforces no branch rules (D10).
+Single maintainer, convention only (D10), except one GitHub ruleset ("Protect dev", 2026-12-05): `dev` cannot be deleted
+or force-pushed, so auto-deleting head branches after a release merge leaves it in place.
 
 - **Branches.** `main` is production: every push deploys after CI (README Deploy). `dev` is the
   integration/staging branch: CI runs, nothing deploys. Work happens on short-lived branches cut from
