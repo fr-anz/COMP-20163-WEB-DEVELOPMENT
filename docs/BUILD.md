@@ -9,6 +9,8 @@
 
 ---
 
+> **Migration (D11, 2026-12-01):** the app is being ported to Laravel + Inertia in `laravel/`. Phases L0–L8 and status: [MIGRATION.md](MIGRATION.md).
+
 ## 0. Workstreams (5 tracks)
 
 | Track | Owner focus | Owns |
@@ -1058,52 +1060,328 @@ Acceptance status:
 
 ### PRD 2.0 heritage expansion — planned milestones (M9–M15)
 
-Source: the group proposal (2026-11-14) → PRD 2.0. **None of M9–M15 is implemented.** Design: SDD §15;
+Source: the group proposal (2026-11-14) → PRD 2.0. **M9–M14 are implemented on `dev`; M15 is not.** Design: SDD §15;
 screens: DSD §4 "PRD 2.0 screens"; flows: USER-JOURNEY J1–J4. Order is a dependency order;
 M10, M12 and M14 can run in parallel once M9 lands. Each milestone keeps the §2 Definition of Done.
 
 #### M9 — Data model v2, migration and sample content (A lead, E content)
-- [ ] `003_heritage.sql` + `Initializer` column checks: weavers, categories, journal_articles,
-  order_events, payment_proofs; new product/order/order_item/stock_audit columns (SDD §15.2).
-- [ ] In-place v1 → v2 upgrade preserving inventory, orders and admins, with the status mapping
-  and placeholder-weaver rule (SDD §15.9); PHPUnit on a v1 fixture database.
-- [ ] Seed rewrite (N7): 4 native-fiber bags (buri, pandan, tikog or similar; no leather bodies),
-  ≥ 4 sample weavers from distinct communities, ≥ 3 journal articles with sources, 4 categories,
-  sample transfer accounts. Content written from proposal references; no real people (PRD §8).
+- [x] `003_heritage.sql` + `HeritageUpgrade` (`PRAGMA table_info` checks): weavers, categories,
+  journal_articles, order_events, payment_proofs; products/orders rebuilt (v1 CHECKs), new
+  order_item/stock_audit columns (SDD §5, §15.2).
+- [x] In-place v1 → v2 upgrade preserving inventory, orders and admins, with the status mapping
+  and placeholder-weaver rule (SDD §15.9); PHPUnit on a v1 fixture database (`HeritageUpgradeTest`).
+- [x] Seed rewrite (N7): Sinag buri, Lupa tikog, Tala abaca, Maya pandan (no leather bodies);
+  descriptions match the illustrations; 4 categories; 4 fictional weavers (Sampaloc Quezon, Basey
+  Samar, Catanduanes, Luisiana Laguna; originally Bohol, see content review); 3 journal articles; fictional transfer accounts (README). 3D viewer has
+  per-fiber plait/fibre textures.
+- [x] **Content review (#22, branch `docs/22-sourced-content`):** weaver stories (3 paragraphs),
+  three journal articles (357–383 words, 5–10 sources each) and the four product stories rewritten
+  from secondary sources fetched and read during the review; weavers stay fictional (invented
+  first names, no real person's name, photo or likeness). Shared format for M10/M13: stories and
+  bodies are plain text, paragraphs separated by one blank line, no HTML/Markdown; `sources` is one
+  line per source, `Author or Organisation. Title. Publisher, Year. URL` (`n.d.` when undated).
+  Technique for abaca corrected to "Handloom weaving" (sources describe handloom weaving, not a
+  named striped technique). Existing databases keep their old seed rows; only fresh installs (or an
+  owner-approved reseed) get the new content.
+- [ ] Owner's final truthfulness review of the M9 content (not run).
+- [x] v1 code adapted (owner's choice): `listing_status` replaces `is_active`; checkout places
+  `pending` card orders (`payment_status = paid`); admin flow pending → confirmed → packed →
+  shipped → delivered, cancel from confirmed/packed; admin-created products get the placeholder
+  weaver, listed on the dashboard until M13 adds reassignment.
 - **Done when:** fresh install and v1 upgrade both boot; existing tests pass; N7 counts hold.
 
+M9 evidence (2026-11-21, branch `feat/22-schema-v2`, PHP 8.5.12, SQLite 3.54.1):
+- [x] `vendor/bin/phpunit` → OK (122 tests, 903 assertions). New: v1 fixture upgrade (rows kept,
+  status/payment mapping, one `migrated from v1` event per order, categories, placeholder weaver,
+  v2 CHECKs, FK check, idempotent second boot) and rollback on a dangling FK; first boot N7 counts.
+- [x] `composer cs` and `composer lint` exit 0.
+- [x] A copy of the local `data/app.sqlite` (v1: 4 products, 0 orders, 1 admin) upgraded in place:
+  4 products `active` on the placeholder weaver, admin kept, `foreign_key_check` empty. The
+  original file was not touched.
+- [x] Fresh DB via `php -S` (`DB_DSN` to a temp file): `/`, `/products`, the four `/product/<slug>`
+  pages and `/admin/login` → 200; the 3D API returns `material` buri/tikog/abaca/pandan.
+- [ ] Not run: browser visual check of the fiber textures, admin flows at 360 px, and a manual
+  checkout. Patterned seed bodies keep their pattern texture; the fiber shows on trim and roughness.
+- [ ] Not run: production migration. Releasing `dev` → `main` deploys and upgrades the live
+  database on the next request; needs owner approval and a backup (M15).
+
+M9 content evidence (2026-11-21, branch `docs/22-sourced-content`):
+- [x] Sources consulted (all cited in `SampleContent::articles()`): National Museum of the
+  Philippines "Mats and Baskets"; PNS/BAFS 180:2016 abaca grading standard (PhilFIDA site);
+  RA 11700 (Lawphil); ILO (2023) and SWITCH-Asia (2024) on Basey tikog weaving; Philstar (2009
+  bayong exhibit; Freeman 2008 NCCA banig exhibit); Mangyan Heritage Center (bay-ong sinuluyan);
+  Kaagi "Banig: Reed Weaving"; ABS-CBN (2026) and Rappler (2026) on Sampaloc buri; Springer
+  (2026, abstract only) and Mata Asia Press Photo (2026) on Luisiana pandan; HABI Philippine
+  Textile Council (2025) on Panganiban handloom weaving; Daily Tribune (2026) on Catanduanes abaca.
+- [x] Community changes: Quezon narrowed to Sampaloc, Quezon (documented buri town); Basey, Samar
+  (tikog) and Catanduanes (abaca) confirmed; Bohol → Luisiana, Laguna for pandan (Bohol sources
+  found point to buri/raffia loom weaving; the only Bohol pandan reference was a DTI blog post,
+  while Luisiana's pandan weaving is documented). Slug/email renamed `carmen-bohol` →
+  `carmen-luisiana` in the follow-up PR (fresh installs; existing databases keep their rows).
+- [x] Not supported, so not claimed: a dated origin of the bayong, bayong etymology, waterproofing,
+  natural-dye claims for buri/pandan, and a long-standing abaca handloom tradition in Catanduanes
+  (sources describe 2025 training). DTI and PIA pages for Luisiana, PNA Baras and NCCA pages could
+  not be fetched (404/403) and are not cited.
+- [x] `FirstBootTest` asserts ≥ 2 well-formed source lines with URLs per published article, no `<`/`>`
+  or hard-wrapped lines in stories/bodies, distinct weaver communities, and no
+  placeholder/sample/demo/fictional/simulat wording in customer-facing seed text.
+
 #### M10 — Heritage storefront (C lead, A services, E content)
-- [ ] Material (fiber) and region filters (R2); shipping rates on product page (R3).
-- [ ] Museum-style story section (R29); products without 3D config hide the 3D control (R4).
-- [ ] Meet the Weavers list/profile (R30); Heritage Journal list/article (R31); header/footer links.
+- [x] Material (fiber) and region filters (R2), allowlisted to values active bags carry and combined with
+  search/category/sort/Hide sold-out/pagination; shipping rates on the product page from `ShippingService` (R3).
+- [x] Museum-style story section (R29; only an active, public weaver is shown or linked, never the placeholder);
+  products without a 3D config drop the 3D control and `/api/product/{slug}/3d` answers 404 (R4).
+- [x] Meet the Weavers list/profile (R30); Heritage Journal list/article (R31); header, drawer and footer links.
+  Title/description/canonical/OG on every new page, indexable (R26). Home material scenes now use `products.fiber`.
+- [ ] N9: new strings are English only until M14 builds the Translator (listed in the M10 PR for M14).
+- [ ] Content: weaver stories, article bodies and sources are still the M9 placeholders (content review open in M9).
 - **Done when:** R2–R4, R29–R31 verified at 1440/768/360 px, keyboard and no-JS; review-screen guide applied.
 
+M10 evidence (2026-11-21, branch `feat/23-heritage-storefront`, PHP 8.5.12, SQLite 3.54.1):
+- [x] Tests first: the new tests failed before implementation (`vendor/bin/phpunit` → 9 errors, 2 failures:
+  missing `WeaverDirectoryService`, `JournalService`, `macros/content.twig`, `fiber`/`story` keys).
+- [x] `vendor/bin/phpunit` → OK (214 tests, 1741 assertions). New: `ProductServiceTest` (fiber/region allowlist and
+  combination with q/category/sort/hide sold-out/page, unknown and array values ignored, options from active bags
+  only, `byFiber`, `byWeaver` excludes pending/deactivated, story fields, weaver null when deactivated or the
+  placeholder, NULL/blank `three_config` → no config and `has_3d` false), `WeaverDirectoryServiceTest`,
+  `JournalServiceTest` (drafts hidden), `ContentMacrosTest` (paragraphs/sources escaped, only http(s) links), and
+  `HeritagePagesTest` (real controllers + Twig: weaver/journal pages, 404s, meta/OG, story, rates, 3D control and
+  config 404, filter options and pagination URL).
+- [x] `composer cs` and `composer lint` exit 0.
+- [x] HTTP smoke on a fresh temp DB (`DB_DSN=sqlite:/tmp/habi-m10/app.sqlite php -S 127.0.0.1:8110 -t public
+  public/index.php`, curl; fixtures set with `sqlite3`: placeholder weaver owning Maya with `three_config` NULL,
+  Rosa deactivated, one draft article, an article body with `<script>` and two sources, a two-paragraph Tala story),
+  53/53 checks passed: `/`, `/products`, `/weavers`, `/journal`, `/weavers/nena-quezon`,
+  `/journal/history-of-the-bayong`, both product pages and Sinag's 3D API → 200; `/weavers/rosa-basey`,
+  `/weavers/unassigned`, unknown weaver/article, the draft and Maya's 3D API → 404; `fiber=abaca` + Bicol region +
+  Hide sold-out → "1 bag" with both options selected; `fiber=leather&region=Nowhere` ignored ("4 bags"); Tala shows
+  the Lorna profile link, both story paragraphs, the four R12 rates and the 3D toggle; Maya has no `data-view*`,
+  import map or placeholder name and keeps its image; the weaver list omits Rosa and the placeholder; profile shows
+  "Bags by Nena" and `og:type` profile; the article escapes the script, links the source with `rel="noopener"`, has
+  `og:type` article; the draft is absent from `/journal`; all four new pages have canonical and description and no
+  `noindex`; header/footer link Weavers, Journal and Track order; home fiber scenes link to real bags. `/track`,
+  `/cart`, `/admin/login`, `/weaver/login` → 200. Server log had no PHP warnings; the server was stopped.
+- [x] No-JS: every new page and the filters are server-rendered GET pages (checked in the curl output); the
+  filter form keeps its Apply button. Template classes were checked against `app.css` with a script.
+- [ ] Not run: browser review at 1440/768/360 px with the review-screen guide, keyboard-only pass and reduced
+  motion (no browser in this environment); the `product.js` no-3D branch was only syntax-checked (`node --check`).
+
 #### M11 — Checkout v2, order lifecycle and tracking (A lead, C UI)
-- [ ] Payment method choice: COD, transfer with proof upload (N11), card simulator (R13, R14).
-- [ ] Placement as `pending` with method/status, weaver item snapshots, events (R15, R44).
-- [ ] Confirmation additions (R16); `/track` with email check and throttle (R32).
-- [ ] Concurrency test re-run for all methods (R15).
+- [x] Payment method choice: COD, transfer with proof upload (N11), card simulator (R13, R14).
+  `POST /checkout/payment`; `PaymentProofService` stages proofs in `data/proofs/tmp/`, copies
+  them to `data/proofs/` inside placement; no route serves proofs (admin view is M13).
+- [x] Placement as `pending` with method/status, weaver item snapshots, events (R15, R44); admin
+  advance/cancel also write events. Deviations in SDD §15.6 (audit reason, active-weaver rule).
+- [x] Confirmation additions (R16); `/track` with email check and throttle (R32), `noindex`;
+  footer "Track order" link.
+- [x] Concurrency test re-run for all methods (R15): PHPUnit and HTTP (evidence below).
+- [ ] N9: new strings are English only until the M14 Translator exists; listed in the PR body.
 - **Done when:** J1 completes with each method; J2 v2 edge cases land on designed screens; no oversell.
 
+M11 evidence (2026-11-21, branch `feat/24-checkout-v2`, PHP 8.5.12, SQLite 3.54.1):
+- [x] `vendor/bin/phpunit` → OK (142 tests, 1084 assertions). New: `PlacementV2Test` (COD/transfer/
+  card statuses, weaver snapshots, opening events, proof stored only on commit and removed on
+  rollback, invalid transfer inputs, `is_available`, six concurrent processes per method → one
+  order, stock 0), `PaymentProofServiceTest`, `TrackingServiceTest` (wrong email = unknown
+  reference, private fields absent, throttle and scoped key), `CheckoutV2FlowTest`, and admin events
+  in `AdminOrderServiceTest`.
+- [x] `composer cs` and `composer lint` exit 0.
+- [x] HTTP smoke on a temp DB (`DB_DSN=sqlite:/tmp/habi-m11/db/app.sqlite php -S 127.0.0.1:8111 -t
+  public public/index.php`, curl with cookie jar + CSRF):
+  - COD: payment 303 → review ("Cash on delivery") → `/order/H-20261121-0001`; confirmation
+    shows the copyable reference, "Cash on delivery", "Unpaid", cash note and `/track` link.
+  - Transfer + `tiny.png` + `GC-445566`: → `H-20261121-0002` `pending/transfer/for_verification`,
+    one `payment_proofs` row, file in `data/proofs/`, `tmp/` empty. A PHP file named `.png` →
+    payment 422 "Upload a JPG, PNG or WebP image."; a 2.2 MB file → "The image is larger than
+    2 MB."; both keep the transfer radio and sender reference, Review redirects back, no order.
+    `/uploads/<proof>`, `/proofs/…`, `/data/proofs/…` and encoded traversal → 404.
+  - Card `4242 4242 4242 4242` → `H-20261121-0003` `pending/card/paid`, last4 4242, Visa;
+    `…0002` → 422 "Card declined — try another card…"; `…9995` → 422 "Insufficient funds…";
+    no order for either; the card radio stays selected.
+  - `/track`: `noindex`; lowercase reference + uppercase email → 200 with chips, items, total,
+    city/region and timeline, no address/phone/name; wrong email and unknown reference → 404
+    with identical pages; blank → 422; 5th failure → 429 `Retry-After: 60`, then a correct lookup
+    is also 429; no CSRF → 403. After an admin confirm the timeline adds "Order confirmed".
+  - Admin: confirming the COD order writes `status pending → confirmed` (admin, id 1); confirming
+    the transfer order is refused "cannot be confirmed until its payment is verified".
+  - Race: stock 1, six sessions at Review per method, six parallel Place → exactly one order per
+    method (`H-…-0004/5/6`), five redirected to the bag with "Only 0 of Maya Clutch left…",
+    stock 0, losers' staged proofs deleted.
+  - Pages contain no "simulat"/"demo" text (N3, D7).
+- [ ] Not run: browser visual review at 1440/768/360 px (review-screen guide), keyboard-only and
+  no-JS purchase in a real browser, screen reader check of the method radios/timeline. No
+  browser was available in this environment.
+- [ ] Not run: production migration/deploy (no schema change in M11).
+
 #### M12 — Weaver module (D lead, A services)
-- [ ] Weaver auth with scoped throttle (R34); `WeaverAuthMiddleware`; ownership filters (N10).
-- [ ] Profile (R35), listings with pending review (R36), stock/availability with audit (R37),
-  own order items (R38), earnings summary (R39).
-- [ ] Ownership tests: every weaver route returns 404 for another weaver's resource.
+- [x] Weaver auth with scoped throttle (R34); `WeaverAuthMiddleware`; ownership filters (N10).
+  `AuthService` keys are `admin:`/`weaver:`-prefixed before hashing; deactivated weavers fail with the
+  generic error; sign-in/out regenerate the session ID and CSRF token; one staff role per session.
+- [x] Profile (R35), listings with pending review (R36), stock/availability with audit (R37),
+  own order items (R38), earnings summary (R39). Weaver pages are `noindex` (R26). Deviations: SDD §15.1, §15.7.
+- [x] Ownership tests: every weaver route returns 404 for another weaver's resource
+  (`WeaverRoutesTest` fails if a route is added without being listed and tested).
+- [ ] N9: weaver strings are English only until M14 builds the Translator (listed in the M12 PR for M14).
 - **Done when:** J4 passes on a 360 px phone viewport; N10 tests green.
 
+M12 evidence (2026-11-21, branch `feat/25-weaver-module`, PHP 8.5.12, SQLite 3.54.1):
+- [x] Tests first: the new tests failed before implementation (`vendor/bin/phpunit` → 57 errors,
+  1 failure: missing `attemptWeaver`, `adjustAsWeaver`, weaver classes).
+- [x] `vendor/bin/phpunit` → OK (180 tests, 1411 assertions). New: `AuthServiceTest` (weaver sign-in,
+  deactivated/unusable hash generic, role-scoped keys), `WeaverAuthMiddlewareTest` (encoded paths, admin
+  session refused, deactivated signed out, `/weavers` public), `WeaverProductServiceTest`, `WeaverStockTest`,
+  `WeaverOrderServiceTest` (no customer contact/address, earnings buckets, shipping and rejected/cancelled
+  excluded, period), `WeaverRoutesTest` (route list equals the tested list; 11 foreign/missing resource cases
+  → 404 with no row or audit change; every protected route redirects signed-out, admin-only and deactivated
+  sessions; own pages noindex and own rows only; create, edit, archive, availability, audited stock; deactivated
+  listing unchanged; profile scoped; login generic/throttled/one role).
+- [x] `composer cs` and `composer lint` exit 0.
+- [x] HTTP smoke, `DB_DSN=sqlite:/tmp/habi-m12/app.sqlite php -S 127.0.0.1:8112 -t public public/index.php`
+  (fresh temp DB; weaver hashes set with `sqlite3`; one weaver deactivated; two orders inserted with
+  `order_items.weaver_id` because placement snapshots are M11), curl with cookie jar and CSRF token:
+  bad password and deactivated weaver → 303, then 422 "Invalid email or password."; 5 failures → 429 lockout,
+  correct password still locked; good login → 303 `/weaver`, dashboard 200 with `X-Robots-Tag` and robots meta
+  `noindex, nofollow`; profile edit with photo → 303, only own row changed; add listing (form also sent another
+  `weaver_id` and `listing_status=active`) → own row `pending_review`, `three_config` NULL, SKU `HBI-W2-…`,
+  absent from `/products?q=` and `/product/<slug>` 404; stock 6 → 8 → 303 with a `stock_audit` row
+  (`weaver_id` 2, `admin_id` NULL), admin audit shows "by Rosa of Basey"; Mark sold out → stock API 0;
+  own orders list/detail without customer name/email/address; earnings ₱3,450 earned and "100%"; empty period;
+  another weaver's product (edit/archive/adjust/review GET; update/archive/availability/stock POST) and order
+  → 404 with the row unchanged; POST without CSRF → 403; weaver deactivated mid-session → 303 sign-in;
+  logout → 303 and the old token 403; admin sign-in ends the weaver session and the reverse. Re-run on a
+  fresh temp DB after the last code change with the same results; server log had no PHP warnings; the
+  server was stopped and the smoke uploads (gitignored `data/uploads/`) removed.
+- [ ] Not run: browser check of J4 at 360/768/1440 px (no browser in this environment) and the review-screen
+  guide; the "stock update < 30 s" timing. Templates use only classes present in `app.css` and the admin
+  shell's horizontal nav and scrolling tables.
+
 #### M13 — Admin v2 (D lead, A services)
-- [ ] Dashboard order/sales summaries (R18); order list filters and merged status/payment
-  transitions with reasons and events (R22); proof viewing (N11).
-- [ ] Weaver accounts and listing approval (R40); categories (R41); customer records (R42);
+- [x] Dashboard order/sales summaries (R18); order list filters and merged status/payment
+  transitions with reasons and events (R22); proof viewing (N11). Sales = order totals of
+  non-rejected, non-cancelled orders by UTC placement date. Deviations: SDD §15.3, §15.4.
+- [x] Weaver accounts and listing approval (R40); categories (R41); customer records (R42);
   journal and weaver-profile content management (R43); product form v2 fields (R20, R23).
+  Category rule: no deactivation while the category has active or pending-review products.
+  Content is plain text (HTML refused). Listing deactivation has no stored note (no column).
+- [x] N9: admin strings are exempt; no new customer-facing template strings. The admin-entered
+  reject reason is shown on tracking as entered (not translated).
 - **Done when:** J3 passes end to end, including reject/cancel stock restores and audit rows.
 
+M13 evidence (2026-11-21, branch `feat/26-admin-v2`, PHP 8.5.12, SQLite 3.54.1):
+- [x] Tests first: with only the new tests in place, `vendor/bin/phpunit` → 245 tests, 24 errors,
+  4 failures (missing `AdminWeaverService`, `CategoryService`, `CustomerService`,
+  `AdminJournalService`, `PlainText`, transitions); `OrderTransitionTest` alone against the old
+  `OrderService` → 13 tests, 11 errors, 2 failures.
+- [x] `vendor/bin/phpunit` → OK (306 tests, 2208 assertions). New: `OrderTransitionTest` (reject
+  restores stock with `order_rejected:` audit rows and an event with the reason; reasons required;
+  reject only from pending, cancel only from confirmed/packed; rollback when the second audit insert
+  fails; accept → confirmable, proof reviewed; refuse with reason blocks confirm, then reject;
+  payment actions refused for COD/card/rejected; COD paid only from shipped/delivered; stale
+  `expected` state writes nothing; events oldest first; payment/method filters; dashboard
+  counts and sales), `AdminWeaverServiceTest` (entered/generated password signs in through
+  `AuthService`; duplicate email, short password, HTML story refused; deactivated weaver cannot sign
+  in until reactivated; reset invalidates the old password; seeded `!` hash replaced; placeholder
+  never listed or changeable), `CategoryServiceTest`, `CustomerServiceTest`,
+  `AdminJournalServiceTest`, `AdminProductV2Test` (weaver required and never the placeholder for new
+  products; inactive category refused unless current; NULL 3D config; reassignment leaves the
+  dashboard list; approve/deactivate), `PlainTextTest`, `AdminRoutesTest` (route list equals the
+  tested list; all 34 routes redirect signed-out and weaver-only sessions with no writes; proof
+  200 `image/png` + `nosniff` + `no-store` with identical bytes for admins, 404 for COD order,
+  unknown order and missing file; detail shows only allowed actions; reject via form needs a
+  reason (422 dialog) then restores stock; stale payment form refused; generated password shown
+  once and never kept in feedback; approve; escaped customer name; 18 admin screens render 200
+  with `noindex`). Updated: `AdminOrderServiceTest` (cancel takes a reason),
+  `AdminProductServiceTest` (form posts weaver/category ids; nothing lands on the placeholder).
+- [x] `composer cs` and `composer lint` exit 0.
+- [x] HTTP smoke, `DB_DSN=sqlite:/tmp/habi-m13/app.sqlite php -S 127.0.0.1:8113 -t public public/index.php`
+  (fresh temp DB, `ADMIN_SEED_*` exported, no `.env`), curl with cookie jars and CSRF tokens:
+  storefront transfer checkout with a PNG proof → `H-20261121-0001` pending/for_verification;
+  dashboard "Payments to verify" 1; proof route 200 `image/png`, `nosniff`, `no-store`, bytes equal
+  to the upload; anonymous proof → 303 `/admin/login`; Confirm before payment refused (state
+  unchanged); Accept → paid, proof reviewed by admin 1; confirmed → packed → shipped → delivered;
+  seven `order_events` rows (customer ×2, admin ×5). COD order rejected without reason → 303 back
+  to the dialog, unchanged; with "Outside our delivery area" → rejected, `rejection_reason` set,
+  stock 17 → 18 with `order_rejected: H-20261121-0002` (admin 1), event note set, reason visible on
+  `/track`. COD Mark paid while pending refused; after delivery → paid. Confirmed COD order
+  cancelled with a reason → stock 5 → 6 (`order_cancelled: H-20261121-0004`); a stale status form
+  afterwards → "changed … Review it again." Weaver created with an empty password → 16-character
+  temporary password in the next flash only; password set to an entered one → the generated one
+  fails and the new one signs in at `/weaver/login`; listing submitted (pending_review, absent
+  from `/products?q=`), shown under Products → Pending review, Approve → active and listed on
+  `/products`; second Approve refused; weaver deactivated → session redirected to sign-in and
+  sign-in fails; reactivated. Admin product with weaver, category, heritage fields and no 3D →
+  `three_config` NULL, active; new-product weaver list excludes the placeholder. Tote
+  deactivation refused ("still has 3 live products"); an empty new category deactivated. Journal
+  article with HTML refused; plain article with an https source created and published
+  (`published_at` set). 19 admin pages 200; customer detail lists the orders; POST without CSRF
+  → 403. No PHP warnings in the server log; server stopped; smoke files under the gitignored
+  `data/proofs/` and `data/uploads/` removed.
+- [ ] Not run: browser check of J3 at 360/768/1440 px and the review-screen guide (no browser in
+  this environment); the PRD §7 "admin adds a product in < 2 min" timing. Templates use only
+  classes present in `app.css` (checked with a script against the stylesheet).
+- Found, not fixed (M10 scope): `GET /api/product/{slug}/3d` answers 500 for a product with
+  `three_config` NULL (`ProductService::get3dConfig()` JSON-decodes an empty string); SDD §15.3
+  expects JSON 404. Weaver-created listings (M12) already have NULL configs. Resolved after M13: bags of a
+  deactivated weaver are now hidden from the storefront, cart and checkout (owner decision; the
+  placeholder weaver is exempt), see SDD §15.3 and `DeactivatedWeaverVisibilityTest`.
+
 #### M14 — English/Filipino (E lead, C UI)
-- [ ] `Translator`, `LocaleMiddleware`, `POST /lang`, catalogs `lang/en.php` + `lang/fil.php` (R33, N9).
-- [ ] All storefront and checkout templates/JS strings moved to keys; `*_fil` content fallback; `<html lang>` (R26).
-- [ ] Catalog parity test; Filipino copy reviewed by a fluent Filipino speaker.
+- [x] `Translator`, `LocaleMiddleware`, `POST /lang` (CSRF, session `lang` + one-year `habi_lang` cookie,
+  same-origin return path only), catalogs `lang/en.php` + `lang/fil.php` (R33, N9). Header EN | FIL form
+  (beside search from 768 px, mobile menu, footer as the narrow no-JS fallback).
+- [x] Storefront, checkout, confirmation, tracking, error/CSRF pages and customer JS (`cart.js`, `checkout.js`,
+  `product.js`, `viewer3d.js` labels) take their words from the catalogs; customer messages raised by services
+  (cart, shipping, payment simulator, proofs/uploads, order placement, tracking) go through the Translator.
+  The M10, M11 strings listed in PRs #36 and #33 are in both catalogs. `*_fil` content falls back to English
+  (`COALESCE(NULLIF(x_fil, ''), x)` in `ProductService`, `WeaverDirectoryService`, `JournalService`);
+  `<html lang>` follows the language (R26). No `hreflang`: both languages share one URL.
+- [x] Catalog parity test and leftover-string scan (`tests/I18n`). Weaver (M12, PR #34 list) and admin screens
+  stay English: PRD R33 lets those modules stay English-only, N9 covers customer-facing strings, and
+  `LocaleMiddleware` forces `en` on `/admin` and `/weaver`.
+- [ ] Filipino copy reviewed by a fluent Filipino speaker (PRD §10; the maintainer wrote it). Required before M15.
+- [ ] Filipino content: no seeded `*_fil` content yet (sample content untouched), so content pages show English.
 - **Done when:** every storefront page works in both languages; no hard-coded customer strings remain.
+
+M14 evidence (2026-11-21, branch `feat/27-english-filipino`, PHP 8.5.12, SQLite 3.54.1):
+- [x] Tests first for the core: with only `TranslatorTest`, `LocaleMiddlewareTest`, `LanguageSwitchTest` and the
+  `tests/I18n` tests in place, `vendor/bin/phpunit` stopped in the bootstrap (`Class "Habi\Support\Translator" not
+  found`); `HardcodedStringsTest` against the untouched templates/JS reported 812 leftovers. `LocalizedContentTest`,
+  `TranslationExtensionTest` and `FilipinoPagesTest` were written alongside the implementation.
+- [x] `vendor/bin/phpunit` → OK (362 tests, 2875 assertions). New: `TranslatorTest` (placeholders, unknown locale →
+  `en`, missing `fil` key → English outside strict mode, strict mode throws, plurals, JS dictionary),
+  `TranslationExtensionTest` (escaping, `t_html` markup, Filipino month names, `i18n_json` cannot close `<script>`),
+  `LocaleMiddlewareTest` (default, cookie, session over cookie, no session → cookie, invalid values, staff paths English),
+  `LanguageSwitchTest` (session + cookie flags, `Secure` on HTTPS, unknown language → `en`, 12 unsafe return
+  values → `/`), `LocalizedContentTest` (`*_fil` used in Filipino, NULL/empty → English, English never shows
+  Filipino, default locale from the request), `FilipinoPagesTest` (home, catalog with filters, product, weavers,
+  weaver, journal, article, cart, track, checkout shipping/payment errors, review, confirmation, tracking result:
+  `<html lang="fil">`, Filipino words and errors, none of 16 English UI phrases), `CatalogParityTest` (same keys,
+  same placeholders, every referenced key exists) and `HardcodedStringsTest` (heuristic documented in the test).
+  Strict mode is on for the whole suite. One assertion changed: `HeritagePagesTest` expects `Free above ₱5,000.`
+  instead of `Free above &#8369;5,000.` (same text; the peso sign now comes from the catalog as a character).
+- [x] `composer cs` and `composer lint` exit 0; `node --check` on `cart.js`, `checkout.js`, `product.js`,
+  `viewer3d.js`, `storefront.js` passes.
+- [x] HTTP smoke on a fresh temp DB (`DB_DSN=sqlite:/tmp/habi-m14/app.sqlite php -S 127.0.0.1:8114 -t public
+  public/index.php`, `ADMIN_SEED_*` exported, no `.env`), curl with cookie jars, 148/148 checks passed:
+  `POST /lang` without a token → 403; with a token → 303 to `/products?fiber=abaca&sort=price_asc` and
+  `Set-Cookie: habi_lang=fil; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly`; return values
+  `https://evil.example/`, `//evil.example/x`, `/\evil.example`, `javascript:alert(1)` and `/lang` → `Location: /`.
+  The choice persists on the next requests in the same session and with only the `habi_lang=fil` cookie.
+  In `en` and `fil`: `/`, `/products`, `/products?fiber=abaca&region=Bicol&sort=price_desc&hide_sold_out=1`,
+  `/products?q=zzzz` (empty state), a product, `/cart`, `/track`, `/weavers`, a weaver, `/journal`, an article →
+  200, unknown page and product → 404, all with the matching `<html lang>`. Checkout in both languages: shipping
+  errors 422, payment with no method, transfer without reference/proof, invalid card, declined
+  (`4000 0000 0000 0002`) and insufficient funds (`4000 0000 0000 9995`) → 422 each, then COD → review 200 →
+  place → confirmation 200; `/track` blank fields, unknown order (404) and the placed order (200, timeline).
+  Filipino pages were grepped (scripts removed) for 19 English UI phrases (Add to bag, The collection, Your bag,
+  Track order, Secure checkout, Enter your, Choose a, Thank you, Order placed, …): none; Filipino error texts
+  present. `/admin/login` stays English with a Filipino session. No PHP warnings in the server log; the server
+  was stopped.
+- [ ] Not run: browser review at 1440/768/360 px with the review-screen guide (header width with the EN | FIL
+  control, footer control on brown), keyboard pass and the JS paths in a browser (toasts, copy buttons, viewer
+  announcements in Filipino) — no browser in this environment; the scripts were only syntax-checked and the
+  dictionary checked in rendered HTML.
+- [ ] Not run: fluent Filipino review (see checklist).
 
 #### M15 — Evaluation, refinement and redeploy (all)
 - [ ] Choose the evaluation instrument and respondent groups (PRD §10); seed evaluation accounts (N12).
@@ -1173,4 +1451,4 @@ Single maintainer, convention only: GitHub enforces no branch rules (D10).
 | Cross-weaver data leaks | SQL-level ownership filters + 404 tests on every weaver route (N10) |
 | Unverified transfer orders hold stock indefinitely | Dashboard "Payments to verify" count; admin rejects stale orders manually (PRD §8: manual statuses) |
 | Sample content mistaken for real weavers or uses real people | PRD §2/§8 truthfulness rule; illustrated portraits; sources cited; content review in M9 |
-| Filipino copy quality | A fluent Filipino speaker reviews `lang/fil.php` and content before M15 |
+| Filipino copy quality | A fluent Filipino speaker reviews `lang/fil.json` and content before M15 |

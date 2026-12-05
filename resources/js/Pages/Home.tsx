@@ -1,0 +1,339 @@
+import { Link, usePage } from '@inertiajs/react';
+import { useRef, useState } from 'react';
+import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
+import StorefrontLayout from '@/layouts/StorefrontLayout';
+import { money } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+import type { Article, Meta, ProductSummary, SharedProps } from '@/types';
+
+type Props = {
+    meta: Meta;
+    featuredProducts: ProductSummary[];
+    materialsSeen: Record<string, { slug: string; name: string } | null>;
+    total: number;
+    articles: Article[];
+};
+
+const IMG = '/assets/img/v3';
+
+/** Position in 1440 px design pixels; see .v3-art in habi-v3.css. */
+const at = (x: number, y: number, w: number, h: number, extra: Record<string, number> = {}) =>
+    ({ '--x': x, '--y': y, '--w': w, '--h': h, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [`--${k}`, v])) }) as CSSProperties;
+
+// Hero collage behind the white panel (grayscale, under a 90% white veil).
+const COLLAGE: { src: string; box: [number, number, number, number]; flip?: boolean }[] = [
+    { src: 'hero-collage-1', box: [835, -5, 764, 509] },
+    { src: 'hero-collage-2', box: [0, 0, 431, 324] },
+    { src: 'hero-collage-3', box: [0, 310, 413, 310] },
+    { src: 'hero-collage-4', box: [431, -5, 341, 256] },
+    { src: 'hero-collage-1', box: [624, 504, 816, 544] },
+    { src: 'hero-collage-5', box: [717, 376, 324, 407] },
+    { src: 'hero-collage-6', box: [772, 176, 139, 200], flip: true },
+    { src: 'hero-collage-7', box: [-17, 579, 670, 444] },
+    { src: 'hero-collage-7', box: [431, 250, 341, 226] },
+    { src: 'hero-collage-8', box: [350, 324, 367, 262] },
+    { src: 'hero-collage-9', box: [772, 0, 141, 176] },
+];
+
+// The four framed words around the bag: card box and label offset.
+const CARDS: { key: string; box: [number, number, number, number]; label: [number, number] }[] = [
+    { key: 'fiber', box: [81, 162, 350, 262], label: [11, 171] },
+    { key: 'local', box: [913, 162, 354, 217], label: [160, 125] },
+    { key: 'craft', box: [207, 548, 215, 251], label: [28, 0] },
+    { key: 'artist', box: [1032, 455, 317, 398], label: [22, -3] },
+];
+
+// Meet the weavers: an orange textured panel behind each offset photo.
+const WEAVER_PHOTOS: { back: string; backBox: [number, number, number, number]; photo: string; box: [number, number, number, number]; focus?: string }[] = [
+    { back: 'texture-orange-5', backBox: [63, 143, 474, 266], photo: 'weavers-photo-2', box: [104, 51, 466, 309] },
+    { back: 'texture-orange-4', backBox: [664, 0, 267, 401], photo: 'weavers-photo-1', box: [619, 45, 267, 401] },
+    { back: 'texture-orange-3', backBox: [980, 88, 371, 281], photo: 'weavers-photo-3', box: [1016, 42, 371, 281] },
+    { back: 'texture-orange-2', backBox: [300, 446, 283, 356], photo: 'weavers-photo-4', box: [262, 486, 283, 356] },
+    { back: 'texture-orange-1', backBox: [619, 528, 507, 314], photo: 'weavers-photo-5', box: [664, 486, 507, 314], focus: '50% 17%' },
+];
+
+// Materials and origin carousel: artwork id (as in StorefrontController::MATERIAL_FIBERS),
+// its fiber and the tilted chips. The faded side swatches are the previous and next slides.
+const MATERIALS: { id: string; fiber: string; chips: { src: string; style: CSSProperties }[] }[] = [
+    {
+        id: 'fiber',
+        fiber: 'tikog',
+        chips: [
+            { src: 'chip-1', style: { right: '2%', top: '106%', width: 'calc(180 * var(--u))', aspectRatio: '180 / 128', borderRadius: 16, transform: 'rotate(7.9deg)' } },
+            { src: 'chip-2', style: { left: '4%', top: '125%', width: 'calc(211.7 * var(--u))', aspectRatio: '212 / 203', borderRadius: 28, transform: 'rotate(-9.92deg)' } },
+        ],
+    },
+    {
+        id: 'strip',
+        fiber: 'buri',
+        chips: [
+            { src: 'chip-3', style: { left: '6%', top: '108%', width: 'calc(178.6 * var(--u))', aspectRatio: '179 / 238', borderRadius: 39, transform: 'rotate(-11.28deg)' } },
+            { src: 'texture-orange-2', style: { right: '3%', top: '120%', width: 'calc(201.6 * var(--u))', aspectRatio: '201 / 252', borderRadius: 25, transform: 'rotate(16.25deg)' } },
+        ],
+    },
+    {
+        id: 'yarn',
+        fiber: 'pandan',
+        chips: [
+            { src: 'chip-4', style: { left: '5%', top: '118%', width: 'calc(302.4 * var(--u))', aspectRatio: '303 / 216', borderRadius: 35, transform: 'rotate(-14.02deg)' } },
+            { src: 'texture-orange-1', style: { right: '3%', top: '104%', width: 'calc(218.9 * var(--u))', aspectRatio: '1', borderRadius: 32, transform: 'rotate(13.17deg)' } },
+        ],
+    },
+    {
+        id: 'loom',
+        fiber: 'abaca',
+        chips: [{ src: 'texture-orange-3', style: { right: '3%', top: '98%', width: 'calc(302.4 * var(--u))', aspectRatio: '305 / 231', borderRadius: 41, transform: 'rotate(14.12deg)' } }],
+    },
+];
+
+const WAVES = ['band-wave-1', 'band-wave-2', 'band-wave-3', 'band-wave-2'];
+
+const Chevron = ({ flip }: { flip?: boolean }) => (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
+        <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+);
+
+/**
+ * One fiber at a time. The faded swatches either side are the previous and next
+ * fibers and act as controls; the side arrows, swipe and the arrow keys also move it.
+ */
+function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsSeen'] }) {
+    const { t } = useT();
+    const [active, setActive] = useState(0);
+    const [direction, setDirection] = useState<'next' | 'prev'>('next');
+    const swipeStart = useRef<number | null>(null);
+    const total = MATERIALS.length;
+    const neighbour = (offset: number) => MATERIALS[(active + offset + total) % total];
+    const go = (index: number, dir: 'next' | 'prev') => {
+        setDirection(dir);
+        setActive((index + total) % total);
+    };
+    const step = (offset: 1 | -1) => go(active + offset, offset === 1 ? 'next' : 'prev');
+
+    const material = MATERIALS[active];
+    const prev = neighbour(-1);
+    const next = neighbour(1);
+    const seen = materialsSeen[material.id];
+    const name = (item: (typeof MATERIALS)[number]) => t(`fiber.${item.fiber}`);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            step(event.key === 'ArrowRight' ? 1 : -1);
+        }
+    };
+    const onPointerDown = (event: PointerEvent) => {
+        swipeStart.current = event.pointerType === 'mouse' ? null : event.clientX;
+    };
+    const onPointerUp = (event: PointerEvent) => {
+        if (swipeStart.current === null) return;
+        const delta = event.clientX - swipeStart.current;
+        swipeStart.current = null;
+        if (Math.abs(delta) > 40) step(delta < 0 ? 1 : -1);
+    };
+
+    return (
+        <div className="v3-carousel" role="region" aria-roledescription={t('home.carousel')} aria-label={t('home.materials_carousel')} onKeyDown={onKeyDown}>
+            <article
+                className="v3-band"
+                data-dir={direction}
+                aria-roledescription={t('home.slide')}
+                aria-labelledby={`material-${material.id}`}
+                aria-describedby="material-count"
+            >
+                <img className="v3-band__wave" src={`${IMG}/${WAVES[active]}.svg`} alt="" aria-hidden="true" loading="lazy" />
+                <div className="v3-band__frame" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => (swipeStart.current = null)}>
+                    <button type="button" className="v3-band__side v3-band__side--left" onClick={() => step(-1)} aria-label={t('home.material_prev', { name: name(prev) })} tabIndex={-1}>
+                        <img src={`${IMG}/material-${prev.id}.webp`} alt="" loading="lazy" decoding="async" />
+                    </button>
+                    <img key={material.id} className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" decoding="async" draggable={false} />
+                    <button type="button" className="v3-band__side v3-band__side--right" onClick={() => step(1)} aria-label={t('home.material_next', { name: name(next) })} tabIndex={-1}>
+                        <img src={`${IMG}/material-${next.id}.webp`} alt="" loading="lazy" decoding="async" />
+                    </button>
+                    {material.chips.map((chip) => (
+                        <img key={`${material.id}-${chip.src}`} className="v3-band__chip" style={chip.style} src={`${IMG}/${chip.src}.webp`} alt="" loading="lazy" decoding="async" />
+                    ))}
+                </div>
+                <button type="button" className="v3-carousel__arrow v3-carousel__arrow--prev" onClick={() => step(-1)} aria-label={t('home.material_prev', { name: name(prev) })}>
+                    <Chevron />
+                </button>
+                <button type="button" className="v3-carousel__arrow v3-carousel__arrow--next" onClick={() => step(1)} aria-label={t('home.material_next', { name: name(next) })}>
+                    <Chevron flip />
+                </button>
+                {seen && (
+                    <Link href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
+                        {t('home.view_product', { name: seen.name })}
+                    </Link>
+                )}
+                {/* Every fiber's copy shares one grid cell, so the block is always as tall as the
+                    longest description and the dots below never move. Only the active one shows. */}
+                <div className="v3-band__copies">
+                    {MATERIALS.map((item) => (
+                        <div key={item.id} className={`v3-band__copy${item.id === material.id ? ' is-active' : ''}`} aria-hidden={item.id === material.id ? undefined : true}>
+                            <h3 id={`material-${item.id}`} className="v3-band__name v3-gradient-text">
+                                {name(item)}
+                            </h3>
+                            <p className="v3-band__line">{t(`home.material.${item.fiber}`)}</p>
+                        </div>
+                    ))}
+                </div>
+            </article>
+            <p id="material-count" className="sr-only" aria-live="polite">
+                {name(material)}, {t('home.slide_of', { n: active + 1, total })}
+            </p>
+        </div>
+    );
+}
+
+/**
+ * Habi home (R1), Figma HABI v3: hero, meet the weavers, materials and
+ * origin, the bags, the Heritage Journal and the closing call to the
+ * collection. Copy and products come from the catalog; artwork is static.
+ */
+export default function Home({ meta, featuredProducts, materialsSeen, articles }: Props) {
+    const { t } = useT();
+    const { appName } = usePage<SharedProps>().props;
+
+    return (
+        <StorefrontLayout meta={meta} activeNav="discover">
+            <div className="v3 v3-home">
+                <section className="v3-hero" aria-labelledby="hero-h">
+                    <div className="v3-hero__canvas" aria-hidden="true">
+                        <div className="v3-hero__collage">
+                            {COLLAGE.map((item, index) => (
+                                <img key={index} className={`v3-art${item.flip ? ' is-flipped' : ''}`} style={at(...item.box)} src={`${IMG}/${item.src}.webp`} alt="" decoding="async" />
+                            ))}
+                            <div className="v3-hero__veil" />
+                            {CARDS.map((card) => (
+                                <div key={card.key} className="v3-art v3-hero__card" style={at(...card.box, { lx: card.label[0], ly: card.label[1] })}>
+                                    <img src={`${IMG}/hero-card-${card.key}.webp`} alt="" decoding="async" />
+                                    <span>{t(`home.card.${card.key}`)}</span>
+                                </div>
+                            ))}
+                        </div>
+                        <img className="v3-art" style={at(539, 778, 377, 158)} src={`${IMG}/hero-glow.svg`} alt="" />
+                        <img className="v3-art v3-hero__bag" style={at(393, 200, 654, 654)} src={`${IMG}/hero-bag.webp`} alt="" fetchPriority="high" />
+                        <img className="v3-art" style={at(0, 639, 1440, 916)} src={`${IMG}/hero-weave-bottom.webp`} alt="" decoding="async" />
+                        <img className="v3-art" style={at(0, 0, 1440, 303)} src={`${IMG}/hero-weave-top.webp`} alt="" decoding="async" />
+                        <span className="v3-hero__giant">{appName}</span>
+                        <img className="v3-art" style={at(-4, 956, 1447, 599)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
+                        <span className="v3-hero__logo v3-gradient-text">{appName}</span>
+                    </div>
+                    <h1 id="hero-h" className="v3-hero__title v3-gradient-text">
+                        {t('home.hero')}
+                    </h1>
+                </section>
+
+                <section className="v3-weavers" aria-labelledby="weavers-h">
+                    <h2 id="weavers-h" className="v3-heading">
+                        <span className="v3-heading__script v3-gradient-text">{t('home.weavers_script')}</span>
+                        <span className="v3-heading__main v3-gradient-text">{t('home.weavers_heading')}</span>
+                    </h2>
+                    <div className="v3-weavers__collage">
+                        {WEAVER_PHOTOS.flatMap((item, index) => [
+                            <img key={`b${index}`} className="v3-art is-back" style={at(...item.backBox)} src={`${IMG}/${item.back}.webp`} alt="" loading="lazy" decoding="async" />,
+                            <img key={`p${index}`} className="v3-art" style={{ ...at(...item.box), objectPosition: item.focus }} src={`${IMG}/${item.photo}.webp`} alt="" loading="lazy" decoding="async" />,
+                        ])}
+                    </div>
+                    <div className="v3-weavers__action">
+                        <Link href="/weavers" className="v3-pill">
+                            {t('home.weavers_all')}
+                        </Link>
+                    </div>
+                </section>
+
+                <section id="materials" className="v3-materials" aria-labelledby="mat-h">
+                    <div className="v3-materials__strips" aria-hidden="true">
+                        <img className="v3-materials__strip v3-materials__strip--left" src={`${IMG}/texture-orange-4.webp`} alt="" loading="lazy" />
+                        <img className="v3-materials__strip v3-materials__strip--right" src={`${IMG}/texture-orange-3.webp`} alt="" loading="lazy" />
+                    </div>
+                    <h2 id="mat-h" className="v3-heading">
+                        <span className="v3-heading__script v3-gradient-text">{t('home.materials_script')}</span>
+                        <span className="v3-heading__main v3-gradient-text">{t('home.materials_heading')}</span>
+                    </h2>
+                    <MaterialsCarousel materialsSeen={materialsSeen} />
+                </section>
+
+                {featuredProducts.length > 0 && (
+                    <section className="v3-bags" aria-labelledby="bags-h">
+                        <img className="v3-bags__glow" src={`${IMG}/band-glow-last.svg`} alt="" aria-hidden="true" loading="lazy" />
+                        <h2 id="bags-h" className="v3-bags__heading v3-gradient-text">
+                            {t('home.bag_heading')}
+                        </h2>
+                        <ul className="v3-bags__list">
+                            {featuredProducts.map((product, index) => (
+                                <li key={product.id} className={`v3-bag${index % 2 === 1 ? ' v3-bag--flip' : ''}`}>
+                                    <div className="v3-bag__media" aria-hidden="true">
+                                        <span className="v3-bag__tile">
+                                            <img src={`${IMG}/${index % 2 === 1 ? 'bag-tile-right' : 'bag-tile-left'}.webp`} alt="" loading="lazy" decoding="async" />
+                                        </span>
+                                        <img className="v3-bag__photo" src={product.image_path} alt="" loading="lazy" decoding="async" />
+                                    </div>
+                                    <div className="v3-bag__text">
+                                        <h3 className="v3-bag__name v3-gradient-text">{product.name}</h3>
+                                        <p className="v3-bag__price">
+                                            <span className="sr-only">{t('product.price_label')} </span>
+                                            {money(product.price_centavos)}
+                                        </p>
+                                        <Link href={`/product/${product.slug}`} className="v3-pill" aria-label={t('home.story_of', { name: product.name })}>
+                                            {t('home.check_story')}
+                                        </Link>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                {articles.length > 0 && (
+                    <section className="v3-journal" aria-labelledby="journal-h">
+                        <h2 id="journal-h" className="v3-journal__head">
+                            <span className="v3-journal__from">{t('home.journal_script')}</span>
+                            <span className="v3-journal__title">
+                                <span className="v3-gradient-text">{t('home.journal_heading')}</span>
+                            </span>
+                        </h2>
+                        <ul className="v3-journal__cards">
+                            {articles.map((article, index) => (
+                                <li key={article.slug} className="v3-journal-card">
+                                    <img
+                                        className="v3-journal-card__cover"
+                                        src={article.cover_path ?? `${IMG}/journal-cover-${(index % 2) + 1}.webp`}
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                    />
+                                    {article.published_label && <p className="v3-journal-card__date">{article.published_label}</p>}
+                                    <h3 className="v3-journal-card__title">{article.title}</h3>
+                                    <p className="v3-journal-card__excerpt">{article.excerpt}</p>
+                                    <Link href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
+                                        {t('home.read_this')}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="v3-journal__all">
+                            <Link href="/journal" className="v3-pill v3-pill--light">
+                                {t('home.journal_all')}
+                            </Link>
+                        </div>
+                    </section>
+                )}
+
+                <section className="v3-finale" aria-labelledby="cta-h">
+                    <img className="v3-finale__tile v3-finale__tile--left" src={`${IMG}/bag-tile-left.webp`} alt="" aria-hidden="true" loading="lazy" />
+                    <img className="v3-finale__tile v3-finale__tile--right" src={`${IMG}/bag-tile-right.webp`} alt="" aria-hidden="true" loading="lazy" />
+                    <h2 id="cta-h" className="v3-finale__title v3-gradient-text">
+                        {t('home.finale_line1')}
+                        <br />
+                        {t('home.finale_line2')}
+                    </h2>
+                    <Link href="/products" className="v3-pill">
+                        {t('home.shop')}
+                    </Link>
+                </section>
+            </div>
+        </StorefrontLayout>
+    );
+}

@@ -16,8 +16,8 @@ services:
     envVars:
       - key: APP_ENV
         value: production
-      - key: DB_DSN
-        value: sqlite:/app/data/app.sqlite
+      # APP_KEY is created on first start and kept on the disk
+      # (docker/entrypoint.sh); the database path defaults to the disk too.
       # Prompted once in the Render dashboard; never committed.
       - key: ADMIN_SEED_EMAIL
         sync: false

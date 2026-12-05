@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminActionException;
-use Habi\Services\StockService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminActionException;
+use App\Services\StockService;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for administrator stock adjustments (PRD R18, R21): every
@@ -25,7 +24,7 @@ final class StockServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
+        $this->migrateAndSeed();
         $this->stock = new StockService($this->database());
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
     }
@@ -174,13 +173,7 @@ final class StockServiceTest extends IsolatedDatabaseTestCase
 
     private function createProduct(string $sku, string $name, int $stock): int
     {
-        $insert = $this->database()->prepare(
-            'INSERT INTO products (sku, slug, name, category, price_centavos, stock, is_active)'
-            . " VALUES (?, ?, ?, 'Tote', 100000, ?, 1)"
-        );
-        $insert->execute([$sku, $sku, $name, $stock]);
-
-        return (int) $this->database()->lastInsertId();
+        return $this->insertProduct($sku, $name, 100000, $stock);
     }
 
     private function assertStock(int $productId, int $expectedStock): void

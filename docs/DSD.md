@@ -1,5 +1,7 @@
 # DSD — Habi Design System
 
+> **Implementation note (D11/D12, 2026-12-01):** the app now runs on Laravel + Inertia/React. Design rules here still apply; file and class names that refer to Slim, Twig or `src/` map to their Laravel equivalents as listed in [MIGRATION.md](MIGRATION.md#where-things-are-now).
+
 | | |
 |---|---|
 | Version | 2.2 · 2026-11-21 (PRD 2.0 planned screens added in §4) |
@@ -120,9 +122,9 @@ heading only, plus one sentence per material. Scenes (`.story-*` in `app.css`):
 2. **The weave** (`#craft`) — sticky stage: "One strand." → "Over, then under." →
    "Row by row, a pattern." while one inline loom SVG builds (lead warp strand, plain
    weave, then diagonal accent pattern). Scroll progress sets `data-step`.
-3. **Materials** (`#materials`) — "Four materials." then Natural fiber / Flat strip /
-   Yarn inlay / Loom cloth as alternating swatch + name scenes; each links to one real
-   product using that material.
+3. **Materials** (`#materials`) — "Four materials." then Buri / Tikog / Pandan / Abaca
+   as alternating swatch + name scenes (M10: the strip, fiber, yarn and loom swatches);
+   each links to the first active product of that fiber (`products.fiber`).
 4. **The bag** — "Then, a bag." on fiber inset: first featured product large (name,
    price, View bag), next two as image/name/price links.
 5. **Finale** — dark brown "{N} bags. Find yours." with cream Shop the collection action
@@ -240,9 +242,10 @@ cancel dialog; the sign-in panel composed from the admin lockup, Password field 
 and checkout's alert. The reference's "Packing" label is shown as the stored status
 "Packed". Orders use real `H-YYYYMMDD-NNNN` numbers, never sample data.
 
-### PRD 2.0 screens (planned, BUILD M10–M14)
+### PRD 2.0 screens (BUILD M10–M14)
 
-Status: **planned, not implemented.** The published reference has no screens for these
+Status: **M10 storefront, M12 weaver and M13 admin screens implemented** (see the "Implemented in"
+blocks below), including the M14 language switch. The published reference has no screens for these
 features. Compose them only from existing tokens, `.btn`/`.input`/`.chip`/`.link` roles,
 the catalog card, product open sections, checkout panels and the admin shell/tables/dialog
 (§5). Add no new color tokens, fonts or decorative textures behind data. D7 copy rules apply:
@@ -292,6 +295,42 @@ at 1440, 768 and 360 px. Record new APIs in §5 when they ship.
   (opens full size in a dialog) and the allowed actions only (Confirm / Reject…, next status,
   Cancel…, Accept payment / Refuse payment…, Mark COD paid); destructive actions use the
   existing destructive dialog with a required reason.
+  *Implemented in M13* with only existing classes and macros: a first row of metric cards
+  (Orders to confirm and Payments to verify link to the filtered order list; Sales today and
+  this month with an "overall" caption) above an orders-by-status chip row, then the v1 cards.
+  Order list adds Payment and Method selects and a Payment column (payment chip + method).
+  Order detail: weaver group rows (`bg-inset` row header with the thread icon and the group
+  subtotal) inside the items table, a History list (UTC time, old → new, actor · note), a
+  Payment panel with the proof thumbnail that opens full size in a new tab (not a dialog), and
+  Reject/Cancel/Refuse as the destructive dialog with a required reason textarea. Products add a
+  Weaver column, Pending review/Deactivated chips, an Approve action, a Heritage fieldset and a
+  "Show a 3D model" checkbox in the product dialog. Weavers, Categories, Customers and Journal
+  use the admin table; weaver and article forms are page panels composed like the weaver Profile
+  (`views/admin/_error-summary.twig` shares the error alert); password, deactivate and category
+  dialogs use `_dialog.twig`. Not yet reviewed in a browser (BUILD M13).
+
+**Implemented in M10 (R2–R4, R29–R31)** — composed from the catalog card, product open
+sections and breadcrumb; no new tokens or colors. New utilities in the `app.css` M10 block:
+`aspect-[16/9]`, `max-w-[68ch]`, `object-cover`, `list-decimal`, `@5xl:grid-cols-3`, the 900 px
+2:3 profile split and the 1024 px 2:1:1:1:1 filter grid.
+
+| API / source | Contract |
+|---|---|
+| `views/macros/content.twig` | `paragraphs(text, class)`: escaped plain text, one `<p>` per blank-line block. `sources(text, class)`: one `<li>` per non-empty line in an `<ol>`; a last token starting with `http://`/`https://` becomes a `.link` with `rel="noopener"`; nothing renders for empty sources. Never renders stored HTML. Reusable by admin previews. |
+| `storefront/_weaver-portrait.twig` | 4:5 framed portrait (`weaver`, `fiber_art`, optional `eager`): the stored photo/illustration, else the woven swatch of the weaver's first fiber; decorative (`alt=""`) because the name sits beside it. |
+| `storefront/weavers.twig`, `weaver.twig` | List: catalog grid (2/3/4 columns), portrait, name (stretched link), community · region, fibers · techniques. Profile: breadcrumb, portrait left and name, labeled rows and story (68ch) right at 900 px (2:3), stacked below; "Bags by {name}" with `_product-card.twig`, omitted when empty. |
+| `storefront/journal.twig`, `article.twig` | List: 1/2/3-column cards with a 16:9 cover (woven band when none), title link, excerpt and `<time>`. Article: 720 px column, breadcrumb, 30→48 px display title, date, optional cover, body at 68ch, "Sources" list (omitted when empty). |
+| `product.twig` story and shipping | Story section between Materials and Dimensions, titled with the weaver's name ("Story" without a public weaver): Weaver (link), Community, Region, Fiber (omitted for "other"), Technique, story paragraphs; omitted when there is no data. Shipping cards come from `ShippingService` (`shipping_rates`, `free_shipping_above`). `product.has_3d` false drops the toggle, viewer, 3D dialog and import map; `product.js` then wires the gallery only. |
+| Catalog filters | Material and Region selects after Category: 2:1:1 at 768 px (wrapping to a second row), 2:1:1:1:1 from 1024 px, stacked below; same native GET form and auto-submit. |
+| Shell | Desktop nav and mobile drawer: Discover / Collection / Weavers / Journal (`active_nav` `weavers`/`journal`); footer adds Weavers and Journal after Track order. The language control is M14. |
+
+**Implemented in M14 (R33, R26, N9)** — no new classes, tokens or colors.
+
+| API / source | Contract |
+|---|---|
+| `layouts/_language-switch.twig` | EN \| FIL control: native `POST /lang` form (`csrf_token`, `return` = current path and query) with two submit buttons inside the product view-toggle frame (`rounded-control border-[1.5px] border-line-strong bg-raised p-0.5`); buttons are `h-9 px-2.5 text-caption font-semibold`, active `bg-ink text-inverse` with `aria-pressed="true"`, visible text labels (EN/FIL, `lang` set, full name as `title` and sr-only text), no flags. Placed beside search from the 768 px container breakpoint, in the mobile menu, and in the footer (the no-JS fallback on narrow screens, where the header menu needs JavaScript). Not yet reviewed in a browser. |
+| Twig translation API | `t(key, params)`, `tn(key, count, params)`, `t_html(key, params)` (catalog text escaped; captured `{% set %}` markup inserted as-is), `locale()`, `local_date(value, format_key, tz)`, `i18n_json()`. `<html lang="{{ locale() }}">`. Every customer-facing word in `views/storefront`, `views/layouts`, `views/macros` and customer JS comes from `lang/{en,fil}.php`; brand and product names, prices and stored content are data. |
+| `#i18n` JSON block | Rendered once by `base.twig` before the scripts: `js.*` catalog keys without the prefix. Customer scripts read it through a local `i18n(key, params)` helper; `BagViewer` takes its canvas labels as a third constructor argument. |
 
 ## 5. Implemented component APIs and compositions
 
@@ -309,7 +348,7 @@ at 1440, 768 and 360 px. Record new APIs in §5 when they ship.
 | `cart.js` + `_cart-content.twig` | Native cart forms enhanced with authoritative server fragments; synchronized header count, drawer/page lines and totals, persistent stock notices, add feedback, named quantity/remove controls and accessible native dialog. |
 | `checkout.js` + `checkout-{shipping,payment,review}.twig` | Native PRG forms, server-owned progress/totals, inline errors, first-error/step focus, visible busy status/spinner, reduced motion and card clearing on pagehide/pageshow. `_checkout-stepper.twig` and `_checkout-summary.twig` share responsive progress and native summary disclosure. |
 | `order.twig` | Session-owned order snapshots, status and delivery estimate; no gateway or shipping action is fabricated. |
-| `views/admin/layout.twig` + `_macros.twig` | Admin shell (sidebar/scroll nav, flash) and helpers: `money`, `stock_chip`, `status_chip`, `status_label`, `input`, `select`, `field_error`, `pagination`, `flash`. Templates set `dialog_open` to make the shell `inert` behind a dialog. |
+| `views/admin/layout.twig` + `_macros.twig` | Admin shell (sidebar/scroll nav, flash) and helpers: `money`, `stock_chip`, `status_chip`, `status_label`, `payment_chip`, `payment_label`, `method_label`, `listing_chip`, `active_chip` (M13), `input`, `select`, `field_error`, `pagination`, `flash`. Templates set `dialog_open` to make the shell `inert` behind a dialog. |
 | `views/admin/_dialog.twig` (`{% embed %}`) | Published dialog anatomy (brown/45 scrim, surface panel, header with Close, scrolling body, page-coloured footer) as a server-rendered overlay reached by URL; optional wrapping form. Import macros inside each embed body. |
 | `.btn--destructive` | Reference destructive action (Archive…, Cancel order) — white on status-error. |
 | `admin.js` | Dialog initial focus (first invalid field, first field, else Close), Tab containment, Esc to the close URL; filter auto-submit; password Show/Hide; chosen-file name and early 2 MB warning. Everything works without it. |

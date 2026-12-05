@@ -86,7 +86,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - Real payment gateways, e-wallet or bank integrations, or collecting real money.
 - Courier integration, live shipping rates and parcel tracking.
 - Customer accounts, order history, saved addresses, wishlists.
-- Returns and refunds, customer reviews and ratings, live chat.
+- Returns and refunds, customer reviews and ratings, live chat with staff (the automated shop chatbot, R45, is in scope).
 - Automated email, SMS or push notifications.
 - Weaver self-registration (admins create weaver accounts, R40) and weaver payouts.
 - Verifying that a bag was truly handwoven by the listed weaver (approval is a simulated admin review).
@@ -167,6 +167,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **R24** [v1] Fully responsive (mobile-first; usable at 360 px), including the weaver and admin modules.
 - **R25** [v1] Accessibility basics: WCAG AA contrast, keyboard-navigable viewer and forms, focus states, aria labels, `prefers-reduced-motion` respected.
 - **R26** [v2-changed] SEO basics: semantic HTML, per-page title/meta description, Open Graph tags, favicon; `lang` attribute matches the active language (R33). Weaver and journal pages are indexable; session, tracking, weaver and admin pages are `noindex`.
+- **R45** [v2-new, D13] **Shop chatbot:** storefront pages offer a chat assistant that answers questions about Habi, its bags, native fibers, weavers and the Heritage Journal in English or Filipino. Answers are grounded in a curated question-and-answer sheet (`resources/chatbot/knowledge.csv`) and the public catalog (visible products, active weavers, published articles), retrieved per question; replies link to the catalog pages they drew on. It never reads or reveals orders, customers, payments or staff data, and points order questions to Track Order (R16). A cloud model (Google Gemini) produces the replies; the feature is off when no API key is configured. Rate-limited per visitor and site-wide, with a hard timeout. Not on staff screens.
 - **R33** [v2-new] **Language option:** customers switch the storefront between English and Filipino from the header. The choice persists for the session (and a cookie) and applies to all UI strings, validation messages and the checkout. Content fields (product description and story, weaver story, journal articles) have English as required and Filipino as optional; a missing Filipino field falls back to English. Weaver and admin modules may stay English-only.
 
 ## 6. Non-Functional Requirements
@@ -200,7 +201,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 
 ## 8. Constraints
 
-- Backend language **must be PHP** (course requirement); Composer allowed.
+- Backend language: PHP (Laravel, D11). The course allows other languages since 2026-12-01; Composer allowed.
 - All transactions are **simulated only** (N3): orders, payments and shipping are processed only within the system.
 - Order statuses are updated manually by admins (R22); shipping fees are computed by broad region only (R12).
 - Sample content only: researchers are not weavers and did not contact, recruit or partner with weaving communities. Do not use real people's names, photos or likeness for sample weavers.

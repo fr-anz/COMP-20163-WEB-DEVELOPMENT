@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Habi\Tests\Services;
+namespace Tests\Services;
 
-use Habi\Bootstrap\Initializer;
-use Habi\Services\AdminProductService;
-use Habi\Tests\TestSupport\IsolatedDatabaseTestCase;
+use App\Services\AdminProductService;
 use PDO;
+use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
  * Boundary tests for administrator product management (PRD R20, R23):
@@ -23,8 +22,8 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Initializer::initialize($this->database(), $this->migrationsDir());
-        $this->products = new AdminProductService($this->database(), habi_repo_root() . '/public');
+        $this->migrateAndSeed();
+        $this->products = new AdminProductService($this->database(), base_path() . '/public');
         $this->adminId = (int) $this->database()->query('SELECT id FROM admins LIMIT 1')->fetchColumn();
     }
 
@@ -63,7 +62,17 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
         self::assertSame('HBI-CRE-1', $row['sku']);
         self::assertSame(165050, (int) $row['price_centavos']);
         self::assertSame(5, (int) $row['stock']);
-        self::assertSame(1, (int) $row['is_active']);
+        self::assertSame('active', $row['listing_status']);
+        // The M13 form assigns the chosen weaver; nothing lands on the placeholder.
+        self::assertSame($this->weaverId(), (int) $row['weaver_id']);
+        self::assertSame('other', $row['fiber']);
+        self::assertSame([], $this->products->metrics()['unassigned']);
+        self::assertSame(
+            'Tote',
+            (string) $this->database()
+                ->query('SELECT name FROM categories WHERE id = ' . (int) $row['category_id'])
+                ->fetchColumn()
+        );
 
         $image = $this->database()->prepare(
             'SELECT path, is_primary FROM product_images WHERE product_id = ?'
@@ -198,7 +207,11 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
             [
                 'name' => 'Test Tote',
                 'sku' => 'HBI-TST-001',
-                'category' => 'Tote',
+                'weaver_id' => (string) $this->weaverId(),
+                'category_id' => (string) $this->database()
+                    ->query("SELECT id FROM categories WHERE name = 'Tote'")->fetchColumn(),
+                'fiber' => 'other',
+                'has_3d' => '1',
                 'description' => 'A test bag.',
                 'materials' => 'Canvas',
                 'place_of_make' => 'Manila',
@@ -220,6 +233,11 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
             ],
             $overrides
         );
+    }
+
+    private function weaverId(): int
+    {
+        return (int) $this->database()->query("SELECT id FROM weavers WHERE slug = 'rosa-basey'")->fetchColumn();
     }
 
     /** @return array<string, mixed> */
