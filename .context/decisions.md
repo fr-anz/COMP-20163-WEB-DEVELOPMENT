@@ -74,3 +74,9 @@
 - **Reason:** user asked for a grounded chatbot on a cloud model and chose Gemini; the corpus is a few dozen short texts, so keyword retrieval beats embeddings/vector DB (no extra service on the VM); `php -S` workers are few, so calls are short and capped.
 - **Alternatives rejected:** Claude (first build; user chose Gemini); vector database/embeddings (cost, RAM, no gain at this size); streaming replies (holds a worker longer); history kept in the browser (client could forge turns).
 - **Consequences:** PRD "live chat" out-of-scope line narrowed to live chat with staff. Per D7 the sheet's "Is this a real online store?" answer was rewritten (intent `about_store`) without the academic-prototype notice; the Google Sheet itself still has the old row, so re-exporting it brings that back until the sheet is edited.
+
+## D14 — 2026-12-05 — requested by user — Protect `dev` with a GitHub ruleset
+- **Decision:** ruleset "Protect dev" (id 28797897) blocks deleting and force-pushing `dev`; no required reviews or checks. Amends D10's "no GitHub branch rules".
+- **Reason:** merging release PR #44 (dev → main) auto-deleted `dev` (head-branch auto-delete is on); it was restored at 7763d6d.
+- **Alternatives rejected:** turning off head-branch auto-delete (feature branches would pile up); restoring `dev` by hand after each release.
+- **Consequences:** releases keep `dev`; BUILD §4 updated. `main` stays unprotected.

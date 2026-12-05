@@ -14,7 +14,7 @@ export default function Journal({ meta, articles }: { meta: Meta; articles: Arti
         <StorefrontLayout meta={meta} activeNav="journal">
             <div className="v3 v3-page">
                 <div className="v3-journal-page">
-                    <h1 className="v3-catalog__title v3-gradient-text--diagonal">{t('journal.heading')}</h1>
+                    <h1 className="sr-only">{t('journal.heading')}</h1>
                     <p className="v3-journal-page__lead">{t('journal.lead')}</p>
 
                     {featured ? (
