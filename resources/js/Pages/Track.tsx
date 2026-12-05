@@ -69,6 +69,8 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     name="reference"
                                     className="v3-input"
                                     autoComplete="off"
+                                    autoCapitalize="characters"
+                                    spellCheck={false}
                                     placeholder={t('track.reference_placeholder')}
                                     value={form.reference}
                                     onChange={(event) => setForm({ ...form, reference: event.target.value })}
