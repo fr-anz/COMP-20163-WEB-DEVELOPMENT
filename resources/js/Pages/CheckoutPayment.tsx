@@ -58,6 +58,16 @@ export default function CheckoutPayment(props: Props) {
     // Card fields never outlive a submission or a return to this page.
     useEffect(() => setCard({ card_number: '', expiry: '', cvc: '' }), [errors, message]);
 
+    // A field's message goes away as soon as the shopper edits that field.
+    const [edited, setEdited] = useState<Set<keyof Errors>>(new Set());
+    useEffect(() => setEdited(new Set()), [errors]);
+    const error = (field: keyof Errors) => (edited.has(field) ? undefined : errors[field]);
+    const touch = (field: keyof Errors) => {
+        if (errors[field] && !edited.has(field)) {
+            setEdited((current) => new Set(current).add(field));
+        }
+    };
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         const data: Record<string, string | File> = { method };
@@ -89,8 +99,11 @@ export default function CheckoutPayment(props: Props) {
         value,
         className: 'check mt-0.5',
         checked: method === value,
-        onChange: () => setMethod(value),
-        'aria-invalid': errors.method ? true : undefined,
+        onChange: () => {
+            setMethod(value);
+            touch('method');
+        },
+        'aria-invalid': error('method') ? true : undefined,
         'aria-controls': panel,
         'aria-expanded': panel ? method === value : undefined,
     });
@@ -142,14 +155,17 @@ export default function CheckoutPayment(props: Props) {
                             aria-required="true"
                             className="input"
                             value={card.card_number}
-                            onChange={(event) => setCard({ ...card, card_number: formatCardNumber(event.target.value) })}
-                            aria-invalid={errors.card_number ? true : undefined}
-                            aria-describedby={errors.card_number ? 'p-card-err' : undefined}
+                            onChange={(event) => {
+                                setCard({ ...card, card_number: formatCardNumber(event.target.value) });
+                                touch('card_number');
+                            }}
+                            aria-invalid={error('card_number') ? true : undefined}
+                            aria-describedby={error('card_number') ? 'p-card-err' : undefined}
                             style={{ paddingRight: 48 }}
                         />
                         <Icon name="card" size={22} className="hx-field-icon" />
                     </div>
-                    <FieldError id="p-card-err" text={errors.card_number} />
+                    <FieldError id="p-card-err" text={error('card_number')} />
                 </div>
                 <div>
                     <label htmlFor="p-exp" className="field-label">
@@ -169,12 +185,15 @@ export default function CheckoutPayment(props: Props) {
                             aria-required="true"
                             className="input"
                             value={card.expiry}
-                            onChange={(event) => setCard({ ...card, expiry: formatExpiry(event.target.value, card.expiry) })}
-                            aria-invalid={errors.expiry ? true : undefined}
-                            aria-describedby={errors.expiry ? 'p-exp-err' : undefined}
+                            onChange={(event) => {
+                                setCard({ ...card, expiry: formatExpiry(event.target.value, card.expiry) });
+                                touch('expiry');
+                            }}
+                            aria-invalid={error('expiry') ? true : undefined}
+                            aria-describedby={error('expiry') ? 'p-exp-err' : undefined}
                         />
                     </div>
-                    <FieldError id="p-exp-err" text={errors.expiry} />
+                    <FieldError id="p-exp-err" text={error('expiry')} />
                 </div>
                 <div>
                     <label htmlFor="p-cvc" className="field-label">
@@ -195,12 +214,15 @@ export default function CheckoutPayment(props: Props) {
                             aria-required="true"
                             className="input"
                             value={card.cvc}
-                            onChange={(event) => setCard({ ...card, cvc: event.target.value.replace(/\D/g, '').slice(0, 4) })}
-                            aria-invalid={errors.cvc ? true : undefined}
-                            aria-describedby={errors.cvc ? 'p-cvc-err' : undefined}
+                            onChange={(event) => {
+                                setCard({ ...card, cvc: event.target.value.replace(/\D/g, '').slice(0, 4) });
+                                touch('cvc');
+                            }}
+                            aria-invalid={error('cvc') ? true : undefined}
+                            aria-describedby={error('cvc') ? 'p-cvc-err' : undefined}
                         />
                     </div>
-                    <FieldError id="p-cvc-err" text={errors.cvc} />
+                    <FieldError id="p-cvc-err" text={error('cvc')} />
                 </div>
             </div>
 
@@ -243,11 +265,14 @@ export default function CheckoutPayment(props: Props) {
                     placeholder={t('payment.sender_reference_placeholder')}
                     className="input"
                     value={reference}
-                    onChange={(event) => setReference(event.target.value)}
-                    aria-invalid={errors.sender_reference ? true : undefined}
-                    aria-describedby={errors.sender_reference ? 'p-sender-err' : undefined}
+                    onChange={(event) => {
+                        setReference(event.target.value);
+                        touch('sender_reference');
+                    }}
+                    aria-invalid={error('sender_reference') ? true : undefined}
+                    aria-describedby={error('sender_reference') ? 'p-sender-err' : undefined}
                 />
-                <FieldError id="p-sender-err" text={errors.sender_reference} />
+                <FieldError id="p-sender-err" text={error('sender_reference')} />
             </div>
 
             <div className="mt-5">
@@ -267,16 +292,19 @@ export default function CheckoutPayment(props: Props) {
                             accept="image/jpeg,image/png,image/webp"
                             className="sr-only"
                             aria-labelledby="p-proof-label"
-                            aria-describedby={described('p-proof-hint', errors.proof && 'p-proof-err')}
-                            aria-invalid={errors.proof ? true : undefined}
-                            onChange={(event) => setProof(event.target.files?.[0] ?? null)}
+                            aria-describedby={described('p-proof-hint', error('proof') && 'p-proof-err')}
+                            aria-invalid={error('proof') ? true : undefined}
+                            onChange={(event) => {
+                                setProof(event.target.files?.[0] ?? null);
+                                touch('proof');
+                            }}
                         />
                     </label>
                     <span id="p-proof-hint" className="text-caption text-ink-2">
                         {proof ? proof.name : t('payment.proof_hint')}
                     </span>
                 </div>
-                <FieldError id="p-proof-err" text={errors.proof} />
+                <FieldError id="p-proof-err" text={error('proof')} />
             </div>
         </>
     );
@@ -286,12 +314,12 @@ export default function CheckoutPayment(props: Props) {
             <form method="post" action="/checkout/payment" encType="multipart/form-data" noValidate autoComplete="off" aria-labelledby="pay-h" onSubmit={submit}>
                 <CheckoutTitle id="pay-h">{t('checkout.step.payment')}</CheckoutTitle>
 
-                <fieldset className="hx-section" aria-describedby={errors.method ? 'pm-err' : undefined}>
+                <fieldset className="hx-section" aria-describedby={error('method') ? 'pm-err' : undefined}>
                     <legend className="sr-only">{t('payment.method_legend')}</legend>
-                    {errors.method && (
+                    {error('method') && (
                         <p id="pm-err" className="mb-3 flex items-start gap-1.5 text-[13px] font-medium text-error">
                             <Icon name="alert" size={16} className="mt-0.5 flex-none" />
-                            {errors.method}
+                            {error('method')}
                         </p>
                     )}
                     <div className="hx-methods">

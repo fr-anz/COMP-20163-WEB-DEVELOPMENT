@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
 import StockChip from '@/components/StockChip';
 import { addToBag, useCartBusy } from '@/lib/cart';
 import { money } from '@/lib/format';
@@ -52,7 +53,7 @@ export default function ProductCard({ product, eager = false, index = 0 }: { pro
                     {product.stock > 0 ? (
                         <button
                             type="button"
-                            className="v3-soft-btn"
+                            className="btn btn--secondary w-full"
                             aria-busy={adding || undefined}
                             aria-disabled={busy || undefined}
                             onClick={() => {
@@ -63,10 +64,11 @@ export default function ProductCard({ product, eager = false, index = 0 }: { pro
                                 addToBag(product.id, 1);
                             }}
                         >
-                            <span className="v3-gradient-text">{t('product.add_to_bag')}</span>
+                            <Icon name="bag" size={18} />
+                            <span>{t('product.add_to_bag')}</span>
                         </button>
                     ) : (
-                        <button type="button" className="v3-soft-btn" disabled>
+                        <button type="button" className="btn btn--secondary w-full" disabled>
                             <span>{t('product.sold_out')}</span>
                             <span className="sr-only"> — {t('product.sold_out_hint')}</span>
                         </button>

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import Icon from '@/components/Icon';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { useT } from '@/lib/i18n';
 import type { Article, Meta } from '@/types';
@@ -37,8 +38,8 @@ export default function Journal({ meta, articles }: { meta: Meta; articles: Arti
                                     )}
                                     <h2 className="v3-feature__title v3-gradient-text--diagonal">{featured.title}</h2>
                                     {featured.excerpt !== '' && <p className="v3-feature__excerpt">{featured.excerpt}</p>}
-                                    <Link href={`/journal/${encodeURIComponent(featured.slug)}`} className="v3-read-link" aria-label={t('home.read_article', { title: featured.title })}>
-                                        <span>{t('journal.read_article')}</span> <span aria-hidden="true">→</span>
+                                    <Link href={`/journal/${encodeURIComponent(featured.slug)}`} className="v3-read-link v3-feature__link" aria-label={t('home.read_article', { title: featured.title })}>
+                                        <span>{t('journal.read_article')}</span> <Icon name="arrow-right" size={16} />
                                     </Link>
                                 </div>
                             </article>

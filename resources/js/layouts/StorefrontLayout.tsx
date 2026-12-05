@@ -40,7 +40,11 @@ type Props = {
  */
 export default function StorefrontLayout({ children, meta, activeNav, overlays, checkout = false }: Props) {
     const { t, tn } = useT();
-    const { appName, cart, chatEnabled } = usePage<SharedProps>().props;
+    const {
+        url,
+        props: { appName, cart, chatEnabled },
+    } = usePage<SharedProps>();
+    const onCartPage = url.split('?')[0] === '/cart';
     const cartCount = cart?.count ?? 0;
     const drawer = useRef<HTMLDialogElement>(null);
     const drawerOpener = useRef<HTMLElement | null>(null);
@@ -78,6 +82,11 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
     // drawer instead (closing the mobile menu first), and focus returns to
     // the header bag when the drawer closes.
     const openDrawer = (event: React.MouseEvent<Element>) => {
+        if (onCartPage) {
+            event.preventDefault();
+            closeMenu();
+            return;
+        }
         const dialog = drawer.current;
         if (!dialog || typeof dialog.showModal !== 'function') {
             return;
@@ -183,10 +192,18 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                     <div className="v3-header__tools">
                         <LanguageSwitch />
                         <Link href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="v3-icon-btn">
-                            <img src="/assets/img/v3/icon-search.svg" width="29" height="29" alt="" />
+                            <Icon name="search" size={24} />
                         </Link>
-                        <Link href="/cart" data-cart-bag className="v3-icon-btn" aria-label={bagLabel} title={bagTitle} onClick={openDrawer}>
-                            <img src="/assets/img/v3/icon-bag.svg" width="29" height="29" alt="" />
+                        <Link
+                            href="/cart"
+                            data-cart-bag
+                            className="v3-icon-btn"
+                            aria-label={bagLabel}
+                            title={bagTitle}
+                            aria-current={onCartPage ? 'page' : undefined}
+                            onClick={openDrawer}
+                        >
+                            <Icon name="bag" size={24} />
                             <span className={`v3-bag-count${bumped ? ' is-bumped' : ''}`} hidden={cartCount === 0} onAnimationEnd={() => setBumped(false)}>
                                 {cartCount}
                             </span>
@@ -228,7 +245,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                                 </li>
                             ))}
                             <li>
-                                <Link href="/cart" data-cart-bag onClick={openDrawer}>
+                                <Link href="/cart" data-cart-bag aria-current={onCartPage ? 'page' : undefined} onClick={openDrawer}>
                                     {t('shell.your_bag')}
                                     {cartCount > 0 && <span className="sr-only">, {tn('shell.items', cartCount)}</span>}
                                 </Link>

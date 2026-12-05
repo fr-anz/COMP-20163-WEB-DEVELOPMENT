@@ -42,6 +42,9 @@ function pageUrl(filters: Filters, page: number): string {
 export default function Products({ meta, products, total, page, pages, filters, categories, fibers, regions }: Props) {
     const { t, tn } = useT();
     const [form, setForm] = useState<Filters>(filters);
+    useEffect(() => {
+        setForm(filters);
+    }, [filters]);
     const [loading, setLoading] = useState(false);
     const searchInput = useRef<HTMLInputElement>(null);
     const searchTimer = useRef<number | undefined>(undefined);

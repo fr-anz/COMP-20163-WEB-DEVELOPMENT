@@ -117,18 +117,18 @@ export function StaffLogin({ tag, action, email, message, flash, title = 'Sign i
                     </div>
                     <div className="v3-signin__panel">
                         <div className="v3-signin__form">
-                            <a href="/" className="v3-signin__home">
+                            <Link href="/" className="v3-signin__home">
                                 <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
                                 <span>Habi</span>
                                 <span className="sr-only">: back to the storefront</span>
-                            </a>
+                            </Link>
                             <nav aria-label="Sign-in portals" className="v3-signin__tabs">
-                                <a href="/weaver/login" aria-current={weaver ? 'page' : undefined}>
+                                <Link href="/weaver/login" aria-current={weaver ? 'page' : undefined}>
                                     Weaver login
-                                </a>
-                                <a href="/admin/login" aria-current={weaver ? undefined : 'page'}>
+                                </Link>
+                                <Link href="/admin/login" aria-current={weaver ? undefined : 'page'}>
                                     Admin / Staff
-                                </a>
+                                </Link>
                             </nav>
                             <h1 className="v3-signin__title">{weaver ? 'Welcome back, weaver' : title}</h1>
                             <p className="v3-signin__lead">{weaver ? 'Sign in to manage your woven bag listings, stock and earnings.' : `Sign in to the Habi ${tag.toLowerCase()} area.`}</p>
@@ -167,7 +167,7 @@ export function StaffLogin({ tag, action, email, message, flash, title = 'Sign i
                                 </div>
                                 <button type="submit" className="v3-signin__submit">
                                     <span>{weaver ? 'Sign in to the weaver portal' : 'Sign in'}</span>
-                                    <span aria-hidden="true">→</span>
+                                    <Icon name="arrow-right" size={18} />
                                 </button>
                             </StaffForm>
                             <p className="v3-signin__note">

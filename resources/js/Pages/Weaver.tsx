@@ -32,7 +32,6 @@ export default function Weaver({ meta, weaver, products }: Props) {
                             <img src={weaverPhoto(weaver)} alt="" width="480" height="420" fetchPriority="high" decoding="async" />
                         </div>
                         <div>
-                            <p className="v3-museum__label">{t('weavers.title')}</p>
                             <h1 className="v3-title v3-gradient-text--diagonal">{weaver.display_name}</h1>
                             {hasFacts && (
                                 <dl className="v3-weaver__facts">

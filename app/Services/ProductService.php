@@ -246,7 +246,7 @@ final class ProductService
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . ', p.story, COALESCE(NULLIF(p.story_fil, \'\'), p.story) AS story_fil,
                     (p.three_config IS NOT NULL AND TRIM(p.three_config) <> \'\') AS has_3d,
-                    w.slug AS weaver_slug, w.display_name AS weaver_name
+                    w.id AS weaver_id, w.slug AS weaver_slug, w.display_name AS weaver_name, w.photo_path AS weaver_photo
              FROM products p
              LEFT JOIN weavers w ON w.id = p.weaver_id AND w.is_active = 1 AND w.slug <> :placeholder
              WHERE p.slug = :slug AND ' . self::VISIBLE . '
@@ -263,8 +263,10 @@ final class ProductService
         $product['story'] = (string) $row[$this->locale === 'fil' ? 'story_fil' : 'story'];
         $product['has_3d'] = (int) $row['has_3d'] === 1;
         $product['weaver'] = $row['weaver_slug'] === null ? null : [
+            'id' => (int) $row['weaver_id'],
             'slug' => (string) $row['weaver_slug'],
             'display_name' => (string) $row['weaver_name'],
+            'photo_path' => (string) $row['weaver_photo'] === '' ? null : (string) $row['weaver_photo'],
         ];
         $images = $this->pdo->prepare(
             'SELECT path FROM product_images WHERE product_id = :id

@@ -138,7 +138,7 @@
   --default-transition-timing-function: cubic-bezier(.4, 0, .2, 1);
   --default-font-family: var(--font-sans);
   --default-mono-font-family: var(--font-mono);
-  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "DM Sans", system-ui, sans-serif;
+  --font-display: "DM Sans", system-ui, sans-serif;
   --color-cream-50: #fffcf6;
   --color-fiber-200: #ede1cb;
   --color-brown-900: #352820;
@@ -163,6 +163,7 @@
 }
 
 @layer base {
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]) { cursor: pointer; }
 *, ::after, ::before, ::backdrop { box-sizing: border-box;
   border: 0px solid;
   margin: 0px;
@@ -301,7 +302,7 @@ button, input:where([type="button"], [type="reset"], [type="submit"]) { appearan
 /* No global smooth scrolling: Inertia resets the page with window.scrollTo(0, 0) on every
  * visit (and restores positions on Back), and a smooth root turned each of those into a
  * visible glide. In-page jumps are instant, like the browser default. */
-html { scroll-padding-top: 80px;
+html { scroll-padding-top: 90px;
   -webkit-tap-highlight-color: transparent;
   }
 /* Taps fire at once (no double-tap-zoom wait); every control below has its own :active state
@@ -368,7 +369,10 @@ h1, h2, h3, h4 { text-wrap: balance;
 .btn--primary { background: var(--color-action-primary);
   color: var(--color-action-foreground);
   }
-.btn--primary:hover:not(:disabled), .btn--primary[data-force="hover"] { background: var(--color-action-primary-hover);
+@media (hover: hover) and (pointer: fine) {
+.btn--primary:hover:not(:disabled) { background: var(--color-action-primary-hover); }
+}
+.btn--primary[data-force="hover"] { background: var(--color-action-primary-hover);
   }
 .btn--primary:active:not(:disabled), .btn--primary[data-force="active"] { background: #a85000;
   }
@@ -376,7 +380,10 @@ h1, h2, h3, h4 { text-wrap: balance;
   color: var(--color-text-primary);
   border-color: var(--color-text-primary);
   }
-.btn--secondary:hover:not(:disabled), .btn--secondary[data-force="hover"] { background: var(--color-bg-inset);
+@media (hover: hover) and (pointer: fine) {
+.btn--secondary:hover:not(:disabled) { background: var(--color-bg-inset); }
+}
+.btn--secondary[data-force="hover"] { background: var(--color-bg-inset);
   }
 .btn--secondary:active:not(:disabled), .btn--secondary[data-force="active"] { background: var(--habi-fiber-300);
   }
@@ -399,12 +406,15 @@ h1, h2, h3, h4 { text-wrap: balance;
   align-items: center;
   display: inline-flex;
   }
-.icon-btn:hover:not(:disabled), .icon-btn[data-force="hover"] { background: var(--color-bg-inset);
+@media (hover: hover) and (pointer: fine) {
+.icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-bg-inset); }
+}
+.icon-btn[data-force="hover"] { background: var(--color-bg-inset);
   }
-.icon-btn:active:not(:disabled), .icon-btn[data-force="active"] { background: var(--habi-fiber-300);
+.icon-btn:active:not(:disabled):not([aria-disabled="true"]), .icon-btn[data-force="active"] { background: var(--habi-fiber-300);
   transform: scale(.95);
   }
-.icon-btn:disabled { color: rgb(156, 143, 130);
+.icon-btn:disabled, .icon-btn[aria-disabled="true"] { color: rgb(156, 143, 130);
   cursor: not-allowed;
   }
 .field-label { color: var(--color-text-primary);
@@ -430,8 +440,9 @@ h1, h2, h3, h4 { text-wrap: balance;
   }
 .input::placeholder { color: rgb(138, 123, 109);
   }
-.input:hover:not(:disabled) { border-color: var(--color-text-primary);
-  }
+@media (hover: hover) and (pointer: fine) {
+.input:hover:not(:disabled) { border-color: var(--color-text-primary); }
+}
 .input:focus, .input[data-force="focus"] { border-color: var(--color-focus-ring);
   outline: none;
   box-shadow: rgba(66, 106, 148, 0.28) 0px 0px 0px 3px;
@@ -513,9 +524,9 @@ textarea.input { resize: vertical;
   text-decoration-color: var(--color-border-strong);
   transition: color var(--duration-fast);
   }
-.link:hover { color: var(--color-action-primary-hover);
-  text-decoration-color: currentcolor;
-  }
+@media (hover: hover) and (pointer: fine) {
+.link:hover { color: var(--color-action-primary-hover); text-decoration-color: currentcolor; }
+}
 }
 
 @layer utilities {
@@ -1607,7 +1618,10 @@ dialog:not([open]) { display: none; }
  * reference utilities they consume (fit-igloo-66636772.figma.site). */
 
 .btn--tertiary { background: rgba(0, 0, 0, 0); color: var(--color-text-primary); text-underline-offset: 4px; text-decoration: underline; text-decoration-thickness: 1.5px; text-decoration-color: var(--color-border-strong); padding-left: 10px; padding-right: 10px; }
-.btn--tertiary:hover:not(:disabled), .btn--tertiary[data-force="hover"] { color: var(--color-action-primary-hover); text-decoration-color: var(--color-action-primary); }
+@media (hover: hover) and (pointer: fine) {
+.btn--tertiary:hover:not(:disabled) { color: var(--color-action-primary-hover); text-decoration-color: var(--color-action-primary); }
+}
+.btn--tertiary[data-force="hover"] { color: var(--color-action-primary-hover); text-decoration-color: var(--color-action-primary); }
 .btn--tertiary:active:not(:disabled), .btn--tertiary[data-force="active"] { background: var(--color-bg-inset); }
 .btn--tertiary:disabled { background: rgba(0, 0, 0, 0); text-decoration-color: rgba(0, 0, 0, 0); }
 
@@ -1778,7 +1792,10 @@ dialog:not([open]) { display: none; }
  * utilities it consumes (fit-igloo-66636772.figma.site). */
 
 .btn--destructive { background: var(--color-status-error); color: #fff; }
-.btn--destructive:hover:not(:disabled), .btn--destructive[data-force="hover"] { background: #7f2414; }
+@media (hover: hover) and (pointer: fine) {
+.btn--destructive:hover:not(:disabled) { background: #7f2414; }
+}
+.btn--destructive[data-force="hover"] { background: #7f2414; }
 .btn--destructive:active:not(:disabled), .btn--destructive[data-force="active"] { background: #651c10; }
 /* File inputs live inside a labelled .btn; show the keyboard focus on it. */
 .btn:has(> input:focus-visible) { outline: 3px solid var(--color-focus-ring); outline-offset: 2px; }

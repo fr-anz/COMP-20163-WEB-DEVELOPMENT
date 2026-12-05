@@ -23,7 +23,7 @@
     <meta name="robots" content="noindex">
     @endif
     <meta name="description" content="{{ $description }}">
-    <meta name="theme-color" content="#f8f4ea">
+    <meta name="theme-color" content="#ffffff">
     <link rel="canonical" href="{{ $canonical }}">
     <meta property="og:site_name" content="{{ $appName }}">
     <meta property="og:type" content="{{ $meta['ogType'] ?? 'website' }}">
