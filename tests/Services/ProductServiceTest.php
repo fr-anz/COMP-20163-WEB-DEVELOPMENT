@@ -240,6 +240,8 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         $weaverSlug = $product['weaver']['slug'];
         self::assertNotSame(Catalog::PLACEHOLDER_WEAVER_SLUG, $weaverSlug);
         self::assertNotSame('', $product['weaver']['display_name']);
+        self::assertTrue(is_int($product['weaver']['id']));
+        self::assertTrue(array_key_exists('photo_path', $product['weaver']));
 
         // A deactivated weaver's bag leaves the storefront entirely.
         $this->database()->prepare('UPDATE weavers SET is_active = 0 WHERE slug = ?')->execute([$weaverSlug]);

@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import Icon from '@/components/Icon';
 import StockChip from '@/components/StockChip';
-import { addToBag } from '@/lib/cart';
+import { addToBag, useCartBusy } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { ProductSummary } from '@/types';
@@ -13,8 +15,15 @@ import type { ProductSummary } from '@/types';
  */
 export default function ProductCard({ product, eager = false, index = 0 }: { product: ProductSummary; eager?: boolean; index?: number }) {
     const { t } = useT();
+    const busy = useCartBusy();
+    const [adding, setAdding] = useState(false);
+    useEffect(() => {
+        if (!busy) {
+            setAdding(false);
+        }
+    }, [busy]);
     return (
-        <li className="anim-fade">
+        <li>
             <article className="v3-card group">
                 <div className="v3-card__frame">
                     <img className="v3-card__backdrop" src={`/assets/img/v3/card-backdrop-${(index % 4) + 1}.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />
@@ -42,11 +51,24 @@ export default function ProductCard({ product, eager = false, index = 0 }: { pro
                 </div>
                 <div className="relative z-10 mt-3">
                     {product.stock > 0 ? (
-                        <button type="button" className="v3-soft-btn" onClick={() => addToBag(product.id, 1)}>
-                            <span className="v3-gradient-text">{t('product.add_to_bag')}</span>
+                        <button
+                            type="button"
+                            className="btn btn--secondary w-full"
+                            aria-busy={adding || undefined}
+                            aria-disabled={busy || undefined}
+                            onClick={() => {
+                                if (busy) {
+                                    return;
+                                }
+                                setAdding(true);
+                                addToBag(product.id, 1);
+                            }}
+                        >
+                            <Icon name="bag" size={18} />
+                            <span>{t('product.add_to_bag')}</span>
                         </button>
                     ) : (
-                        <button type="button" className="v3-soft-btn" disabled>
+                        <button type="button" className="btn btn--secondary w-full" disabled>
                             <span>{t('product.sold_out')}</span>
                             <span className="sr-only"> — {t('product.sold_out_hint')}</span>
                         </button>

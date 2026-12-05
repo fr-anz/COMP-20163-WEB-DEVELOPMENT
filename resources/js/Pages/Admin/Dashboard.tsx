@@ -40,12 +40,12 @@ export default function Dashboard({ metrics, summary, regions }: Props) {
         <StaffLayout title="Dashboard" activeNav="dashboard">
             <h1 className="text-h2 font-semibold">Dashboard</h1>
             <div className="mt-4 grid grid-cols-2 gap-3 @4xl:grid-cols-4">
-                <Link href="/admin/orders?status=pending" className={`${card} hover:bg-page`}>
+                <Link href="/admin/orders?status=pending" className={`${card} hover:bg-inset`}>
                     <p className="text-caption font-medium text-ink-2">Orders to confirm</p>
                     <p className={big}>{summary.to_confirm}</p>
                     <p className="mt-1.5 text-caption text-ink-2">{summary.today} placed today</p>
                 </Link>
-                <Link href="/admin/orders?method=transfer&payment=for_verification" className={`${card} hover:bg-page`}>
+                <Link href="/admin/orders?method=transfer&payment=for_verification" className={`${card} hover:bg-inset`}>
                     <p className="text-caption font-medium text-ink-2">Payments to verify</p>
                     <p className={`${big}${summary.payments_to_verify > 0 ? ' text-warning' : ''}`}>{summary.payments_to_verify}</p>
                     <p className="mt-1.5 text-caption text-ink-2">Transfers waiting for review</p>
@@ -67,7 +67,7 @@ export default function Dashboard({ metrics, summary, regions }: Props) {
                 <ul className="flex flex-wrap gap-2">
                     {Object.entries(summary.by_status).map(([status, count]) => (
                         <li key={status}>
-                            <Link className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-small hover:bg-page" href={`/admin/orders?status=${status}`}>
+                            <Link className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-small hover:bg-inset" href={`/admin/orders?status=${status}`}>
                                 <StatusChip status={status} />
                                 <span className="font-semibold tabular-nums">{count}</span>
                             </Link>

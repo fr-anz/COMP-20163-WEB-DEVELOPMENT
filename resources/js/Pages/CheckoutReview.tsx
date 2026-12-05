@@ -1,10 +1,7 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Link } from '@inertiajs/react';
 import Icon from '@/components/Icon';
-import { CheckoutStepper, CheckoutTopBar, ErrorBanner, Spinner, SummaryAside, SummaryDisclosure, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
-import StorefrontLayout from '@/layouts/StorefrontLayout';
-import { money } from '@/lib/format';
+import { CheckoutActions, CheckoutShell, CheckoutTitle, ErrorBanner, Spinner, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
 import { useT } from '@/lib/i18n';
 import type { Cart, Meta } from '@/types';
 
@@ -29,13 +26,13 @@ export default function CheckoutReview({ meta, checkoutCart, shipping, regions, 
 
     const regionLabel = regions[shipping.region ?? ''] ?? shipping.region ?? '';
     const summary = { cart: checkoutCart, step: 3, regionLabel, shippingFeeCentavos, totalCentavos };
+    const contactLines = [shipping.email ?? '', shipping.phone ?? ''].filter((line) => line !== '');
     const shipLines = [
         shipping.name ?? '',
         (shipping.address1 ?? '') + (shipping.address2 ? `, ${shipping.address2}` : ''),
-        `${shipping.city ?? ''} ${shipping.postal_code ?? ''}`,
+        `${shipping.city ?? ''} ${shipping.postal_code ?? ''}`.trim(),
         regionLabel,
-        `${shipping.phone ?? ''} · ${shipping.email ?? ''}`,
-    ];
+    ].filter((line) => line !== '');
     const paymentText =
         payment.method === 'cod'
             ? t('method.cod')
@@ -47,80 +44,72 @@ export default function CheckoutReview({ meta, checkoutCart, shipping, regions, 
         router.post('/checkout/place', { idempotency_key: idempotencyKey }, { onStart: () => setPlacing(true), onFinish: () => setPlacing(false) });
     };
 
-    const row = (title: string, text: string, href: string, editLabel: string) => (
-        <div className="flex items-start justify-between gap-4 p-4">
-            <div>
-                <p className="text-small font-semibold">{title}</p>
-                <p className="mt-1 text-small whitespace-pre-line text-ink-2">{text}</p>
-            </div>
-            <Link href={href} aria-label={editLabel} className="btn btn--tertiary btn--sm">
-                <Icon name="edit" size={18} />
-                <span>{t('review.edit')}</span>
-            </Link>
+    const row = (title: string, lines: string[], href: string, editLabel: string) => (
+        <div className="hx-recap__row">
+            <dt>{title}</dt>
+            <dd>
+                {lines.map((line) => (
+                    <span key={line} className="block">
+                        {line}
+                    </span>
+                ))}
+            </dd>
+            <dd className="hx-recap__edit">
+                <Link href={href} aria-label={editLabel} className="hx-change">
+                    {t('review.edit')}
+                </Link>
+            </dd>
         </div>
     );
 
     return (
-        <StorefrontLayout meta={meta}>
-            <div className="v3 v3-checkout mx-auto max-w-[1180px] px-4 py-6 @3xl:px-8 @3xl:py-10">
-                <CheckoutTopBar href="/checkout/payment" label={t('checkout.back_to_payment')} />
-                <CheckoutStepper step={3} />
-                <SummaryDisclosure {...summary} />
+        <CheckoutShell meta={meta} step={3} summary={summary}>
+            <CheckoutTitle>{t('review.heading')}</CheckoutTitle>
 
-                <div className="mt-6 grid gap-10 @4xl:grid-cols-[minmax(0,1fr)_380px]">
-                    <div className="max-w-[640px]">
-                        <div>
-                            <h1 tabIndex={-1} className="mb-6 font-display text-h2 font-semibold focus:outline-none">
-                                {t('review.heading')}
-                            </h1>
+            {message && (
+                <ErrorBanner className="mb-6">
+                    <p className="text-[15px] font-semibold">{message}</p>
+                </ErrorBanner>
+            )}
 
-                            {message && (
-                                <ErrorBanner className="mb-6">
-                                    <p className="text-[15px] font-semibold">{message}</p>
-                                </ErrorBanner>
+            <dl className="hx-recap">
+                {row(t('checkout.section.contact'), contactLines, '/checkout', t('review.edit_contact'))}
+                {row(t('review.ship_to'), shipLines, '/checkout', t('review.edit_ship_to'))}
+                {row(t('review.delivery'), [deliveryEstimate], '/checkout', t('review.edit_delivery'))}
+                {row(t('checkout.step.payment'), [paymentText], '/checkout/payment', t('review.edit_payment'))}
+            </dl>
+
+            <form
+                method="post"
+                action="/checkout/place"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    place();
+                }}
+            >
+                <CheckoutActions back={{ href: '/checkout/payment', label: t('checkout.back_to_payment') }}>
+                    <button type="submit" className="btn btn--primary btn--lg hx-primary" disabled={placing} aria-busy={placing || undefined}>
+                        <span className="inline-flex items-center gap-2">
+                            {placing ? (
+                                <>
+                                    <Spinner />
+                                    <span>{t('checkout.placing')}</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Icon name="lock" size={20} />
+                                    <span>{t('review.place_order')}</span>
+                                </>
                             )}
-
-                            <div className="divide-y divide-line rounded-panel border border-line bg-surface">
-                                {row(t('review.ship_to'), shipLines.join('\n'), '/checkout', t('review.edit_ship_to'))}
-                                {row(t('checkout.step.payment'), paymentText, '/checkout/payment', t('review.edit_payment'))}
-                                {row(t('review.delivery'), deliveryEstimate, '/checkout', t('review.edit_delivery'))}
-                            </div>
-
-                            <form
-                                method="post"
-                                action="/checkout/place"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    place();
-                                }}
-                            >
-                                <button type="submit" className="btn btn--primary btn--lg mt-6" disabled={placing} aria-busy={placing || undefined}>
-                                    <span className="inline-flex items-center gap-2">
-                                        {placing ? (
-                                            <>
-                                                <Spinner />
-                                                <span>{t('checkout.placing')}</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Icon name="lock" size={20} />
-                                                <span>{t('review.place_order', { amount: money(totalCentavos) })}</span>
-                                            </>
-                                        )}
-                                    </span>
-                                </button>
-                                {placing && (
-                                    <p className="mt-4 flex items-center gap-3 text-small text-ink-2" role="status">
-                                        <span>{t('review.placing')}</span>
-                                    </p>
-                                )}
-                            </form>
-                        </div>
-                    </div>
-
-                    <SummaryAside {...summary} />
-                </div>
-            </div>
-        </StorefrontLayout>
+                        </span>
+                    </button>
+                </CheckoutActions>
+                {placing && (
+                    <p className="mt-4 text-small text-ink-2" role="status">
+                        {t('review.placing')}
+                    </p>
+                )}
+            </form>
+        </CheckoutShell>
     );
 }

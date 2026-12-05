@@ -11,6 +11,9 @@ export default function LanguageSwitch() {
     const { url } = usePage();
 
     const choose = (code: 'en' | 'fil') => {
+        if (code === locale) {
+            return;
+        }
         router.post('/lang', { lang: code, return: url }, { preserveScroll: true });
     };
 

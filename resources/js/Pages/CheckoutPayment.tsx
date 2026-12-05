@@ -1,23 +1,29 @@
 import { router } from '@inertiajs/react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
-import {
-    CheckoutStepper,
-    CheckoutTopBar,
-    CopyButton,
-    ErrorBanner,
-    FieldError,
-    Spinner,
-    SummaryAside,
-    SummaryDisclosure,
-    useCheckoutFocus,
-} from '@/components/checkout/CheckoutParts';
-import StorefrontLayout from '@/layouts/StorefrontLayout';
+import { CheckoutActions, CheckoutShell, CheckoutTitle, CopyButton, ErrorBanner, FieldError, Spinner, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Cart, Meta } from '@/types';
 
 type Method = 'cod' | 'transfer' | 'card';
+
+/** Card number in groups of four as it is typed (the server ignores the spaces). */
+function formatCardNumber(value: string): string {
+    return value
+        .replace(/\D/g, '')
+        .slice(0, 19)
+        .replace(/(\d{4})(?=\d)/g, '$1 ');
+}
+
+/** MM/YY with the slash added after the month; deleting back over the slash removes it. */
+function formatExpiry(value: string, previous: string): string {
+    const digits = value.replace(/\D/g, '').slice(0, 4);
+    if (value.length < previous.length && previous.endsWith('/') && digits.length === 2) {
+        return digits.slice(0, 1);
+    }
+    return digits.length >= 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
 type Errors = Partial<Record<'method' | 'sender_reference' | 'proof' | 'card_number' | 'expiry' | 'cvc', string>>;
 
 type Props = {
@@ -52,6 +58,16 @@ export default function CheckoutPayment(props: Props) {
     // Card fields never outlive a submission or a return to this page.
     useEffect(() => setCard({ card_number: '', expiry: '', cvc: '' }), [errors, message]);
 
+    // A field's message goes away as soon as the shopper edits that field.
+    const [edited, setEdited] = useState<Set<keyof Errors>>(new Set());
+    useEffect(() => setEdited(new Set()), [errors]);
+    const error = (field: keyof Errors) => (edited.has(field) ? undefined : errors[field]);
+    const touch = (field: keyof Errors) => {
+        if (errors[field] && !edited.has(field)) {
+            setEdited((current) => new Set(current).add(field));
+        }
+    };
+
     const submit = (event: FormEvent) => {
         event.preventDefault();
         const data: Record<string, string | File> = { method };
@@ -83,275 +99,270 @@ export default function CheckoutPayment(props: Props) {
         value,
         className: 'check mt-0.5',
         checked: method === value,
-        onChange: () => setMethod(value),
-        'aria-invalid': errors.method ? true : undefined,
+        onChange: () => {
+            setMethod(value);
+            touch('method');
+        },
+        'aria-invalid': error('method') ? true : undefined,
         'aria-controls': panel,
         'aria-expanded': panel ? method === value : undefined,
     });
 
-    return (
-        <StorefrontLayout meta={meta}>
-            <div className="v3 v3-checkout mx-auto max-w-[1180px] px-4 py-6 @3xl:px-8 @3xl:py-10">
-                <CheckoutTopBar href="/checkout" label={t('checkout.back_to_shipping')} />
-                <CheckoutStepper step={2} />
-                <SummaryDisclosure {...summary} />
+    const methodRow = (value: Method, icon: 'cash' | 'bank' | 'card', title: string, hint: string | null, panel?: ReactNode) => (
+        <div className={`hx-method${method === value ? ' is-selected' : ''}`}>
+            <label htmlFor={`pm-${value}`} className="hx-method__head">
+                <input {...radio(value, panel ? `pm-${value}-panel` : undefined)} />
+                <span className="hx-method__text">
+                    <span className="hx-method__title">{title}</span>
+                    {hint && <span className="hx-method__hint">{hint}</span>}
+                </span>
+                <Icon name={icon} size={24} className="hx-method__icon" />
+            </label>
+            {panel && (
+                <div id={`pm-${value}-panel`} className="hx-method__panel" hidden={method !== value}>
+                    {panel}
+                </div>
+            )}
+        </div>
+    );
 
-                <div className="mt-6 grid gap-10 @4xl:grid-cols-[minmax(0,1fr)_380px]">
-                    <div className="max-w-[640px]">
-                        <form method="post" action="/checkout/payment" encType="multipart/form-data" noValidate autoComplete="off" aria-labelledby="pay-h" onSubmit={submit}>
-                            <h1 id="pay-h" tabIndex={-1} className="mb-4 font-display text-h2 font-semibold focus:outline-none">
-                                {t('checkout.step.payment')}
-                            </h1>
-
-                            <fieldset aria-describedby={errors.method ? 'pm-err' : undefined}>
-                                <legend className="sr-only">{t('payment.method_legend')}</legend>
-                                {errors.method && (
-                                    <p id="pm-err" className="mb-3 flex items-start gap-1.5 text-[13px] font-medium text-error">
-                                        <Icon name="alert" size={16} className="mt-0.5 flex-none" />
-                                        {errors.method}
-                                    </p>
-                                )}
-                                <div className="grid gap-3">
-                                    <div className="rounded-panel border border-line bg-surface">
-                                        <label htmlFor="pm-cod" className="flex cursor-pointer items-start gap-3 p-4">
-                                            <input {...radio('cod')} />
-                                            <span className="min-w-0">
-                                                <span className="block text-[15px] font-semibold">{t('method.cod')}</span>
-                                                <span className="mt-0.5 block text-small text-ink-2">{t('payment.cod_hint', { amount: money(totalCentavos) })}</span>
-                                            </span>
-                                        </label>
-                                    </div>
-
-                                    <div className="rounded-panel border border-line bg-surface">
-                                        <label htmlFor="pm-transfer" className="flex cursor-pointer items-start gap-3 p-4">
-                                            <input {...radio('transfer', 'pm-transfer-panel')} />
-                                            <span className="min-w-0">
-                                                <span className="block text-[15px] font-semibold">{t('method.transfer')}</span>
-                                                <span className="mt-0.5 block text-small text-ink-2">{t('payment.transfer_hint')}</span>
-                                            </span>
-                                        </label>
-                                        <div id="pm-transfer-panel" className="border-t border-line p-4" hidden={method !== 'transfer'}>
-                                            <p className="text-small">
-                                                {t('payment.amount_to_send')} <strong className="font-semibold tabular-nums">{money(totalCentavos)}</strong>
-                                            </p>
-                                            <ul className="mt-3 divide-y divide-line rounded-control border border-line bg-page">
-                                                {transferAccounts.map((account) => (
-                                                    <li key={account.account_number} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                                                        <span className="min-w-0 text-small">
-                                                            <span className="block font-semibold">{account.provider}</span>
-                                                            <span className="block text-ink-2">
-                                                                {account.account_name} · <span className="font-mono text-ink">{account.account_number}</span>
-                                                            </span>
-                                                        </span>
-                                                        <CopyButton text={account.account_number} label={t('payment.copy_account', { provider: account.provider })} className="btn btn--tertiary btn--sm" />
-                                                    </li>
-                                                ))}
-                                            </ul>
-
-                                            <div className="mt-5">
-                                                <label htmlFor="p-sender" className="field-label">
-                                                    {t('payment.sender_reference')}
-                                                    <span className="ml-1 text-error" aria-hidden="true">
-                                                        *
-                                                    </span>
-                                                </label>
-                                                <input
-                                                    id="p-sender"
-                                                    name="sender_reference"
-                                                    maxLength={64}
-                                                    autoComplete="off"
-                                                    className="input"
-                                                    value={reference}
-                                                    onChange={(event) => setReference(event.target.value)}
-                                                    aria-invalid={errors.sender_reference ? true : undefined}
-                                                    aria-describedby={described('p-sender-hint', errors.sender_reference && 'p-sender-err')}
-                                                />
-                                                <p id="p-sender-hint" className="field-hint">
-                                                    {t('payment.sender_reference_hint')}
-                                                </p>
-                                                <FieldError id="p-sender-err" text={errors.sender_reference} />
-                                            </div>
-
-                                            <div className="mt-5">
-                                                <span id="p-proof-label" className="field-label">
-                                                    {t('payment.proof')}
-                                                    <span className="ml-1 text-error" aria-hidden="true">
-                                                        *
-                                                    </span>
-                                                </span>
-                                                <div className="flex flex-wrap items-center gap-3">
-                                                    <label className="btn btn--secondary btn--sm">
-                                                        <Icon name="upload" size={18} />
-                                                        <span>{t('payment.upload_receipt')}</span>
-                                                        <input
-                                                            type="file"
-                                                            name="proof"
-                                                            accept="image/jpeg,image/png,image/webp"
-                                                            className="sr-only"
-                                                            aria-labelledby="p-proof-label"
-                                                            aria-describedby={described('p-proof-hint', errors.proof && 'p-proof-err')}
-                                                            aria-invalid={errors.proof ? true : undefined}
-                                                            onChange={(event) => setProof(event.target.files?.[0] ?? null)}
-                                                        />
-                                                    </label>
-                                                    <span id="p-proof-hint" className="text-caption text-ink-2">
-                                                        {proof ? proof.name : t('payment.proof_hint')}
-                                                    </span>
-                                                </div>
-                                                <FieldError id="p-proof-err" text={errors.proof} />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="rounded-panel border border-line bg-surface">
-                                        <label htmlFor="pm-card" className="flex cursor-pointer items-start gap-3 p-4">
-                                            <input {...radio('card', 'pm-card-panel')} />
-                                            <span className="min-w-0">
-                                                <span className="block text-[15px] font-semibold">{t('method.card')}</span>
-                                                <span className="mt-0.5 block text-small text-ink-2">{t('payment.card_hint')}</span>
-                                            </span>
-                                        </label>
-                                        <div id="pm-card-panel" className="border-t border-line p-4" hidden={method !== 'card'}>
-                                            <div className="grid gap-5 @2xl:grid-cols-2">
-                                                <div className="@2xl:col-span-2">
-                                                    <label htmlFor="p-holder" className="field-label">
-                                                        {t('payment.card_name')}
-                                                    </label>
-                                                    <div className="relative">
-                                                        <input id="p-holder" autoComplete="off" readOnly className="input" value={shipping.name ?? ''} aria-describedby="p-holder-hint" />
-                                                    </div>
-                                                    <p id="p-holder-hint" className="field-hint">
-                                                        {t('payment.card_name_hint')}
-                                                    </p>
-                                                </div>
-                                                <div className="@2xl:col-span-2">
-                                                    <label htmlFor="p-card" className="field-label">
-                                                        {t('payment.card_number')}
-                                                        <span className="ml-1 text-error" aria-hidden="true">
-                                                            *
-                                                        </span>
-                                                    </label>
-                                                    <div className="relative">
-                                                        <input
-                                                            id="p-card"
-                                                            name="card_number"
-                                                            inputMode="numeric"
-                                                            autoComplete="off"
-                                                            placeholder={t('payment.card_number_placeholder')}
-                                                            required
-                                                            aria-required="true"
-                                                            className="input"
-                                                            value={card.card_number}
-                                                            onChange={(event) => setCard({ ...card, card_number: event.target.value })}
-                                                            aria-invalid={errors.card_number ? true : undefined}
-                                                            aria-describedby={described('p-card-hint', errors.card_number && 'p-card-err')}
-                                                        />
-                                                    </div>
-                                                    <p id="p-card-hint" className="field-hint">
-                                                        {t('payment.card_number_hint')}
-                                                    </p>
-                                                    <FieldError id="p-card-err" text={errors.card_number} />
-                                                </div>
-                                                <div>
-                                                    <label htmlFor="p-exp" className="field-label">
-                                                        {t('payment.expiry')}
-                                                        <span className="ml-1 text-error" aria-hidden="true">
-                                                            *
-                                                        </span>
-                                                    </label>
-                                                    <div className="relative">
-                                                        <input
-                                                            id="p-exp"
-                                                            name="expiry"
-                                                            placeholder={t('payment.expiry_placeholder')}
-                                                            inputMode="numeric"
-                                                            autoComplete="off"
-                                                            required
-                                                            aria-required="true"
-                                                            className="input"
-                                                            value={card.expiry}
-                                                            onChange={(event) => setCard({ ...card, expiry: event.target.value })}
-                                                            aria-invalid={errors.expiry ? true : undefined}
-                                                            aria-describedby={errors.expiry ? 'p-exp-err' : undefined}
-                                                        />
-                                                    </div>
-                                                    <FieldError id="p-exp-err" text={errors.expiry} />
-                                                </div>
-                                                <div>
-                                                    <label htmlFor="p-cvc" className="field-label">
-                                                        {t('payment.cvc')}
-                                                        <span className="ml-1 text-error" aria-hidden="true">
-                                                            *
-                                                        </span>
-                                                    </label>
-                                                    <div className="relative">
-                                                        <input
-                                                            id="p-cvc"
-                                                            name="cvc"
-                                                            inputMode="numeric"
-                                                            maxLength={4}
-                                                            autoComplete="off"
-                                                            required
-                                                            aria-required="true"
-                                                            className="input"
-                                                            value={card.cvc}
-                                                            onChange={(event) => setCard({ ...card, cvc: event.target.value })}
-                                                            aria-invalid={errors.cvc ? true : undefined}
-                                                            aria-describedby={described('p-cvc-hint', errors.cvc && 'p-cvc-err')}
-                                                        />
-                                                    </div>
-                                                    <p id="p-cvc-hint" className="field-hint">
-                                                        {t('payment.cvc_hint')}
-                                                    </p>
-                                                    <FieldError id="p-cvc-err" text={errors.cvc} />
-                                                </div>
-                                            </div>
-
-                                            <p className="mt-4 flex items-center gap-2 text-caption text-ink-2">
-                                                <Icon name="lock" size={16} /> {t('payment.card_not_stored')}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </fieldset>
-
-                            {message && (
-                                <ErrorBanner className="mt-4">
-                                    <p className="text-[15px] font-semibold">{message}</p>
-                                </ErrorBanner>
-                            )}
-
-                            <button type="submit" className="btn btn--primary btn--lg mt-6" disabled={sending} aria-busy={sending || undefined}>
-                                <span className="inline-flex items-center gap-2">
-                                    {sending ? (
-                                        <>
-                                            <Spinner />
-                                            <span>{t(method === 'card' ? 'checkout.processing' : 'checkout.saving')}</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span>{t('payment.review_order')}</span>
-                                            <Icon name="arrow-right" size={20} />
-                                        </>
-                                    )}
-                                </span>
-                            </button>
-                            {sending && method === 'card' && (
-                                <p className="mt-4 flex items-center gap-3 text-small text-ink-2" role="status">
-                                    <span className="flex h-8 w-16 flex-col justify-between" aria-hidden="true">
-                                        <span className="block h-1.5 origin-left rounded-sm bg-action" style={{ animation: 'habi-weave-load 1.2s 0s var(--ease-weave) infinite' }} />
-                                        <span className="block h-1.5 origin-left rounded-sm bg-yellow-400" style={{ animation: 'habi-weave-load 1.2s 0.15s var(--ease-weave) infinite' }} />
-                                        <span className="block h-1.5 origin-left rounded-sm bg-green-700" style={{ animation: 'habi-weave-load 1.2s 0.3s var(--ease-weave) infinite' }} />
-                                    </span>
-                                    <span>{t('payment.processing')}</span>
-                                </p>
-                            )}
-                        </form>
+    const cardPanel = (
+        <>
+            <div className="grid gap-5 @2xl:grid-cols-2">
+                <div className="@2xl:col-span-2">
+                    <label htmlFor="p-holder" className="field-label">
+                        {t('payment.card_name')}
+                    </label>
+                    <div className="relative">
+                        <input id="p-holder" autoComplete="off" readOnly className="input" value={shipping.name ?? ''} />
                     </div>
-
-                    <SummaryAside {...summary} />
+                </div>
+                <div className="@2xl:col-span-2">
+                    <label htmlFor="p-card" className="field-label">
+                        {t('payment.card_number')}
+                        <span className="ml-1 text-error" aria-hidden="true">
+                            *
+                        </span>
+                    </label>
+                    <div className="relative">
+                        <input
+                            id="p-card"
+                            name="card_number"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder={t('payment.card_number_placeholder')}
+                            required
+                            aria-required="true"
+                            className="input"
+                            value={card.card_number}
+                            onChange={(event) => {
+                                setCard({ ...card, card_number: formatCardNumber(event.target.value) });
+                                touch('card_number');
+                            }}
+                            aria-invalid={error('card_number') ? true : undefined}
+                            aria-describedby={error('card_number') ? 'p-card-err' : undefined}
+                            style={{ paddingRight: 48 }}
+                        />
+                        <Icon name="card" size={22} className="hx-field-icon" />
+                    </div>
+                    <FieldError id="p-card-err" text={error('card_number')} />
+                </div>
+                <div>
+                    <label htmlFor="p-exp" className="field-label">
+                        {t('payment.expiry')}
+                        <span className="ml-1 text-error" aria-hidden="true">
+                            *
+                        </span>
+                    </label>
+                    <div className="relative">
+                        <input
+                            id="p-exp"
+                            name="expiry"
+                            placeholder={t('payment.expiry_placeholder')}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            required
+                            aria-required="true"
+                            className="input"
+                            value={card.expiry}
+                            onChange={(event) => {
+                                setCard({ ...card, expiry: formatExpiry(event.target.value, card.expiry) });
+                                touch('expiry');
+                            }}
+                            aria-invalid={error('expiry') ? true : undefined}
+                            aria-describedby={error('expiry') ? 'p-exp-err' : undefined}
+                        />
+                    </div>
+                    <FieldError id="p-exp-err" text={error('expiry')} />
+                </div>
+                <div>
+                    <label htmlFor="p-cvc" className="field-label">
+                        {t('payment.cvc')}
+                        <span className="ml-1 text-error" aria-hidden="true">
+                            *
+                        </span>
+                    </label>
+                    <div className="relative">
+                        <input
+                            id="p-cvc"
+                            name="cvc"
+                            inputMode="numeric"
+                            maxLength={4}
+                            placeholder={t('payment.cvc_placeholder')}
+                            autoComplete="off"
+                            required
+                            aria-required="true"
+                            className="input"
+                            value={card.cvc}
+                            onChange={(event) => {
+                                setCard({ ...card, cvc: event.target.value.replace(/\D/g, '').slice(0, 4) });
+                                touch('cvc');
+                            }}
+                            aria-invalid={error('cvc') ? true : undefined}
+                            aria-describedby={error('cvc') ? 'p-cvc-err' : undefined}
+                        />
+                    </div>
+                    <FieldError id="p-cvc-err" text={error('cvc')} />
                 </div>
             </div>
-        </StorefrontLayout>
+
+            <p className="mt-4 flex items-center gap-2 text-caption text-ink-2">
+                <Icon name="lock" size={16} /> {t('payment.card_not_stored')}
+            </p>
+        </>
+    );
+
+    const transferPanel = (
+        <>
+            <p className="text-small">
+                {t('payment.amount_to_send')} <strong className="font-semibold tabular-nums">{money(totalCentavos)}</strong>
+            </p>
+            <ul className="mt-3 divide-y divide-line rounded-control border border-line bg-page">
+                {transferAccounts.map((account) => (
+                    <li key={account.account_number} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                        <span className="min-w-0 text-small">
+                            <span className="block font-semibold">{account.provider}</span>
+                            <span className="block text-ink-2">{account.account_name}</span>
+                            <span className="block font-mono text-ink">{account.account_number}</span>
+                        </span>
+                        <CopyButton text={account.account_number} label={t('payment.copy_account', { provider: account.provider })} className="btn btn--tertiary btn--sm" />
+                    </li>
+                ))}
+            </ul>
+
+            <div className="mt-5">
+                <label htmlFor="p-sender" className="field-label">
+                    {t('payment.sender_reference')}
+                    <span className="ml-1 text-error" aria-hidden="true">
+                        *
+                    </span>
+                </label>
+                <input
+                    id="p-sender"
+                    name="sender_reference"
+                    maxLength={64}
+                    autoComplete="off"
+                    placeholder={t('payment.sender_reference_placeholder')}
+                    className="input"
+                    value={reference}
+                    onChange={(event) => {
+                        setReference(event.target.value);
+                        touch('sender_reference');
+                    }}
+                    aria-invalid={error('sender_reference') ? true : undefined}
+                    aria-describedby={error('sender_reference') ? 'p-sender-err' : undefined}
+                />
+                <FieldError id="p-sender-err" text={error('sender_reference')} />
+            </div>
+
+            <div className="mt-5">
+                <span id="p-proof-label" className="field-label">
+                    {t('payment.proof')}
+                    <span className="ml-1 text-error" aria-hidden="true">
+                        *
+                    </span>
+                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                    <label className="btn btn--secondary btn--sm">
+                        <Icon name="upload" size={18} />
+                        <span>{t('payment.upload_receipt')}</span>
+                        <input
+                            type="file"
+                            name="proof"
+                            accept="image/jpeg,image/png,image/webp"
+                            className="sr-only"
+                            aria-labelledby="p-proof-label"
+                            aria-describedby={described('p-proof-hint', error('proof') && 'p-proof-err')}
+                            aria-invalid={error('proof') ? true : undefined}
+                            onChange={(event) => {
+                                setProof(event.target.files?.[0] ?? null);
+                                touch('proof');
+                            }}
+                        />
+                    </label>
+                    <span id="p-proof-hint" className="text-caption text-ink-2">
+                        {proof ? proof.name : t('payment.proof_hint')}
+                    </span>
+                </div>
+                <FieldError id="p-proof-err" text={error('proof')} />
+            </div>
+        </>
+    );
+
+    return (
+        <CheckoutShell meta={meta} step={2} summary={summary}>
+            <form method="post" action="/checkout/payment" encType="multipart/form-data" noValidate autoComplete="off" aria-labelledby="pay-h" onSubmit={submit}>
+                <CheckoutTitle id="pay-h">{t('checkout.step.payment')}</CheckoutTitle>
+
+                <fieldset className="hx-section" aria-describedby={error('method') ? 'pm-err' : undefined}>
+                    <legend className="sr-only">{t('payment.method_legend')}</legend>
+                    {error('method') && (
+                        <p id="pm-err" className="mb-3 flex items-start gap-1.5 text-[13px] font-medium text-error">
+                            <Icon name="alert" size={16} className="mt-0.5 flex-none" />
+                            {error('method')}
+                        </p>
+                    )}
+                    <div className="hx-methods">
+                        {methodRow('card', 'card', t('method.card'), null, cardPanel)}
+                        {methodRow('transfer', 'bank', t('method.transfer'), t('payment.transfer_hint'), transferPanel)}
+                        {methodRow('cod', 'cash', t('method.cod'), t('payment.cod_hint', { amount: money(totalCentavos) }))}
+                    </div>
+                </fieldset>
+
+                {message && (
+                    <ErrorBanner className="mt-4">
+                        <p className="text-[15px] font-semibold">{message}</p>
+                    </ErrorBanner>
+                )}
+
+                <CheckoutActions back={{ href: '/checkout', label: t('checkout.back_to_shipping') }}>
+                    <button type="submit" className="btn btn--primary btn--lg hx-primary" disabled={sending} aria-busy={sending || undefined}>
+                        <span className="inline-flex items-center gap-2">
+                            {sending ? (
+                                <>
+                                    <Spinner />
+                                    <span>{t(method === 'card' ? 'checkout.processing' : 'checkout.saving')}</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span>{t('payment.review_order')}</span>
+                                    <Icon name="arrow-right" size={20} />
+                                </>
+                            )}
+                        </span>
+                    </button>
+                </CheckoutActions>
+                {sending && method === 'card' && (
+                    <p className="mt-4 flex items-center gap-3 text-small text-ink-2" role="status">
+                        <span className="flex h-8 w-16 flex-col justify-between" aria-hidden="true">
+                            <span className="block h-1.5 origin-left rounded-sm bg-action" style={{ animation: 'habi-weave-load 1.2s 0s var(--ease-weave) infinite' }} />
+                            <span className="block h-1.5 origin-left rounded-sm bg-yellow-400" style={{ animation: 'habi-weave-load 1.2s 0.15s var(--ease-weave) infinite' }} />
+                            <span className="block h-1.5 origin-left rounded-sm bg-green-700" style={{ animation: 'habi-weave-load 1.2s 0.3s var(--ease-weave) infinite' }} />
+                        </span>
+                        <span>{t('payment.processing')}</span>
+                    </p>
+                )}
+            </form>
+        </CheckoutShell>
     );
 }

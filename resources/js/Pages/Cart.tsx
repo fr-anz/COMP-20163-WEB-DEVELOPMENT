@@ -16,7 +16,7 @@ const REGIONS = ['metro_manila', 'luzon', 'visayas', 'mindanao'];
  * a live shipping estimate by region (free strictly above ₱5,000).
  */
 export default function Cart({ meta, message, region: initialRegion }: { meta: Meta; message: string | null; region: string }) {
-    const { t, tn } = useT();
+    const { t } = useT();
     const cart = usePage<SharedProps>().props.cart!;
     const [region, setRegion] = useState(initialRegion);
 
@@ -68,7 +68,7 @@ export default function Cart({ meta, message, region: initialRegion }: { meta: M
                                         <option value="">{t('cart.choose_region_group')}</option>
                                         {REGIONS.map((key) => (
                                             <option key={key} value={key}>
-                                                {t(`region.${key}`)} — {money(RATES[key])} · {t(`shipping.days.${key}`)}
+                                                {t(`region.${key}`)}: {money(RATES[key])}, {t(`shipping.days.${key}`)}
                                             </option>
                                         ))}
                                     </select>
@@ -79,7 +79,7 @@ export default function Cart({ meta, message, region: initialRegion }: { meta: M
                                 <div className="mt-5">
                                     <dl className="space-y-2 text-[15px]">
                                         <div className="flex justify-between">
-                                            <dt className="text-ink-2">{t('cart.subtotal', { items: tn('shell.items', cart.count) })}</dt>
+                                            <dt className="text-ink-2">{t('cart.subtotal')}</dt>
                                             <dd className="font-medium tabular-nums">{money(cart.subtotal_centavos)}</dd>
                                         </div>
                                         <div className="flex justify-between">

@@ -25,6 +25,11 @@ type Props = {
     activeNav?: NavKey;
     /** Extra overlays rendered after the footer (for example the cart drawer). */
     overlays?: ReactNode;
+    /**
+     * Enclosed checkout: the header keeps only the brand, "Secure checkout" and the language
+     * switch; no store navigation, bag, chat or woven footer to pull the shopper away mid-order.
+     */
+    checkout?: boolean;
 };
 
 /**
@@ -33,9 +38,13 @@ type Props = {
  * native <dialog>; and the woven footer band with the logo plaque.
  * Anchors: #main-content.
  */
-export default function StorefrontLayout({ children, meta, activeNav, overlays }: Props) {
+export default function StorefrontLayout({ children, meta, activeNav, overlays, checkout = false }: Props) {
     const { t, tn } = useT();
-    const { appName, cart, chatEnabled } = usePage<SharedProps>().props;
+    const {
+        url,
+        props: { appName, cart, chatEnabled },
+    } = usePage<SharedProps>();
+    const onCartPage = url.split('?')[0] === '/cart';
     const cartCount = cart?.count ?? 0;
     const drawer = useRef<HTMLDialogElement>(null);
     const drawerOpener = useRef<HTMLElement | null>(null);
@@ -73,6 +82,11 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
     // drawer instead (closing the mobile menu first), and focus returns to
     // the header bag when the drawer closes.
     const openDrawer = (event: React.MouseEvent<Element>) => {
+        if (onCartPage) {
+            event.preventDefault();
+            closeMenu();
+            return;
+        }
         const dialog = drawer.current;
         if (!dialog || typeof dialog.showModal !== 'function') {
             return;
@@ -104,6 +118,17 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
         return () => dialog.removeEventListener('close', onClose);
     }, []);
 
+    // The header count pops once when the bag grows (feedback that the add landed), never
+    // on page load or when lines are removed.
+    const lastCount = useRef(cartCount);
+    const [bumped, setBumped] = useState(false);
+    useEffect(() => {
+        if (cartCount > lastCount.current) {
+            setBumped(true);
+        }
+        lastCount.current = cartCount;
+    }, [cartCount]);
+
     const bagLabel = cartCount > 0 ? tn('shell.bag_count', cartCount) : t('shell.bag_empty');
     const bagTitle = cartCount > 0 ? tn('shell.bag_count', cartCount) : t('shell.bag');
 
@@ -114,6 +139,25 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 {t('shell.skip_link')}
             </a>
 
+            {checkout ? (
+                <header className="v3 v3-header v3-header--bar v3-header--checkout">
+                    <div className="v3-header__bar">
+                        <Link href="/" className="v3-brand" aria-label={appName}>
+                            <img className="v3-brand__mark" src="/assets/img/v3/brand-mark.svg" width="38" height="38" alt="" />
+                            <span className="v3-brand__name" aria-hidden="true">
+                                {appName}
+                            </span>
+                        </Link>
+                        <div className="v3-header__tools">
+                            <span className="hx-secure">
+                                <Icon name="lock" size={16} />
+                                <span>{t('checkout.secure')}</span>
+                            </span>
+                            <LanguageSwitch />
+                        </div>
+                    </div>
+                </header>
+            ) : (
             <header className={`v3 v3-header${activeNav === 'discover' ? '' : ' v3-header--bar'}`}>
                 <div className="v3-header__bar">
                     <button
@@ -148,23 +192,33 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     <div className="v3-header__tools">
                         <LanguageSwitch />
                         <Link href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="v3-icon-btn">
-                            <img src="/assets/img/v3/icon-search.svg" width="29" height="29" alt="" />
+                            <Icon name="search" size={24} />
                         </Link>
-                        <Link href="/cart" data-cart-bag className="v3-icon-btn" aria-label={bagLabel} title={bagTitle} onClick={openDrawer}>
-                            <img src="/assets/img/v3/icon-bag.svg" width="29" height="29" alt="" />
-                            <span className="v3-bag-count" hidden={cartCount === 0}>
+                        <Link
+                            href="/cart"
+                            data-cart-bag
+                            className="v3-icon-btn"
+                            aria-label={bagLabel}
+                            title={bagTitle}
+                            aria-current={onCartPage ? 'page' : undefined}
+                            onClick={openDrawer}
+                        >
+                            <Icon name="bag" size={24} />
+                            <span className={`v3-bag-count${bumped ? ' is-bumped' : ''}`} hidden={cartCount === 0} onAnimationEnd={() => setBumped(false)}>
                                 {cartCount}
                             </span>
                         </Link>
                     </div>
                 </div>
             </header>
+            )}
 
+            {!checkout && (
             <dialog
                 ref={menu}
                 id="mobile-menu"
                 aria-labelledby="mobile-menu-title"
-                className="anim-fade v3 v3-menu flex flex-col shadow-overlay"
+                className="v3 v3-menu flex flex-col shadow-overlay"
                 onClick={(event) => {
                     const target = event.target as HTMLElement;
                     if (target === menu.current || target.closest('a[href]')) {
@@ -191,7 +245,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                                 </li>
                             ))}
                             <li>
-                                <Link href="/cart" data-cart-bag onClick={openDrawer}>
+                                <Link href="/cart" data-cart-bag aria-current={onCartPage ? 'page' : undefined} onClick={openDrawer}>
                                     {t('shell.your_bag')}
                                     {cartCount > 0 && <span className="sr-only">, {tn('shell.items', cartCount)}</span>}
                                 </Link>
@@ -203,11 +257,13 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     </nav>
                 </div>
             </dialog>
+            )}
 
             <main id="main-content" className="anim-fade" tabIndex={-1}>
                 {children}
             </main>
 
+            {!checkout && (
             <footer className="v3 v3-footer">
                 <div className="v3-footer__weave" aria-hidden="true" />
                 <Link href="/" className="v3-footer__plaque" aria-label={appName}>
@@ -215,10 +271,11 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                     <span aria-hidden="true">{appName}</span>
                 </Link>
             </footer>
+            )}
 
-            {cart && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}
+            {cart && !checkout && <CartDrawer ref={drawer} cart={cart} onClose={closeDrawer} />}
             <Toasts />
-            {chatEnabled && <ChatWidget />}
+            {chatEnabled && !checkout && <ChatWidget />}
             {overlays}
         </>
     );

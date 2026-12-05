@@ -99,6 +99,15 @@ into competing primary actions. Status uses icon + text, never color alone.
 - Reference flat/bordered surfaces, popover and overlay shadows remain exact CSS tokens.
   Motion uses 120/240/420/700 ms and `cubic-bezier(0.2, 0.7, 0.2, 1)` as defined by the
   source. Respect reduced motion and hover-capable pointers; motion must not gate content.
+  Motion rules (UI/UX audit 2026-12-05): pressable controls answer on `:active` with
+  `scale(.97)` (icon buttons `.95`) at `--duration-fast`; hover *movement* (lift, zoom)
+  sits behind `@media (hover: hover) and (pointer: fine)`; UI motion stays under 300 ms.
+  Side panels (bag drawer, menu) are transitions with `@starting-style`: open 360 ms on
+  `--ease-drawer` `cubic-bezier(0.32, 0.72, 0, 1)` from their own edge, close 200 ms;
+  toasts rise 400 ms `ease` and fade out 200 ms, and every toast has a close button.
+  Reduced motion keeps fades and drops travel. No global smooth scrolling (Inertia's
+  scroll reset must be instant). Pages are code-split per screen; Blade preloads the
+  current page's chunk.
 
 ## 4. Screen contract
 
@@ -215,6 +224,20 @@ comes from the order schema. No “remember on this device” checkbox is offere
 shipping already lasts only for this session, with no persistent-device feature.
 These data/privacy adaptations and binding Luhn/CVC rules are not permission
 to change the reference's component styling.
+
+Checkout overhaul (2026-12-05, user request; supersedes the reference stepper/summary
+styling above): every step and the confirmation use `CheckoutShell`
+(`components/checkout/CheckoutParts.tsx`, CSS `.hx*` in habi-v3.css). Enclosed header
+(`StorefrontLayout checkout`): brand, Secure checkout, EN/FIL; no store nav, bag, chat or
+woven footer. Split surface from 896 px: form column on white (max 560 px), summary on a
+cream panel to the screen edge (sticky); below 896 px a summary band under the header
+(`<details>`, height-animated where supported). Three-step track (Shipping, Payment,
+Review; finished steps link back). Shipping groups Contact then Delivery address.
+Payment methods are one connected radio group (Card, Transfer, Cash) whose chosen row
+opens its panel in place; card number/expiry format as typed. Review is one recap block
+(Contact, Ship to, Delivery, Payment) with Edit links. Actions: primary on the right,
+back link on the left; stacked, primary first, on phones. Confirmation: check, title,
+reference card, note, recap, Track order; ordered items on the summary panel.
 
 ### Admin (`/admin`, R18–R23)
 

@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ErrorBanner, FieldError, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
+import Icon from '@/components/Icon';
 import { PaymentChip, StatusChip, useOrderLabels } from '@/components/OrderLabels';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { money } from '@/lib/format';
@@ -27,6 +28,16 @@ export default function Track({ meta, regions, reference, email, errors, message
     const [form, setForm] = useState({ reference, email });
     const [sending, setSending] = useState(false);
     useCheckoutFocus([errors, message]);
+
+    // A field's message goes away as soon as the shopper edits that field.
+    const [edited, setEdited] = useState<Set<'reference' | 'email'>>(new Set());
+    useEffect(() => setEdited(new Set()), [errors]);
+    const error = (field: 'reference' | 'email') => (edited.has(field) ? undefined : errors[field]);
+    const touch = (field: 'reference' | 'email') => {
+        if (errors[field] && !edited.has(field)) {
+            setEdited(new Set(edited).add(field));
+        }
+    };
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -58,7 +69,7 @@ export default function Track({ meta, regions, reference, email, errors, message
 
                         <div className="v3-track__fields">
                             <div className="v3-track__ref">
-                                <label htmlFor="t-ref" className="v3-overline">
+                                <label htmlFor="t-ref" className="field-label">
                                     {t('order.reference')}
                                     <span className="ml-1 text-error" aria-hidden="true">
                                         *
@@ -67,21 +78,23 @@ export default function Track({ meta, regions, reference, email, errors, message
                                 <input
                                     id="t-ref"
                                     name="reference"
-                                    className="v3-input"
+                                    className="input"
                                     autoComplete="off"
+                                    autoCapitalize="characters"
+                                    spellCheck={false}
                                     placeholder={t('track.reference_placeholder')}
                                     value={form.reference}
-                                    onChange={(event) => setForm({ ...form, reference: event.target.value })}
-                                    aria-invalid={errors.reference ? true : undefined}
-                                    aria-describedby={errors.reference ? 't-ref-hint t-ref-err' : 't-ref-hint'}
+                                    onChange={(event) => {
+                                        setForm({ ...form, reference: event.target.value });
+                                        touch('reference');
+                                    }}
+                                    aria-invalid={error('reference') ? true : undefined}
+                                    aria-describedby={error('reference') ? 't-ref-err' : undefined}
                                 />
-                                <p id="t-ref-hint" className="v3-panel__hint">
-                                    {t('track.reference_hint')}
-                                </p>
-                                <FieldError id="t-ref-err" text={errors.reference} />
+                                <FieldError id="t-ref-err" text={error('reference')} />
                             </div>
                             <div className="v3-track__email">
-                                <label htmlFor="t-email" className="v3-overline">
+                                <label htmlFor="t-email" className="field-label">
                                     {t('checkout.field.email')}
                                     <span className="ml-1 text-error" aria-hidden="true">
                                         *
@@ -91,21 +104,21 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     id="t-email"
                                     name="email"
                                     type="email"
-                                    className="v3-input"
+                                    className="input"
                                     autoComplete="email"
                                     value={form.email}
-                                    onChange={(event) => setForm({ ...form, email: event.target.value })}
-                                    aria-describedby={errors.email ? 't-email-hint t-email-err' : 't-email-hint'}
-                                    aria-invalid={errors.email ? true : undefined}
+                                    onChange={(event) => {
+                                        setForm({ ...form, email: event.target.value });
+                                        touch('email');
+                                    }}
+                                    aria-describedby={error('email') ? 't-email-err' : undefined}
+                                    aria-invalid={error('email') ? true : undefined}
                                 />
-                                <p id="t-email-hint" className="v3-panel__hint">
-                                    {t('track.email_hint')}
-                                </p>
-                                <FieldError id="t-email-err" text={errors.email} />
+                                <FieldError id="t-email-err" text={error('email')} />
                             </div>
-                            <button type="submit" className="v3-solid-btn v3-track__submit" disabled={sending}>
+                            <button type="submit" className="btn btn--primary btn--lg v3-track__submit" disabled={sending} aria-busy={sending || undefined}>
                                 <span>{t('nav.track')}</span>
-                                <span aria-hidden="true">→</span>
+                                <Icon name="arrow-right" size={20} />
                             </button>
                         </div>
                     </form>
@@ -120,21 +133,20 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     </h2>
                                 </div>
                                 <div className="v3-track__chips">
-                                    <span className="v3-status-chip">{labels.status(order.status)}</span>
+                                    <StatusChip status={order.status} />
                                     <PaymentChip status={order.payment_status} />
                                 </div>
                             </div>
 
                             {stopped ? (
-                                <div className="v3-track__stopped">
-                                    <StatusChip status={order.status} />
-                                    {order.status === 'rejected' && order.rejection_reason && (
+                                order.status === 'rejected' && order.rejection_reason && (
+                                    <div className="v3-track__stopped">
                                         <p>
                                             <span className="font-semibold">{t('track.reason')}: </span>
                                             {order.rejection_reason}
                                         </p>
-                                    )}
-                                </div>
+                                    </div>
+                                )
                             ) : (
                                 <ol className="v3-steps" aria-label={t('track.history')}>
                                     {STEP_ORDER.map((step, index) => {
@@ -173,9 +185,8 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     <dd className="v3-track__place">
                                         {order.shipping_city}, {regions[order.shipping_region] ?? order.shipping_region}
                                     </dd>
-                                    <dd className="v3-track__item-meta">
-                                        {labels.method(order.payment_method)} · {money(order.total_centavos)}
-                                    </dd>
+                                    <dd className="v3-track__item-meta">{labels.method(order.payment_method)}</dd>
+                                    <dd className="v3-track__item-meta">{money(order.total_centavos)}</dd>
                                 </dl>
                             </div>
                         </section>

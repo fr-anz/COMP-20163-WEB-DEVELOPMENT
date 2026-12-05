@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import Icon from '@/components/Icon';
+import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
-import type { Cart } from '@/types';
+import type { Cart, Meta } from '@/types';
 
 /** Moves focus to the first invalid field, else to the page heading. */
 export function useCheckoutFocus(deps: unknown[] = []) {
@@ -14,169 +15,174 @@ export function useCheckoutFocus(deps: unknown[] = []) {
     }, deps);
 }
 
-/** "Step N of 4" with a bar below 768px; a four-step list from 768px. */
-export function CheckoutStepper({ step }: { step: number }) {
+const STEP_HREFS = ['/checkout', '/checkout/payment', '/checkout/review'];
+
+/**
+ * Shipping, Payment, Review on one connected track. Finished steps are links back to
+ * themselves (the server keeps what was entered); the confirmation page has no track.
+ */
+export function CheckoutSteps({ step }: { step: number }) {
     const { t } = useT();
-    const steps = [t('checkout.step.shipping'), t('checkout.step.payment'), t('checkout.step.review'), t('checkout.step.confirmation')];
+    const steps = [t('checkout.step.shipping'), t('checkout.step.payment'), t('checkout.step.review')];
     return (
-        <>
-            <div className="mt-4 @3xl:hidden">
-                <div aria-label={t('checkout.progress')}>
-                    <p className="text-small font-semibold">
-                        {t('checkout.step_of', { step, total: 4 })} · <span className="font-normal text-ink-2">{steps[step - 1]}</span>
-                    </p>
-                    <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
-                        {[1, 2, 3, 4].map((i) => (
-                            <span key={i} className={`h-1.5 rounded-sm ${i <= step ? 'bg-action' : 'bg-line'}`} />
-                        ))}
-                    </div>
-                </div>
-            </div>
-            <div className="mt-4 hidden @3xl:block">
-                <ol aria-label={t('checkout.progress')} className="flex items-center gap-2">
-                    {[1, 2, 3, 4].map((i) => (
-                        <li key={i} className="flex flex-1 items-center gap-2 last:flex-none" aria-current={i === step ? 'step' : undefined}>
-                            {i < step ? (
-                                <>
-                                    <span className="grid h-7 w-7 flex-none place-items-center rounded-sm text-[13px] font-bold bg-ink text-inverse">
-                                        <Icon name="check" size={16} />
-                                        <span className="sr-only"> {t('checkout.step_completed')}</span>
-                                    </span>
-                                    <span className="text-small whitespace-nowrap text-ink-2">{steps[i - 1]}</span>
-                                </>
-                            ) : i === step ? (
-                                <>
-                                    <span className="grid h-7 w-7 flex-none place-items-center rounded-sm text-[13px] font-bold bg-action text-on-action">
-                                        {i}
-                                        <span className="sr-only"> {t('checkout.step_current')}</span>
-                                    </span>
-                                    <span className="text-small whitespace-nowrap font-semibold text-ink">{steps[i - 1]}</span>
-                                </>
+        <nav aria-label={t('checkout.progress')} className="hx-steps">
+            <ol>
+                {steps.map((label, index) => {
+                    const number = index + 1;
+                    const state = number < step ? 'done' : number === step ? 'current' : 'todo';
+                    const marker = (
+                        <span className="hx-steps__dot" aria-hidden="true">
+                            {state === 'done' ? <Icon name="check" size={14} /> : number}
+                        </span>
+                    );
+                    return (
+                        <li key={label} className={`hx-steps__item is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+                            {state === 'done' ? (
+                                <Link href={STEP_HREFS[index]} className="hx-steps__link">
+                                    {marker}
+                                    <span className="hx-steps__label">{label}</span>
+                                    <span className="sr-only"> {t('checkout.step_completed')}</span>
+                                </Link>
                             ) : (
-                                <>
-                                    <span className="grid h-7 w-7 flex-none place-items-center rounded-sm text-[13px] font-bold border-[1.5px] border-line-strong text-ink-2">{i}</span>
-                                    <span className="text-small whitespace-nowrap text-ink-2">{steps[i - 1]}</span>
-                                </>
+                                <span className="hx-steps__link">
+                                    {marker}
+                                    <span className="hx-steps__label">{label}</span>
+                                    {state === 'current' && <span className="sr-only"> {t('checkout.step_current')}</span>}
+                                </span>
                             )}
-                            {i < 4 && <span className={`h-px min-w-4 flex-1 ${i < step ? 'bg-ink' : 'bg-line-strong/50'}`} aria-hidden="true" />}
                         </li>
-                    ))}
-                </ol>
-            </div>
-        </>
+                    );
+                })}
+            </ol>
+        </nav>
     );
 }
 
-type SummaryProps = { cart: Cart; step: number; regionLabel: string; shippingFeeCentavos: number; totalCentavos: number };
+export type SummaryProps = { cart: Cart; step: number; regionLabel: string; shippingFeeCentavos: number; totalCentavos: number };
 
+/** Lines with a quantity badge on the photo, then subtotal, shipping and the total. */
 function SummaryBody({ cart, step, regionLabel, shippingFeeCentavos, totalCentavos }: SummaryProps) {
-    const { t, tn } = useT();
+    const { t } = useT();
+    const shippingValue = shippingFeeCentavos === 0 ? t('cart.free') : step === 1 ? t('cart.from', { amount: money(shippingFeeCentavos) }) : money(shippingFeeCentavos);
     return (
-        <>
-            <ul className="divide-y divide-line">
+        <div className="hx-summary">
+            <ul className="hx-summary__lines">
                 {cart.lines.map((line) => (
-                    <li key={line.product_id} className="flex items-center gap-3 py-3">
-                        <div className="relative h-16 w-[52px] flex-none overflow-hidden rounded-sm border border-line">
-                            <img src={line.image_path} alt="" width="52" height="64" loading="lazy" className="block h-full w-full object-contain" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-small font-semibold">{line.name}</p>
-                            <p className="text-caption text-ink-2">
-                                {(line.materials.split(',')[0] ?? '').trim()} · {t('checkout.qty', { count: line.quantity })}
-                            </p>
-                        </div>
-                        <p className="text-small font-semibold tabular-nums">
+                    <li key={line.product_id} className="hx-line">
+                        <span className="hx-line__thumb">
+                            <img src={line.image_path} alt="" width="64" height="64" loading="lazy" decoding="async" />
+                            <span className="hx-line__qty" aria-hidden="true">
+                                {line.quantity}
+                            </span>
+                        </span>
+                        <span className="hx-line__text">
+                            <span className="hx-line__name">{line.name}</span>
+                            <span className="hx-line__meta">{(line.materials.split(',')[0] ?? '').trim()}</span>
+                            <span className="sr-only">{t('checkout.qty', { count: line.quantity })}</span>
+                        </span>
+                        <span className="hx-line__price">
                             <span className="sr-only">{t('cart.line_total')} </span>
                             {money(line.line_total_centavos)}
-                        </p>
+                        </span>
                     </li>
                 ))}
             </ul>
-            <div className="mt-3 border-t border-line pt-4">
-                <dl className="space-y-2 text-[15px]">
-                    <div className="flex justify-between">
-                        <dt className="text-ink-2">{t('cart.subtotal', { items: tn('shell.items', cart.count) })}</dt>
-                        <dd className="font-medium tabular-nums">{money(cart.subtotal_centavos)}</dd>
-                    </div>
-                    <div className="flex justify-between">
-                        {step === 1 ? (
-                            <>
-                                <dt className="text-ink-2">{t('cart.shipping')}</dt>
-                                <dd className="font-medium tabular-nums">{shippingFeeCentavos === 0 ? t('cart.free') : t('cart.from', { amount: money(shippingFeeCentavos) })}</dd>
-                            </>
-                        ) : (
-                            <>
-                                <dt className="text-ink-2">
-                                    {t('cart.shipping')}
-                                    {regionLabel && ` · ${regionLabel}`}
-                                </dt>
-                                <dd className="font-medium tabular-nums">{shippingFeeCentavos === 0 ? t('cart.free') : money(shippingFeeCentavos)}</dd>
-                            </>
-                        )}
-                    </div>
-                    <div className="flex justify-between border-t border-line pt-3 text-body">
-                        <dt className="font-semibold">{step === 1 ? t('cart.estimated_total') : t('checkout.total')}</dt>
-                        <dd className="text-h3 font-semibold tabular-nums">{money(totalCentavos)}</dd>
-                    </div>
-                </dl>
-            </div>
-        </>
+            <dl className="hx-totals">
+                <div>
+                    <dt>{t('cart.subtotal')}</dt>
+                    <dd>{money(cart.subtotal_centavos)}</dd>
+                </div>
+                <div>
+                    <dt>
+                        {t('cart.shipping')}
+                        {step > 1 && regionLabel && <span className="hx-totals__note">{regionLabel}</span>}
+                    </dt>
+                    <dd>{shippingValue}</dd>
+                </div>
+                <div className="hx-totals__grand">
+                    <dt>{step === 1 ? t('cart.estimated_total') : t('checkout.total')}</dt>
+                    <dd>
+                        <span className="hx-totals__currency">{t('checkout.currency')}</span>
+                        {money(totalCentavos)}
+                    </dd>
+                </div>
+            </dl>
+        </div>
     );
 }
 
-/** Collapsible summary below 896px (native <details>, reachable without the aside). */
-export function SummaryDisclosure(props: SummaryProps) {
+/** Phones and tablets: a full-width band under the header that opens the summary in place. */
+function MobileSummary(props: SummaryProps) {
     const { t } = useT();
+    const [open, setOpen] = useState(false);
     return (
-        <details className="mt-5 rounded-panel border border-line bg-surface @4xl:hidden" data-checkout-summary>
-            <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-left">
-                <span className="flex items-center gap-2 font-semibold">
+        <details className="hx-mobile-summary" data-checkout-summary onToggle={(event) => setOpen(event.currentTarget.open)}>
+            <summary>
+                <span className="hx-mobile-summary__label">
                     <Icon name="bag" size={20} />
-                    {t('checkout.show_summary')}
-                    <span className="inline-flex transition-transform duration-[var(--duration-standard)]" data-checkout-chevron>
+                    {t(open ? 'checkout.hide_summary' : 'checkout.show_summary')}
+                    <span className="hx-mobile-summary__chevron" data-checkout-chevron>
                         <Icon name="chevron-down" size={18} />
                     </span>
                 </span>
-                <span className="font-semibold tabular-nums">{money(props.totalCentavos)}</span>
+                <span className="hx-mobile-summary__total">{money(props.totalCentavos)}</span>
             </summary>
-            <div id="m-summary" className="border-t border-line px-4 py-4">
+            <div className="hx-mobile-summary__body">
                 <SummaryBody {...props} />
             </div>
         </details>
     );
 }
 
-/** Sticky order summary from 896px. */
-export function SummaryAside(props: SummaryProps) {
+/**
+ * Every checkout screen: the enclosed header, then the form column on white and the order
+ * summary on a cream panel that runs to the edge of the screen (one surface, not two floating
+ * cards). Below 896px the summary folds into a band under the header.
+ */
+export function CheckoutShell({ meta, step, summary, aside, children }: { meta: Meta; step?: number; summary?: SummaryProps; aside?: ReactNode; children: ReactNode }) {
     const { t } = useT();
     return (
-        <aside aria-label={t('checkout.order_summary')} className="hidden h-fit rounded-panel border border-line bg-surface p-5 @4xl:sticky @4xl:top-24 @4xl:block">
-            <h2 className="text-h3 font-semibold">{t('checkout.order_summary')}</h2>
-            <div>
-                <SummaryBody {...props} />
+        <StorefrontLayout meta={meta} checkout>
+            <div className={`v3 hx${summary ? '' : ' hx--static-aside'}`}>
+                {summary && <MobileSummary {...summary} />}
+                <div className="hx__main">
+                    <div className="hx__inner">
+                        {step !== undefined && <CheckoutSteps step={step} />}
+                        {children}
+                    </div>
+                </div>
+                <aside className="hx__aside" aria-label={t('checkout.order_summary')}>
+                    <div className="hx__aside-inner">
+                        <h2 className={summary ? 'sr-only' : 'hx-aside-title'}>{t('checkout.order_summary')}</h2>
+                        {summary ? <SummaryBody {...summary} /> : aside}
+                    </div>
+                </aside>
             </div>
-        </aside>
+        </StorefrontLayout>
     );
 }
 
-/** Page title (Figma HABI v3), then the back link + "Secure checkout" row above every step. */
-export function CheckoutTopBar({ href, label }: { href: string; label: string }) {
-    const { t } = useT();
+/** Page heading for a step; focus lands here when the step opens. */
+export function CheckoutTitle({ id, children }: { id?: string; children: ReactNode }) {
     return (
-        <>
-        <p className="v3-checkout__title v3-gradient-text--diagonal" aria-hidden="true">
-            {t('checkout.title')}
-        </p>
-        <div className="flex items-center justify-between gap-4">
-            <Link href={href} className="btn btn--tertiary btn--sm">
-                <Icon name="arrow-left" size={18} />
-                <span>{label}</span>
-            </Link>
-            <span className="flex items-center gap-1.5 text-caption text-ink-2">
-                <Icon name="lock" size={16} /> {t('checkout.secure')}
-            </span>
+        <h1 id={id} tabIndex={-1} className="hx-title">
+            {children}
+        </h1>
+    );
+}
+
+/** The step's way back (left) and forward (right); stacked with the action on top on phones. */
+export function CheckoutActions({ back, children }: { back?: { href: string; label: string }; children: ReactNode }) {
+    return (
+        <div className="hx-actions">
+            {children}
+            {back && (
+                <Link href={back.href} className="hx-back">
+                    <Icon name="chevron-left" size={18} />
+                    <span>{back.label}</span>
+                </Link>
+            )}
         </div>
-        </>
     );
 }
 

@@ -1,8 +1,7 @@
 import { router } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Icon from '@/components/Icon';
-import { CheckoutStepper, CheckoutTopBar, ErrorBanner, FieldError, SummaryAside, SummaryDisclosure, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
-import StorefrontLayout from '@/layouts/StorefrontLayout';
+import { CheckoutActions, CheckoutShell, CheckoutTitle, FieldError, Spinner, useCheckoutFocus } from '@/components/checkout/CheckoutParts';
 import { useT } from '@/lib/i18n';
 import type { Cart, Meta } from '@/types';
 
@@ -18,7 +17,8 @@ type Props = {
     errors: Partial<Shipping>;
 };
 
-const FIELDS: (keyof Shipping)[] = ['name', 'email', 'phone', 'address1', 'address2', 'city', 'postal_code', 'region'];
+// Form order: Contact, then Delivery address.
+const FIELDS: (keyof Shipping)[] = ['email', 'phone', 'name', 'address1', 'address2', 'city', 'postal_code', 'region'];
 
 /** Checkout step 1: contact and delivery address (R12–R13). */
 export default function CheckoutShipping({ meta, checkoutCart, shipping, regions, shippingFeeCentavos, totalCentavos, errors }: Props) {
@@ -27,15 +27,25 @@ export default function CheckoutShipping({ meta, checkoutCart, shipping, regions
     const [sending, setSending] = useState(false);
     useCheckoutFocus([errors]);
 
-    const set = (field: keyof Shipping) => (event: { target: { value: string } }) => setForm({ ...form, [field]: event.target.value });
+    // Errors come from the server after a submit. A field's message goes away as soon as the
+    // shopper edits that field, instead of staying red until the next submit.
+    const [edited, setEdited] = useState<Set<keyof Shipping>>(new Set());
+    useEffect(() => setEdited(new Set()), [errors]);
+    const error = (field: keyof Shipping) => (edited.has(field) ? undefined : errors[field]);
+
+    const set = (field: keyof Shipping) => (event: { target: { value: string } }) => {
+        setForm({ ...form, [field]: event.target.value });
+        if (errors[field] && !edited.has(field)) {
+            setEdited(new Set(edited).add(field));
+        }
+    };
     const submit = (event: FormEvent) => {
         event.preventDefault();
         router.post('/checkout/shipping', form, { onStart: () => setSending(true), onFinish: () => setSending(false) });
     };
-    const described = (field: keyof Shipping, hint?: boolean) =>
-        [hint ? `s-${field}-hint` : '', errors[field] ? `s-${field}-err` : ''].filter(Boolean).join(' ') || undefined;
+    const described = (field: keyof Shipping) => (error(field) ? `s-${field}-err` : undefined);
 
-    const input = (field: keyof Shipping, props: Record<string, unknown> = {}, required = true, hint?: string) => (
+    const input = (field: keyof Shipping, props: Record<string, unknown> = {}, required = true) => (
         <>
             <label htmlFor={`s-${field}`} className="field-label">
                 {t(`checkout.field.${field}`)}
@@ -54,101 +64,79 @@ export default function CheckoutShipping({ meta, checkoutCart, shipping, regions
                     onChange={set(field)}
                     required={required}
                     aria-required={required || undefined}
-                    aria-invalid={errors[field] ? true : undefined}
-                    aria-describedby={described(field, hint !== undefined)}
+                    aria-invalid={error(field) ? true : undefined}
+                    aria-describedby={described(field)}
                     {...props}
                 />
             </div>
-            {hint !== undefined && (
-                <p id={`s-${field}-hint`} className="field-hint">
-                    {hint}
-                </p>
-            )}
-            <FieldError id={`s-${field}-err`} text={errors[field]} />
+            <FieldError id={`s-${field}-err`} text={error(field)} />
         </>
     );
 
     const summary = { cart: checkoutCart, step: 1, regionLabel: '', shippingFeeCentavos, totalCentavos };
 
     return (
-        <StorefrontLayout meta={meta}>
-            <div className="v3 v3-checkout mx-auto max-w-[1180px] px-4 py-6 @3xl:px-8 @3xl:py-10">
-                <CheckoutTopBar href="/cart" label={t('checkout.back_to_bag')} />
-                <CheckoutStepper step={1} />
-                <SummaryDisclosure {...summary} />
+        <CheckoutShell meta={meta} step={1} summary={summary}>
+            <form method="post" action="/checkout/shipping" noValidate aria-labelledby="ship-h" onSubmit={submit}>
+                <CheckoutTitle id="ship-h">{t('checkout.shipping_heading')}</CheckoutTitle>
 
-                <div className="mt-6 grid gap-10 @4xl:grid-cols-[minmax(0,1fr)_380px]">
-                    <div className="max-w-[640px]">
-                        <form method="post" action="/checkout/shipping" noValidate aria-labelledby="ship-h" onSubmit={submit}>
-                            <h1 id="ship-h" tabIndex={-1} className="mb-6 font-display text-h2 font-semibold focus:outline-none">
-                                {t('checkout.shipping_heading')}
-                            </h1>
 
-                            {Object.keys(errors).length > 0 && (
-                                <ErrorBanner className="mb-6">
-                                    <p className="text-[15px] font-semibold">{t('checkout.check_fields')}</p>
-                                    <ul className="mt-1 space-y-1 text-small">
-                                        {FIELDS.filter((field) => errors[field]).map((field) => (
-                                            <li key={field}>
-                                                <a href={`#s-${field}`} className="underline underline-offset-2">
-                                                    {errors[field]}
-                                                </a>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </ErrorBanner>
-                            )}
-
-                            <div className="grid gap-5 @2xl:grid-cols-2">
-                                <div className="@2xl:col-span-2">{input('name', { autoComplete: 'name' })}</div>
-                                <div>{input('email', { autoComplete: 'email', type: 'email' })}</div>
-                                <div>{input('phone', { autoComplete: 'tel', type: 'tel', placeholder: t('checkout.phone_placeholder') })}</div>
-                                <div className="@2xl:col-span-2">{input('address1', { autoComplete: 'street-address' }, true, t('checkout.address1_hint'))}</div>
-                                <div className="@2xl:col-span-2">{input('address2', { autoComplete: 'address-line2' }, false, t('checkout.address2_hint'))}</div>
-                                <div>{input('city', { autoComplete: 'address-level2' })}</div>
-                                <div>{input('postal_code', { inputMode: 'numeric', maxLength: 10, autoComplete: 'postal-code' })}</div>
-                                <div className="@2xl:col-span-2">
-                                    <label htmlFor="s-region" className="field-label">
-                                        {t('checkout.field.region')}
-                                        <span className="ml-1 text-error" aria-hidden="true">
-                                            *
-                                        </span>
-                                    </label>
-                                    <select
-                                        id="s-region"
-                                        name="region"
-                                        required
-                                        aria-required="true"
-                                        className="input"
-                                        value={form.region}
-                                        onChange={set('region')}
-                                        aria-invalid={errors.region ? true : undefined}
-                                        aria-describedby={described('region', true)}
-                                    >
-                                        <option value="">{t('checkout.choose_region')}</option>
-                                        {Object.entries(regions).map(([key, label]) => (
-                                            <option key={key} value={key}>
-                                                {label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <p id="s-region-hint" className="field-hint">
-                                        {t('checkout.region_hint')}
-                                    </p>
-                                    <FieldError id="s-region-err" text={errors.region} />
-                                </div>
-                            </div>
-
-                            <button type="submit" className="btn btn--primary btn--lg mt-6" disabled={sending}>
-                                <span>{t('checkout.continue_to_payment')}</span>
-                                <Icon name="arrow-right" size={20} />
-                            </button>
-                        </form>
+                <fieldset className="hx-section">
+                    <legend className="hx-section__title">{t('checkout.section.contact')}</legend>
+                    <div className="hx-grid">
+                        <div>{input('email', { autoComplete: 'email', type: 'email' })}</div>
+                        <div>{input('phone', { autoComplete: 'tel', type: 'tel', placeholder: t('checkout.phone_placeholder') })}</div>
                     </div>
+                </fieldset>
 
-                    <SummaryAside {...summary} />
-                </div>
-            </div>
-        </StorefrontLayout>
+                <fieldset className="hx-section">
+                    <legend className="hx-section__title">{t('checkout.section.delivery')}</legend>
+                    <div className="hx-grid">
+                        <div className="hx-grid__full">{input('name', { autoComplete: 'name' })}</div>
+                        <div className="hx-grid__full">{input('address1', { autoComplete: 'street-address', placeholder: t('checkout.address1_hint') })}</div>
+                        <div className="hx-grid__full">{input('address2', { autoComplete: 'address-line2', placeholder: t('checkout.address2_hint') }, false)}</div>
+                        <div>{input('city', { autoComplete: 'address-level2' })}</div>
+                        <div>{input('postal_code', { inputMode: 'numeric', maxLength: 10, autoComplete: 'postal-code' })}</div>
+                        <div className="hx-grid__full">
+                            <label htmlFor="s-region" className="field-label">
+                                {t('checkout.field.region')}
+                                <span className="ml-1 text-error" aria-hidden="true">
+                                    *
+                                </span>
+                            </label>
+                            <select
+                                id="s-region"
+                                name="region"
+                                required
+                                aria-required="true"
+                                className="input"
+                                value={form.region}
+                                onChange={set('region')}
+                                aria-invalid={error('region') ? true : undefined}
+                                aria-describedby={described('region')}
+                            >
+                                <option value="">{t('checkout.choose_region')}</option>
+                                {Object.entries(regions).map(([key, label]) => (
+                                    <option key={key} value={key}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                            <FieldError id="s-region-err" text={error('region')} />
+                        </div>
+                    </div>
+                </fieldset>
+
+                <CheckoutActions back={{ href: '/cart', label: t('checkout.back_to_bag') }}>
+                    <button type="submit" className="btn btn--primary btn--lg hx-primary" disabled={sending} aria-busy={sending || undefined}>
+                        <span className="inline-flex items-center gap-2">
+                            {sending ? <Spinner /> : null}
+                            <span>{t(sending ? 'checkout.saving' : 'checkout.continue_to_payment')}</span>
+                            {!sending && <Icon name="arrow-right" size={20} />}
+                        </span>
+                    </button>
+                </CheckoutActions>
+            </form>
+        </CheckoutShell>
     );
 }
