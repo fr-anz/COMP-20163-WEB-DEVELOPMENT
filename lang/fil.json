@@ -434,6 +434,7 @@
     "cart.unconfirmed_title": "Hindi namin makumpirma ang pagbabagong iyon",
     "cart.unconfirmed_refreshed": "Nawala ang sagot at walang inulit. Ipinapakita na ng bag mo ang kasalukuyang laman nito — tingnan ito bago subukang muli.",
     "cart.unconfirmed_offline": "Nawala ang sagot at walang inulit. Hindi namin ma-refresh ang iyong bag; kumonekta muli at buksan ito bago subukang muli.",
+    "cart.dismiss_toast": "Isara ang abiso",
     "cart.not_updated_title": "Hindi na-update ang iyong bag",
     "cart.not_updated_body": "Pakitingnan ang iyong koneksiyon at subukang muli.",
     "checkout.processing": "Pinoproseso…",

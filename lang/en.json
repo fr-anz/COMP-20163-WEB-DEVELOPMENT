@@ -434,6 +434,7 @@
     "cart.unconfirmed_title": "We couldn’t confirm that change",
     "cart.unconfirmed_refreshed": "The response was lost and nothing was retried. Your bag now shows the current state — check it before trying again.",
     "cart.unconfirmed_offline": "The response was lost and nothing was retried. We could not refresh your bag; reconnect and open it before trying again.",
+    "cart.dismiss_toast": "Dismiss notification",
     "cart.not_updated_title": "Your bag was not updated",
     "cart.not_updated_body": "Please check your connection and try again.",
     "checkout.processing": "Processing…",

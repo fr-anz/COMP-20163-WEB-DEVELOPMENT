@@ -104,6 +104,17 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
         return () => dialog.removeEventListener('close', onClose);
     }, []);
 
+    // The header count pops once when the bag grows (feedback that the add landed), never
+    // on page load or when lines are removed.
+    const lastCount = useRef(cartCount);
+    const [bumped, setBumped] = useState(false);
+    useEffect(() => {
+        if (cartCount > lastCount.current) {
+            setBumped(true);
+        }
+        lastCount.current = cartCount;
+    }, [cartCount]);
+
     const bagLabel = cartCount > 0 ? tn('shell.bag_count', cartCount) : t('shell.bag_empty');
     const bagTitle = cartCount > 0 ? tn('shell.bag_count', cartCount) : t('shell.bag');
 
@@ -152,7 +163,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                         </Link>
                         <Link href="/cart" data-cart-bag className="v3-icon-btn" aria-label={bagLabel} title={bagTitle} onClick={openDrawer}>
                             <img src="/assets/img/v3/icon-bag.svg" width="29" height="29" alt="" />
-                            <span className="v3-bag-count" hidden={cartCount === 0}>
+                            <span className={`v3-bag-count${bumped ? ' is-bumped' : ''}`} hidden={cartCount === 0} onAnimationEnd={() => setBumped(false)}>
                                 {cartCount}
                             </span>
                         </Link>
@@ -164,7 +175,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays }
                 ref={menu}
                 id="mobile-menu"
                 aria-labelledby="mobile-menu-title"
-                className="anim-fade v3 v3-menu flex flex-col shadow-overlay"
+                className="v3 v3-menu flex flex-col shadow-overlay"
                 onClick={(event) => {
                     const target = event.target as HTMLElement;
                     if (target === menu.current || target.closest('a[href]')) {

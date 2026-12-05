@@ -99,6 +99,15 @@ into competing primary actions. Status uses icon + text, never color alone.
 - Reference flat/bordered surfaces, popover and overlay shadows remain exact CSS tokens.
   Motion uses 120/240/420/700 ms and `cubic-bezier(0.2, 0.7, 0.2, 1)` as defined by the
   source. Respect reduced motion and hover-capable pointers; motion must not gate content.
+  Motion rules (UI/UX audit 2026-12-05): pressable controls answer on `:active` with
+  `scale(.97)` (icon buttons `.95`) at `--duration-fast`; hover *movement* (lift, zoom)
+  sits behind `@media (hover: hover) and (pointer: fine)`; UI motion stays under 300 ms.
+  Side panels (bag drawer, menu) are transitions with `@starting-style`: open 360 ms on
+  `--ease-drawer` `cubic-bezier(0.32, 0.72, 0, 1)` from their own edge, close 200 ms;
+  toasts rise 400 ms `ease` and fade out 200 ms, and every toast has a close button.
+  Reduced motion keeps fades and drops travel. No global smooth scrolling (Inertia's
+  scroll reset must be instant). Pages are code-split per screen; Blade preloads the
+  current page's chunk.
 
 ## 4. Screen contract
 

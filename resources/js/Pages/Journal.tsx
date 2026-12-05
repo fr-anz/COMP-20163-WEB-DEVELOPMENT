@@ -46,7 +46,7 @@ export default function Journal({ meta, articles }: { meta: Meta; articles: Arti
                             {rest.length > 0 && (
                                 <ul className="v3-stories">
                                     {rest.map((article, index) => (
-                                        <li key={article.slug} className="anim-fade">
+                                        <li key={article.slug}>
                                             <article className="v3-story group">
                                                 <img
                                                     className="v3-story__image"

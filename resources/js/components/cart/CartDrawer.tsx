@@ -21,7 +21,7 @@ const CartDrawer = forwardRef<HTMLDialogElement, { cart: Cart; onClose: () => vo
         <dialog
             ref={ref}
             id="cart-drawer"
-            className="anim-slide-in v3 v3-drawer shadow-overlay"
+            className="v3 v3-drawer shadow-overlay"
             aria-labelledby="cart-drawer-title"
             onClick={(event) => {
                 if (event.target === event.currentTarget || (event.target as HTMLElement).closest('a[href]')) {

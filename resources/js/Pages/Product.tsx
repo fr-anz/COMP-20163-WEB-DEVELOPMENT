@@ -1,11 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Breadcrumb from '@/components/Breadcrumb';
 import { Paragraphs } from '@/components/Content';
 import Icon from '@/components/Icon';
 import StockChip from '@/components/StockChip';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
-import { addToBag } from '@/lib/cart';
+import { addToBag, useCartBusy } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { useMediaQuery } from '@/lib/useMediaQuery';
@@ -30,6 +30,15 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
     const { t } = useT();
     const [image, setImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
+    // The add button shows it is working while the bag change is in flight (cart changes go
+    // one at a time, R7), instead of silently ignoring a second press.
+    const cartBusy = useCartBusy();
+    const [adding, setAdding] = useState(false);
+    useEffect(() => {
+        if (!cartBusy) {
+            setAdding(false);
+        }
+    }, [cartBusy]);
     const images = product.images.length > 0 ? product.images : [{ path: primaryImage }];
     const total = images.length;
     const price = money(product.price_centavos);
@@ -153,6 +162,10 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                         className="flex flex-wrap items-end gap-3"
                                         onSubmit={(event) => {
                                             event.preventDefault();
+                                            if (cartBusy) {
+                                                return;
+                                            }
+                                            setAdding(true);
                                             addToBag(product.id, clamp(quantity));
                                         }}
                                     >
@@ -198,7 +211,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                                 {t('product.up_to', { count: product.stock })}
                                             </p>
                                         </div>
-                                        <button type="submit" className="btn btn--primary btn--lg min-w-[200px] flex-1">
+                                        <button type="submit" className="btn btn--primary btn--lg min-w-[200px] flex-1" aria-busy={adding || undefined} aria-disabled={cartBusy || undefined}>
                                             <Icon name="bag" size={20} />
                                             <span>{t('product.add_to_bag_price', { price })}</span>
                                         </button>
