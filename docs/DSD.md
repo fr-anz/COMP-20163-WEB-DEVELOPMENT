@@ -174,6 +174,8 @@ Materials and dimensions are **open sections**, not the previous accordions: ico
 headings, labeled data rows and the measurement diagram. Shipping cards use PRD R12's
 values. No provenance notice, "planned estimate" note or viewer-behaviour hint text.
 
+The four showcase bags load their Blender models from `public/assets/models/`. Peek inside frames the opening, folds the tote handles and closures, and loosens the sling drawstring. Other configured products use the procedural viewer.
+
 Keep real loading, failure/retry, WebGL image fallback, rotation/tilt/reset/pause,
 reduced-motion behavior and mobile focus containment. No “Demo state” select or CSS model
 pretending to be the real viewer. No invented interior images, technique, handle-drop

@@ -33,7 +33,7 @@ type Props = {
 let viewerModule: Promise<typeof import('@/viewer/viewer3d')> | null = null;
 
 /**
- * The product's procedural 3D bag (R3–R5): loads the config and the
+ * The product's 3D bag (R3–R5): loads the config and the
  * Three.js viewer in the background, then offers orbit, rotate buttons,
  * arrow keys, pause/start auto-rotation, reset and Peek inside. From 900px it
  * sits in the page; below that it opens as a fullscreen dialog. One canvas
@@ -88,7 +88,8 @@ export default function ProductViewer({ slug, name, fallbackImage, mode, onPhoto
             moduleFailed.current = true;
             throw error;
         });
-        const config = fetch(`/api/product/${encodeURIComponent(slug)}/3d`, { cache: 'no-store', signal: AbortSignal.timeout(LOAD_TIMEOUT_MS) }).then((response) => {
+        const controller = new AbortController();
+        const config = fetch(`/api/product/${encodeURIComponent(slug)}/3d`, { cache: 'no-store', signal: controller.signal }).then((response) => {
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
@@ -96,15 +97,24 @@ export default function ProductViewer({ slug, name, fallbackImage, mode, onPhoto
         });
         let timer = 0;
         const deadline = new Promise<never>((_, reject) => {
-            timer = window.setTimeout(() => reject(new Error('Viewer loading timed out')), LOAD_TIMEOUT_MS);
+            timer = window.setTimeout(() => {
+                controller.abort();
+                reject(new Error('Viewer loading timed out'));
+            }, LOAD_TIMEOUT_MS);
         });
 
-        Promise.race([Promise.all([config, viewerModule]), deadline])
-            .then(([bagConfig, module]) => {
+        const load = Promise.all([config, viewerModule]).then(([bagConfig, module]) =>
+            module.BagViewer.create(container, bagConfig, {
+                exterior: t('viewer.canvas_exterior'),
+                interior: t('viewer.canvas_interior'),
+            }, controller.signal),
+        );
+        Promise.race([load, deadline])
+            .then((instance) => {
                 if (cancelled) {
+                    instance.dispose();
                     return;
                 }
-                const instance = new module.BagViewer(container, bagConfig, { exterior: t('viewer.canvas_exterior'), interior: t('viewer.canvas_interior') });
                 instance.addEventListener('viewchange', (event) => {
                     setInside(event.inside);
                     setStatus(t(event.inside ? 'viewer.interior' : 'viewer.exterior'));
@@ -141,6 +151,8 @@ export default function ProductViewer({ slug, name, fallbackImage, mode, onPhoto
 
         return () => {
             cancelled = true;
+            controller.abort();
+            window.clearTimeout(timer);
             viewer.current?.dispose();
             viewer.current = null;
         };
