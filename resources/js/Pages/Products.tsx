@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Icon from '@/components/Icon';
 import ProductCard from '@/components/ProductCard';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
@@ -42,16 +42,46 @@ function pageUrl(filters: Filters, page: number): string {
 export default function Products({ meta, products, total, page, pages, filters, categories, fibers, regions }: Props) {
     const { t, tn } = useT();
     const [form, setForm] = useState<Filters>(filters);
+    const [loading, setLoading] = useState(false);
+    const searchInput = useRef<HTMLInputElement>(null);
+    const searchTimer = useRef<number | undefined>(undefined);
 
     const apply = (next: Filters) => {
+        window.clearTimeout(searchTimer.current);
         setForm(next);
-        router.get('/products', query(next), { preserveScroll: true, preserveState: true, replace: true });
+        router.get('/products', query(next), {
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+            onStart: () => setLoading(true),
+            onFinish: () => setLoading(false),
+        });
     };
     const change = (field: keyof Filters, value: string | boolean) => apply({ ...form, [field]: value });
     const onSubmit = (event: FormEvent) => {
         event.preventDefault();
         apply(form);
     };
+    // Search as you type: results follow a short pause in typing (Enter or leaving the
+    // field still applies at once).
+    const onSearch = (value: string) => {
+        const next = { ...form, q: value };
+        setForm(next);
+        window.clearTimeout(searchTimer.current);
+        searchTimer.current = window.setTimeout(() => {
+            if (value.trim() !== filters.q.trim()) {
+                apply(next);
+            }
+        }, 400);
+    };
+    useEffect(() => () => window.clearTimeout(searchTimer.current), []);
+
+    // The header search icon links to /products#collection-search: land in the field, ready to type.
+    useEffect(() => {
+        if (window.location.hash === '#collection-search') {
+            searchInput.current?.focus();
+        }
+    }, []);
 
     const hasFilters =
         filters.q !== '' || filters.category !== '' || filters.fiber !== '' || filters.region !== '' || filters.sort !== 'featured' || filters.hide_sold_out;
@@ -77,7 +107,10 @@ export default function Products({ meta, products, total, page, pages, filters, 
                                     type="search"
                                     name="q"
                                     value={form.q}
-                                    onChange={(event) => setForm({ ...form, q: event.target.value })}
+                                    ref={searchInput}
+                                    enterKeyHint="search"
+                                    autoComplete="off"
+                                    onChange={(event) => onSearch(event.target.value)}
                                     onBlur={() => form.q !== filters.q && apply(form)}
                                 />
                             </div>
@@ -148,6 +181,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                     </div>
                 </form>
 
+                <div className="v3-results" aria-busy={loading || undefined}>
                 {products.length > 0 ? (
                     <div className="mt-4">
                         <h2 className="sr-only">{t('catalog.bags_heading')}</h2>
@@ -176,6 +210,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                         </div>
                     </div>
                 )}
+                </div>
 
                 {pages > 1 && (
                     <div className="v3-pages">

@@ -755,3 +755,8 @@ img.v3-art { object-fit: cover; }
   .v3-chat__panel { transition-property: opacity; }
   @starting-style { .v3-chat__panel { opacity: 0; transform: none; } }
 }
+
+/* Catalog results while a filter or search change is loading: dimmed after a short wait, so
+   fast answers never flicker, and back at once when the new results arrive. */
+.v3-results { transition: opacity 150ms ease; }
+.v3-results[aria-busy='true'] { opacity: .5; transition-delay: 150ms; }
