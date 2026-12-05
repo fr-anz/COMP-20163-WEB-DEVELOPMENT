@@ -175,9 +175,8 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     <dd className="v3-track__place">
                                         {order.shipping_city}, {regions[order.shipping_region] ?? order.shipping_region}
                                     </dd>
-                                    <dd className="v3-track__item-meta">
-                                        {labels.method(order.payment_method)} · {money(order.total_centavos)}
-                                    </dd>
+                                    <dd className="v3-track__item-meta">{labels.method(order.payment_method)}</dd>
+                                    <dd className="v3-track__item-meta">{money(order.total_centavos)}</dd>
                                 </dl>
                             </div>
                         </section>

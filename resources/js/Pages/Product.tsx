@@ -213,7 +213,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                         </div>
                                         <button type="submit" className="btn btn--primary btn--lg min-w-[200px] flex-1" aria-busy={adding || undefined} aria-disabled={cartBusy || undefined}>
                                             <Icon name="bag" size={20} />
-                                            <span>{t('product.add_to_bag_price', { price })}</span>
+                                            <span>{t('product.add_to_bag')}</span>
                                         </button>
                                     </form>
                                 )}

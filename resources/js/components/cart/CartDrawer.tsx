@@ -13,7 +13,7 @@ import type { Cart } from '@/types';
  * every page, so it is always current. Opened by the header bag control.
  */
 const CartDrawer = forwardRef<HTMLDialogElement, { cart: Cart; onClose: () => void }>(function CartDrawer({ cart, onClose }, ref) {
-    const { t, tn } = useT();
+    const { t } = useT();
     const free = cart.subtotal_centavos > FREE_ABOVE;
     const shipping = free ? 0 : LOWEST_RATE;
 
@@ -52,10 +52,11 @@ const CartDrawer = forwardRef<HTMLDialogElement, { cart: Cart; onClose: () => vo
                     )}
                 </div>
             </div>
+            {cart.lines.length > 0 && (
             <div className="border-t border-line bg-page p-5" data-cart-summary>
                 <dl className="space-y-2 text-[15px]">
                     <div className="flex justify-between">
-                        <dt className="text-ink-2">{t('cart.subtotal', { items: tn('shell.items', cart.count) })}</dt>
+                        <dt className="text-ink-2">{t('cart.subtotal')}</dt>
                         <dd className="font-medium tabular-nums">{money(cart.subtotal_centavos)}</dd>
                     </div>
                     <div className="flex justify-between">
@@ -77,6 +78,7 @@ const CartDrawer = forwardRef<HTMLDialogElement, { cart: Cart; onClose: () => vo
                     </Link>
                 </div>
             </div>
+            )}
         </dialog>
     );
 });
