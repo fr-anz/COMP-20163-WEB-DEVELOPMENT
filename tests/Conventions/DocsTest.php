@@ -8,22 +8,15 @@ use Tests\TestCase;
 
 /**
  * Agent-facing text stays short and true: every file a doc names must exist,
- * the two root instruction files stay identical, and the always-read context
- * files stay inside their word budgets (.context/protocol.md).
+ * and the root instruction files stay identical and minimal. A blinded
+ * ablation (2026-12-05) found no gain from longer instructions, skills or an
+ * always-read context, so new rules belong in tests, not in AGENTS.md.
  */
 final class DocsTest extends TestCase
 {
     private const EXTENSIONS = 'php|tsx?|jsx?|css|md|json|ya?ml|sh|glb|csv|xml|blade\.php';
 
-    /** Word budgets for files every session reads. */
-    private const BUDGETS = [
-        '.context/project.md' => 200,
-        '.context/preferences.md' => 80,
-        '.context/state.md' => 120,
-        '.context/rules.md' => 150,
-        '.context/protocol.md' => 150,
-        '.context/knowledge.md' => 800,
-    ];
+    private const ROOT_WORD_BUDGET = 60;
 
     public function testDocsOnlyNameFilesThatExist(): void
     {
@@ -63,17 +56,10 @@ final class DocsTest extends TestCase
         self::assertFileEquals(base_path('AGENTS.md'), base_path('CLAUDE.md'));
     }
 
-    public function testContextFilesStayWithinBudget(): void
+    public function testRootInstructionsStayMinimal(): void
     {
-        $over = [];
-        foreach (self::BUDGETS as $file => $budget) {
-            $words = str_word_count((string) @file_get_contents(base_path($file)), 0, '0123456789-_./`#');
-            if ($words > $budget) {
-                $over[] = "{$file}: {$words} words (budget {$budget})";
-            }
-        }
-
-        self::assertSame([], $over, implode("\n", $over));
+        $words = str_word_count((string) file_get_contents(base_path('AGENTS.md')), 0, '0123456789-_./`#+');
+        self::assertLessThanOrEqual(self::ROOT_WORD_BUDGET, $words, 'Put new rules in a test or lint, not in AGENTS.md.');
     }
 
     /** @return list<string> */
@@ -81,7 +67,7 @@ final class DocsTest extends TestCase
     {
         $docs = ['AGENTS.md', 'README.md', ...array_map(
             fn (string $path) => substr($path, strlen(base_path()) + 1),
-            [...glob(base_path('docs/*.md')) ?: [], ...glob(base_path('.context/*.md')) ?: [], ...glob(base_path('design-system/*/*/*.md')) ?: []]
+            [...glob(base_path('docs/*.md')) ?: [], ...glob(base_path('.context/*.md')) ?: []]
         )];
         // History and outside facts legitimately name files that are gone.
         $docs = array_diff($docs, ['.context/decisions.md', '.context/knowledge.md']);

@@ -1,6 +1,6 @@
 # State history
 
-Checkpoints moved out of state.md on 2026-12-05 (word budget, .context/protocol.md). Newest last.
+Checkpoints moved out of state.md on 2026-12-05 (word budget). Newest last.
 
 Deploy 2026-12-05: old VM was gone (no disk/snapshot; data lost). New e2-micro `habi` in project ark-test-486521 (us-west1-b), reusing reserved IP habi-ip 136.118.96.127 (DNS unchanged); setup.sh run (admin franzemmanuelbaes@gmail.com, fresh seed); GCE_SSH_KEY + GCE_KNOWN_HOSTS replaced. Release PR #44 dev→main merged; CI + "Deploy to Google Cloud" green; https://habi.theavenir.dev/ 200. Chatbot off until GEMINI_API_KEY in /srv/habi/habi.env. gcloud CLI installed at ~/.local/share/google-cloud-sdk. Merging #44 auto-deleted `dev`; restored at 7763d6d; ruleset "Protect dev" now blocks deletion (D14).
 PR #45 merged into dev; dev rewritten 2026-12-05 to one clean commit 4351763 (trailer removed, revert-45 branch deleted): Journal/Track h1 now sr-only, Track lead + Weavers eyebrow removed (CSS + EN/FIL keys dropped); tsc, build, 325 tests pass; not checked in a browser.

@@ -51,4 +51,5 @@ the language catalogs. `tests/I18n/*` keep every customer-facing string in both 
 
 ## Reviewing a screen
 
-Follow the [review-screen guide](../design-system/skills/review-screen/SKILL.md).
+Open each changed screen in a browser at 1440, 768 and 390 px, in English and Filipino, and compare it
+with its Figma v3 frame. Tests and builds do not show how a screen looks; say which screens you did not check.

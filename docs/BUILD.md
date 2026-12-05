@@ -19,7 +19,7 @@ notes) are in git history and the merged pull requests.
 
 - [ ] Fluent Filipino review of `lang/fil.json` and content (PRD §10). Required before M15.
 - [ ] Owner's truthfulness review of the sample weaver and journal content.
-- [ ] Browser review with the review-screen guide at 1440/768/360 px, keyboard-only and reduced
+- [ ] Browser review (DSD "Reviewing a screen") at 1440/768/360 px, keyboard-only and reduced
   motion, for the weaver portal and admin screens.
 - [ ] Real-device and screen-reader pass; Lighthouse.
 - [ ] Task timing (PRD §7) with a real administrator. A scripted run took 28.6 s to add a product
@@ -33,7 +33,7 @@ What CI cannot check:
 1. The cited R#/N# are verified against the PRD by exercising the feature.
 2. New behaviour has a test at its boundary; new rules become tests or lints, not prose.
 3. `.env.example` lists any new environment variable; no secrets in the repo.
-4. Visual changes pass the review-screen guide.
+4. Visual changes are checked in a browser (DSD "Reviewing a screen").
 5. Self-review (D10): read the whole PR diff; the PR lists the R#/N# verified and the commands
    actually run.
 
