@@ -20,6 +20,7 @@
  * Dispatches 'viewchange', 'contextlost' and 'contextrestored' events.
  */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildBag } from './bagFactory.js';
 
@@ -108,13 +109,54 @@ function makeEnvironmentCanvas() {
 }
 
 export class BagViewer extends THREE.EventDispatcher {
+    static async create(container, config, labels, signal) {
+        signal.throwIfAborted();
+        if (!config.model) return new BagViewer(container, config, labels);
+
+        const response = await fetch(config.model, { signal });
+        if (!response.ok) throw new Error(`Bag model returned HTTP ${response.status}`);
+        const { scene: bag } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
+        try {
+            signal.throwIfAborted();
+            // The authored files use metres. The existing studio and controls use centimetres.
+            bag.scale.setScalar(100);
+            bag.updateMatrixWorld(true);
+            const interior = bag.getObjectByName('Interior');
+            const target = bag.getObjectByName('InteriorTarget').getWorldPosition(new THREE.Vector3());
+            const size = new THREE.Box3().setFromObject(interior, true).getSize(new THREE.Vector3());
+            const handles = [];
+            for (const [name, openAngle] of [['HandlePivot_Front', 1.30], ['HandlePivot_Back', -1.30]]) {
+                const pivot = bag.getObjectByName(name);
+                if (pivot) handles.push({ pivot, openAngle });
+            }
+            const drawstring = [];
+            bag.traverse(node => {
+                const index = node.morphTargetDictionary?.Loosen;
+                if (index !== undefined) drawstring.push({ mesh: node, index });
+            });
+            bag.userData = {
+                bodyDimensions: { width: size.x, height: size.y, depth: size.z },
+                inspectionTarget: target,
+                openingWidth: size.x,
+                handles,
+                flap: bag.getObjectByName('FlapPivot') ?? bag.getObjectByName('TabPivot'),
+                flapAngle: -Math.PI * 2 / 3,
+                drawstring,
+            };
+            return new BagViewer(container, config, labels, bag);
+        } catch (error) {
+            disposeObject(bag);
+            throw error;
+        }
+    }
+
     /**
      * @param {HTMLElement} container element the canvas is appended to
      * @param {object} config three_config object from GET /api/product/{slug}/3d
      * @param {{exterior?: string, interior?: string}} labels canvas accessible
      *   names, translated by the caller (components/ProductViewer.tsx)
      */
-    constructor(container, config, labels = {}) {
+    constructor(container, config, labels = {}, model = null) {
         super();
 
         if (!(container instanceof HTMLElement)) {
@@ -181,7 +223,7 @@ export class BagViewer extends THREE.EventDispatcher {
         // container aspect (inline panel or fullscreen dialog).
         this._resize();
 
-        this.bag = buildBag(config);
+        this.bag = model ?? buildBag(config);
         // Shadows on everything except deliberate no-shadow detail (stitch
         // dashes, decals), and max anisotropy (capped) on every bag texture so
         // the weave stays crisp at grazing angles.
@@ -202,15 +244,20 @@ export class BagViewer extends THREE.EventDispatcher {
         const interior = this.bag.userData;
         const dims = interior.bodyDimensions;
         this._bodyRadius = Math.hypot(dims.width, dims.height, dims.depth) / 2;
-        // Frame the physical inspection pose, including stationary side
-        // handles and the opened clutch flap, rather than cropping their tops.
-        for (const { pivot, openAngle } of interior.handles ?? []) pivot.rotation.x = openAngle;
-        if (interior.flap) interior.flap.rotation.x = FLAP_OPEN_ANGLE;
-        const inspectionBox = new THREE.Box3().setFromObject(this.bag);
-        this._inspectionRadius = inspectionBox.getBoundingSphere(new THREE.Sphere()).radius;
-        this._inspectionTarget = inspectionBox.getCenter(new THREE.Vector3());
-        for (const { pivot } of interior.handles ?? []) pivot.rotation.x = 0;
-        if (interior.flap) interior.flap.rotation.x = 0;
+        this._flapAngle = interior.flapAngle ?? FLAP_OPEN_ANGLE;
+        if (interior.inspectionTarget) {
+            // Frame the mouth of the bag. Folded handles can extend far past the rim.
+            this._inspectionTarget = interior.inspectionTarget;
+            this._inspectionRadius = interior.openingWidth * 0.64;
+        } else {
+            for (const { pivot, openAngle } of interior.handles ?? []) pivot.rotation.x = openAngle;
+            if (interior.flap) interior.flap.rotation.x = this._flapAngle;
+            const inspectionBox = new THREE.Box3().setFromObject(this.bag);
+            this._inspectionRadius = inspectionBox.getBoundingSphere(new THREE.Sphere()).radius;
+            this._inspectionTarget = inspectionBox.getCenter(new THREE.Vector3());
+            for (const { pivot } of interior.handles ?? []) pivot.rotation.x = 0;
+            if (interior.flap) interior.flap.rotation.x = 0;
+        }
         const box = new THREE.Box3().setFromObject(this.bag);
         const sphere = box.getBoundingSphere(new THREE.Sphere());
         const radius = Math.max(sphere.radius, 1);
@@ -450,7 +497,7 @@ export class BagViewer extends THREE.EventDispatcher {
     setInside(inside, { animate = true } = {}) {
         if (this._disposed || this._contextLost || inside === this.isInside) return;
         const duration = getComputedStyle(this.container).getPropertyValue('--duration-viewer').trim();
-        this._viewDuration = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
+        this._viewDuration = (parseFloat(duration) || 0) * (duration.endsWith('ms') ? 1 : 1000);
         this._clearInertia();
         if (inside && !this._exteriorView) {
             this._exteriorView = {
@@ -471,7 +518,8 @@ export class BagViewer extends THREE.EventDispatcher {
             toCamera: inside ? this._insidePosition() : this._exteriorView.camera.clone(),
             toTarget: inside ? this._inspectionTarget : this._exteriorView.target,
             fromFlap: this.bag.userData.flap?.rotation.x ?? 0,
-            toFlap: inside ? FLAP_OPEN_ANGLE : 0,
+            toFlap: inside ? this._flapAngle : 0,
+            fromGather: this._gather ?? 0,
             fromHandles: (this.bag.userData.handles ?? []).map(({ pivot }) => pivot.rotation.x),
         };
         this.controls.enabled = false;
@@ -488,7 +536,7 @@ export class BagViewer extends THREE.EventDispatcher {
 
     _insidePosition() {
         return new THREE.Vector3().setFromSphericalCoords(
-            this._insideDistance(), 0.55, 0.25,
+            this._insideDistance(), this.bag.userData.inspectionTarget ? 0.38 : 0.55, 0.12,
         ).add(this._inspectionTarget);
     }
 
@@ -505,7 +553,7 @@ export class BagViewer extends THREE.EventDispatcher {
         const transition = this._transition;
         if (!transition) return;
         transition.elapsed = Math.min(this._viewDuration, transition.elapsed + elapsed);
-        const progress = transition.elapsed / this._viewDuration;
+        const progress = this._viewDuration > 0 ? transition.elapsed / this._viewDuration : 1;
         const amount = progress === 1 ? 1 : viewEase(progress);
         if (progress === 1) {
             this.camera.position.copy(transition.toCamera);
@@ -518,6 +566,10 @@ export class BagViewer extends THREE.EventDispatcher {
             this.bag.userData.flap.rotation.x = THREE.MathUtils.lerp(
                 transition.fromFlap, transition.toFlap, amount,
             );
+        }
+        this._gather = THREE.MathUtils.lerp(transition.fromGather, this.isInside ? 1 : 0, amount);
+        for (const { mesh, index } of this.bag.userData.drawstring ?? []) {
+            mesh.morphTargetInfluences[index] = this._gather;
         }
         (this.bag.userData.handles ?? []).forEach(({ pivot, openAngle }, index) => {
             pivot.rotation.x = THREE.MathUtils.lerp(
@@ -661,25 +713,29 @@ export class BagViewer extends THREE.EventDispatcher {
         this.scene.environment = null;
         this._environmentMap?.dispose();
 
-        this._disposeObject(this.scene);
+        disposeObject(this.scene);
         this.scene.clear();
 
         this.renderer.dispose();
         canvas.remove();
     }
+}
 
-    _disposeObject(root) {
-        root.traverse((node) => {
-            node.geometry?.dispose();
-            const materials = Array.isArray(node.material)
-                ? node.material
-                : (node.material ? [node.material] : []);
-            for (const material of materials) {
-                for (const value of Object.values(material)) {
-                    if (value && value.isTexture) value.dispose();
-                }
-                material.dispose();
-            }
-        });
+function disposeObject(root) {
+    const textures = new Set();
+    const materials = new Set();
+    root.traverse(node => {
+        node.geometry?.dispose();
+        for (const material of [].concat(node.material ?? [])) materials.add(material);
+    });
+    for (const material of materials) {
+        for (const value of Object.values(material)) {
+            if (value?.isTexture) textures.add(value);
+        }
+        material.dispose();
+    }
+    for (const texture of textures) {
+        texture.dispose();
+        texture.source.data?.close?.();
     }
 }

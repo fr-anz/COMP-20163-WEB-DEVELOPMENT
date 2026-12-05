@@ -1,0 +1,216 @@
+# Habi 3D Bag Modeling Handoff (Blender → WebGL)
+
+| | |
+|---|---|
+| Assignee | Astra |
+| Branch | `feat/3d-bag-models` |
+| Target runtime | Three.js `0.160.1` (`viewer3d.js`, ACESFilmic + PMREM studio lighting) |
+| Deliverable path | `public/assets/models/{slug}.glb` |
+| Related docs | [PRD.md](PRD.md) (R4, R5, R6, N1) · [SDD.md](SDD.md) §11 · [DSD.md](DSD.md) §4 |
+
+---
+
+## 1. Goal & Context
+
+The original procedural models in `resources/js/viewer/bagFactory.js` reflect older v1 SVG drawings rather than the v3 product photos in `public/assets/img/products/`.
+
+This handoff covers modeling the **4 showcase catalog bags in Blender** and exporting them as web-optimized **`.glb` (glTF 2.0 binary)** assets so the 3D view matches the product photos accurately (weave texture, silhouettes, handles, straps, clasps, and hardware) while still supporting Habi's **Orbit** and **Peek inside** inspection modes.
+
+`bagFactory.js` stays in the codebase as a fallback for admin-created products that do not have a `.glb` file.
+
+---
+
+## 2. Bag-by-Bag Modeling Brief
+
+Use the corresponding `.webp` in `public/assets/img/products/` as a Blender **Reference Image** (`Shift+A → Image → Reference`) to match exact proportions, handle drop, pattern scale, and hardware placement.
+
+### 1. Sinag Tote — `sinag-tote.glb`
+- **Reference photo:** `public/assets/img/products/sinag-tote.webp`
+- **Catalog dimensions:** `38 cm (W) × 34 cm (H) × 14 cm (D)` (`0.38 × 0.34 × 0.14 m`)
+- **Exterior details to preserve:**
+  - Gently tapered trapezoid tote body (slightly wider at the top rim than the base) with soft rounded bottom corners.
+  - Natural beige **herringbone buri weave** with a wide **charcoal/dark grey geometric woven border motif** across the lower-to-mid body.
+  - **Two cognac-brown leather top handles** with edge stitching, anchored on the front and back via **two silver round rivets per strap end**.
+  - **Center cognac-brown leather closure tab** folding over the top rim to the front with a rectangular **brushed silver turn-lock clasp**.
+- **Interior ("Peek inside"):**
+  - Cream cotton lining (`#F3E7D3`) following the inner shell.
+  - Interior zip pocket on the back wall + slip pocket on the front wall.
+
+### 2. Lupa Satchel — `lupa-satchel.glb`
+- **Reference photo:** `public/assets/img/products/lupa-satchel.webp`
+- **Catalog dimensions:** `28 cm (W) × 22 cm (H) × 11 cm (D)` (`0.28 × 0.22 × 0.11 m`)
+- **Exterior details to preserve:**
+  - Structured trapezoid satchel body with a **front-overhanging hinged top flap** with stitched/bound edges.
+  - **Terracotta/rust-orange diagonal weave** on the sides/body, broken by **vertical natural straw + black braided stripes** framing a cream woven center panel.
+  - **Glossy amber tortoiseshell resin top handle** mounted to the top via two **gold metal post rings**.
+  - **Cognac leather center tab** coming down the flap into a rounded **polished gold push-lock / tongue clasp**.
+  - **Four small brass/gold protective feet** on the bottom base.
+- **Interior ("Peek inside"):**
+  - Hinged flap must open cleanly backward via `FlapPivot` (see §4).
+  - Cream cotton lining (`#F3E7D3`) with an interior zip pocket and slim pen/slip pocket.
+
+### 3. Tala Sling — `tala-sling.glb`
+- **Reference photo:** `public/assets/img/products/tala-sling.webp`
+- **Catalog dimensions:** `30 cm (W) × 22 cm (H) × 8 cm (D)` — *note: match the photo's tall structured oval/bucket proportion (roughly `22–24 cm W × 24–26 cm H × 14–16 cm D`) rather than squashing it to 8 cm flat.*
+- **Exterior details to preserve:**
+  - Upright woven bucket body with **navy blue & cream diagonal/chevron stripes** (tight herringbone rows at the top and bottom, bold wide diagonal stripes across the middle).
+  - **Braided natural straw collar/rim** wrapping the top opening.
+  - **Gathered cream canvas drawstring pouch** rising out of the top rim, with natural cotton drawstrings exiting both sides and ending in **knotted tassels**.
+  - **Cognac leather crossbody strap** with fine edge stitching, attached to small leather side tabs and **gold D-rings/clasps** on the left and right sides. (Model the strap draped cleanly in a natural arc/loop that doesn't wildly expand the bounding sphere or clip the floor `Z = 0`.)
+- **Interior ("Peek inside"):**
+  - Leave the top drawstring pouch **partially open** (enough to look down into the bag cavity without clipping) with cream cotton lining and one interior slip pocket visible inside.
+
+### 4. Maya Clutch / Tote — `maya-clutch.glb`
+- **Reference photo:** `public/assets/img/products/maya-clutch.webp`
+- **Important note on photo vs. legacy catalog metadata:** The database slug is still `maya-clutch` (`26 × 16 × 3 cm`), **but the v3 photo is a structured woven tote/handbag**, not a flat envelope clutch. **Model faithfully to `maya-clutch.webp`** (compact structured tote proportions, e.g., ~`30 cm W × 24 cm H × 12 cm D`); we will align the catalog copy/dimensions on the dev side if needed.
+- **Exterior details to preserve:**
+  - Tapered structured tote with wide flat over-under plaiting in **vibrant orange, deep teal, and golden yellow plaid/checker blocks**.
+  - **Two black rolled leather handles** with teardrop stitched anchor patches on the front and back.
+  - **Black leather corner guards** stitched onto the bottom left and right corners.
+  - **Removable black leather tassel charm** hanging from a **silver keyring + short chain** looped around the right front handle base.
+- **Interior ("Peek inside"):**
+  - Open top with cream/warm beige cotton lining (`#F7EFD8`) and an interior slip pocket.
+
+---
+
+## 3. Coordinate System, Scale & Orientation
+
+`viewer3d.js` auto-frames each bag using its bounding box/sphere, places a ground shadow plane at `y = 0`, and positions the initial camera at **35° azimuth, 66° elevation looking toward `-Z`**.
+
+| Requirement | Blender Setting | Result in Three.js (glTF `+Y Up`) |
+|---|---|---|
+| **Units** | Metric, `Unit Scale = 1.0` (1 unit = 1 meter) | Real-world scale (e.g., 38 cm = `0.38`) |
+| **Front of bag** | Faces **`-Y`** in Blender | Faces **`+Z`** (toward initial camera) |
+| **Horizontal center** | Centered at `X = 0`, `Y = 0` | Centered on turntable axis |
+| **Ground contact** | Lowest point (base / brass feet) sits on **`Z = 0`** | Rests cleanly on the contact shadow disc |
+| **Transforms** | `Ctrl+A → Apply All Transforms` on all meshes | Scale `(1, 1, 1)`, no negative scales |
+
+> **Tip:** Never leave negative scale (from mirroring) on any mesh — it flips face normals inside-out in WebGL.
+
+---
+
+## 4. Hierarchy & Node Naming (Required for "Peek Inside")
+
+Habi's 3D viewer supports **Peek inside** (`viewer3d.js` → `setInside(true)`), which moves the camera over the opening and rotates any flap/handles out of the way.
+
+Name your top-level objects/empties in Blender **exactly as follows** so the viewer can bind them automatically:
+
+```text
+BagRoot (Empty at 0, 0, 0)
+├── Body                 # Exterior woven shell, bottom panel, fixed hardware/feet/corner guards/tassel
+├── Interior             # Empty or Mesh group containing inner lining + interior pockets + zippers
+├── FlapPivot            # (Lupa Satchel only) Empty placed right on the back-top hinge line
+│   └── Flap             # Hinged top flap + leather closure tab + upper clasp part
+├── HandlePivot_Front    # (Optional, totes) Empty at the front rim attachment line
+│   └── Handle_Front     # Front handle mesh
+├── HandlePivot_Back     # (Optional, totes) Empty at the back rim attachment line
+│   └── Handle_Back      # Back handle mesh
+└── InteriorTarget       # (Optional) Empty placed inside the bag cavity (~40% height) for camera focus
+```
+
+### Pivot rules
+- **`FlapPivot` (Lupa Satchel):** Place the Empty's origin exactly along the **rear top crease** where the flap bends. Keep its local **X-axis running left-to-right** along the hinge so rotating around local **X** folds the flap cleanly backward (`-120°` to `-160°`) without intersecting the tortoiseshell handle or bag body.
+- **`HandlePivot_Front` / `HandlePivot_Back` (Sinag Tote, Maya):** Place each Empty along the **rim/rivet attachment line** (local X-axis left-to-right). In code, front handles fold gently forward (`+X`) and back handles fold gently backward (`-X`) during Peek Inside. If a handle is rigid or shouldn't move (like `lupa-satchel`'s tortoiseshell handle or `tala-sling`'s crossbody strap), keep it under `Body` instead.
+- Keep `Interior` meshes cleanly inset inside `Body` with **no z-fighting** (leave at least `2–4 mm` wall thickness between exterior weave and interior lining).
+
+---
+
+## 5. Geometry & Topology Budget
+
+Keep models crisp up close while fast to download and render on mobile phones (PRD N1 target: viewer ready < 2 s):
+
+- **Triangle budget:** **10,000 – 30,000 tris per bag** (target ~15k–20k tris).
+- **Real wall thickness:** Solidify the bag walls (never single-sided planes) so the rim and interior cavity look physical from every angle.
+- **Don't model individual woven strands:** Capture the weave via **Normal + Roughness maps** on a clean low-to-mid-poly shell. Only model larger silhouette features physically (braided rim thickness, handles, rivets, clasps, corner guards, folded drawstring pouch, tassel).
+- **Clean normals:** Check Blender's **Viewport Overlays → Face Orientation** before exporting — every visible outer and inner cavity face must be **blue** (no inverted red faces).
+- **Bevels & shading:** Use **Shade Smooth** with weighted normals or clean support bevels on hard-surface hardware (clasps, rivets, rings, tortoiseshell handle) so specular highlights read smoothly.
+
+---
+
+## 6. Materials & Textures (Preserving the Photo Look)
+
+Habi's viewer uses `ACESFilmicToneMapping` (exposure `1.05`), a warm three-point studio rig, and a **PMREM studio environment map** for reflections.
+
+### Rules
+1. **Principled BSDF only:** glTF 2.0 does not export Blender procedural nodes (`Noise`, `Brick`, `ColorRamp`, etc.). If you build procedural weaves or tortoiseshell patterns in Blender Shader Nodes, **bake them** to image textures (`Base Color`, `Normal`, `Roughness`) before exporting.
+2. **De-lit Base Color (Albedo):** When sampling or projecting textures from the `.webp` photos, remove baked studio highlights and heavy drop shadows so Three.js's real-time lights shade the bag naturally as the user orbits 360°.
+3. **Normal maps:** Bake/export as **OpenGL (+Y)** tangent-space normal maps (`Non-Color` color space in Blender).
+4. **Texture sizes:**
+   - Main woven body: **`1024 × 1024`** (or **`2048 × 2048`** max if needed to keep fine stripes/motifs razor-sharp).
+   - Lining / leather / secondary parts: **`512 × 512`** or **`1024 × 1024`** (or shared atlas / solid Principled BSDF values for smooth metal & leather).
+5. **UV layout:** Hide body UV seams along the **back center** or **bottom side edges** — never down the middle of the front face.
+
+### Recommended PBR Material Targets
+
+| Surface | Base Color | Roughness | Metalness | Notes |
+|---|---|---|---|---|
+| **Buri / Abaca weave** (`sinag`, `tala`) | Matte natural / dyed weave map | `0.75 – 0.88` | `0.0` | Normal map for crisp strand relief |
+| **Tikog / Pandan weave** (`lupa`, `maya`) | Satin dyed weave map | `0.55 – 0.70` | `0.0` | Slight sheen along strands |
+| **Smooth leather** (handles, tabs, strap, tassel, corners) | Cognac brown or deep black | `0.42 – 0.55` | `0.0` | Subtle fine-grain normal optional |
+| **Tortoiseshell resin** (`lupa` handle) | Warm amber + dark espresso mottled texture | `0.12 – 0.22` | `0.0` | Low roughness catches studio highlights |
+| **Gold / Brass / Silver hardware** | Warm brass `#D4AF5A` or silver `#D8D8D8` | `0.22 – 0.32` | `0.95 – 1.0` | Keep metallic ≥ 0.9 for crisp reflections |
+| **Cotton lining & drawstring pouch** | Warm cream `#F3E7D3` / `#F5EFE4` | `0.88 – 0.96` | `0.0` | Soft fabric normal optional |
+
+---
+
+## 7. Blender Export Settings (`.glb`)
+
+In Blender (`File → Export → glTF 2.0 (.glb/.gltf)`):
+
+- **Format:** `glTF Binary (.glb)`
+- **Include:**
+  - `Limit to: Selected Objects` (or only the bag collection — exclude cameras, lights, and reference images!)
+  - `Custom Properties`: Off (not needed)
+- **Transform:**
+  - `+Y Up`: **ON**
+- **Data → Mesh:**
+  - `Apply Modifiers`: **ON**
+  - `UVs`: **ON**
+  - `Normals`: **ON**
+  - `Tangents`: Off (Three.js computes if needed, smaller file)
+- **Data → Material:**
+  - `Materials`: `Export`
+  - `Images`: **`WebP`** (preferred for tiny file size; fallback `JPEG` for opaque maps / `PNG` for normal maps if WebP banding appears on normals)
+- **Data → Compression (Draco):**
+  - **Leave OFF for initial delivery** unless a `.glb` exceeds **2 MB** — uncompressed `.glb` loads immediately with Three.js's standard `GLTFLoader` without shipping WASM decoder assets. (We can also run `gltf-transform` compression on the dev side during integration if needed.)
+
+### File Size Target
+- Aim for **`0.5 – 1.8 MB` per `.glb`** (hard ceiling ~`2.5 MB`).
+
+---
+
+## 8. Pre-Handoff Verification Checklist
+
+Before dropping the `.glb` files into `public/assets/models/` (or sharing them back), test each file in **[https://gltf-viewer.donmccurdy.com/](https://gltf-viewer.donmccurdy.com/)** (which uses Three.js under the hood):
+
+- [ ] **No lights, cameras, or reference image planes** included in the `.glb`.
+- [ ] **Front of bag faces the camera** on load and sits cleanly on the ground (`y = 0`).
+- [ ] **360° orbit looks complete** — back, sides, bottom, and inside cavity all have proper textures and no stretched UVs or red/missing backfaces.
+- [ ] **Interior lining & pockets** are visible when looking into the bag (and `FlapPivot` opens cleanly on `lupa-satchel`).
+- [ ] **Node names match §4** (`Body`, `Interior`, `FlapPivot`, `HandlePivot_*`).
+- [ ] **Colors and patterns match** the `.webp` product photo closely without looking washed out or overly plastic.
+- [ ] **Polycount** is within ~10k–30k tris and **file size** is ≤ 2 MB per `.glb`.
+
+---
+
+## 9. Deliverables
+
+1. **Final web models** placed in `public/assets/models/`:
+   - `public/assets/models/sinag-tote.glb`
+   - `public/assets/models/lupa-satchel.glb`
+   - `public/assets/models/tala-sling.glb`
+   - `public/assets/models/maya-clutch.glb`
+2. **Source `.blend` files + working textures** — keep these **outside `public/`** (share via Drive/zip rather than committing heavy raw `.blend` files to git).
+
+### Delivered interior pass
+
+`ProductService` now supplies `config.model` for these four bags. Use **3D → Peek inside** on the product page, or frame **30 / Inside** in a packed Blender master (frame **1 / Exterior** closes it). The interiors are construction studies based on this brief, not scans or verified details of the physical products.
+
+| Bag | Interior construction | Triangles | GLB (decimal MB) |
+|---|---|---:|---:|
+| Sinag | Nickel zip with a leather pull, wide front slip, boxed floor | 26,300 | 1.47 |
+| Lupa | Brass zip, twin pen sleeves, stitched cotton flap reverse | 27,692 | 1.35 |
+| Tala | Opening canvas collar with linked cord eyelets, back slip, oval floor | 29,262 | 1.77 |
+| Maya | Open slip with a teal-bound mouth, gusset seams and boxed floor | 28,998 | 1.15 |
+
+Cotton twill, narrow woven bindings and maker labels are baked into the GLBs; camera rigs, studio lights and reference photographs are not. The editable masters and `blender-sources.zip` are in `~/Documents/Habi-3D/`. The `review/` stills are rendered by re-importing the web files in Blender. They show the exported construction, not the storefront lighting.

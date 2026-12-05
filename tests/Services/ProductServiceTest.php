@@ -288,6 +288,7 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     {
         $config = $this->products->get3dConfig('maya-clutch');
         self::assertIsArray($config);
+        self::assertSame('/assets/models/maya-clutch.glb', $config['model']);
         $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['maya-clutch']);
         self::assertSame($config, $this->products->get3dConfig('maya-clutch'));
         $this->database()

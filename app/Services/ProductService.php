@@ -279,7 +279,7 @@ final class ProductService
     }
 
     /**
-     * Per-product procedural parameters, including for sold-out products;
+     * Per-product inspection parameters, including for sold-out products;
      * null for missing/inactive products and products without a config (R4).
      *
      * @return array<string, mixed>|null
@@ -297,7 +297,17 @@ final class ProductService
 
         $decoded = json_decode($config, true, 512, JSON_THROW_ON_ERROR);
 
-        return is_array($decoded) ? $decoded : null;
+        if (!is_array($decoded)) {
+            return null;
+        }
+
+        // Resolve at read time so previously seeded catalogs pick up shipped models.
+        if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)
+            && is_file(public_path("assets/models/{$slug}.glb"))) {
+            $decoded['model'] = "/assets/models/{$slug}.glb";
+        }
+
+        return $decoded;
     }
 
     /**
