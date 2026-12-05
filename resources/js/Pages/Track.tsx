@@ -75,11 +75,8 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     value={form.reference}
                                     onChange={(event) => setForm({ ...form, reference: event.target.value })}
                                     aria-invalid={errors.reference ? true : undefined}
-                                    aria-describedby={errors.reference ? 't-ref-hint t-ref-err' : 't-ref-hint'}
+                                    aria-describedby={errors.reference ? 't-ref-err' : undefined}
                                 />
-                                <p id="t-ref-hint" className="v3-panel__hint">
-                                    {t('track.reference_hint')}
-                                </p>
                                 <FieldError id="t-ref-err" text={errors.reference} />
                             </div>
                             <div className="v3-track__email">
@@ -97,12 +94,9 @@ export default function Track({ meta, regions, reference, email, errors, message
                                     autoComplete="email"
                                     value={form.email}
                                     onChange={(event) => setForm({ ...form, email: event.target.value })}
-                                    aria-describedby={errors.email ? 't-email-hint t-email-err' : 't-email-hint'}
+                                    aria-describedby={errors.email ? 't-email-err' : undefined}
                                     aria-invalid={errors.email ? true : undefined}
                                 />
-                                <p id="t-email-hint" className="v3-panel__hint">
-                                    {t('track.email_hint')}
-                                </p>
                                 <FieldError id="t-email-err" text={errors.email} />
                             </div>
                             <button type="submit" className="v3-solid-btn v3-track__submit" disabled={sending}>
