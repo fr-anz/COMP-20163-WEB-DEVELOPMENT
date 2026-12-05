@@ -51,6 +51,22 @@ final class DocsTest extends TestCase
         self::assertSame([], $broken, "Links to headings that do not exist:\n" . implode("\n", $broken));
     }
 
+    public function testSectionReferencesPointAtNumberedHeadings(): void
+    {
+        $broken = [];
+        foreach (self::docs() as $doc) {
+            preg_match_all('/\b(PRD|SDD|DSD|BUILD) §(\d+)/', (string) file_get_contents(base_path($doc)), $refs, PREG_SET_ORDER);
+            foreach ($refs as [$ref, $name, $number]) {
+                $target = (string) file_get_contents(base_path("docs/{$name}.md"));
+                if (preg_match('/^##\s+' . $number . '\.\s/m', $target) !== 1) {
+                    $broken[] = "{$doc}: {$ref}";
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($broken)), "Section references with no matching heading:\n" . implode("\n", $broken));
+    }
+
     public function testRootInstructionFilesMatch(): void
     {
         self::assertFileEquals(base_path('AGENTS.md'), base_path('CLAUDE.md'));

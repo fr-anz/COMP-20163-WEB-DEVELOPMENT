@@ -1,6 +1,6 @@
 # USER-JOURNEY — Habi
 
-> **Status:** Journeys describe PRD 2.0 target behavior. M0–M8 implement discovery, catalog, reversible exterior/interior inspection, the session cart, card-only simulated guest checkout with atomic orders and the admin panel. Steps marked **(v2)** are planned (BUILD M9–M15) and not implemented. Local verification and outstanding review/merge requirements are recorded in BUILD. Real inventory, routes and truthful unavailable states remain binding; no fake cart/order data. All weavers, products and stories are sample content (PRD §2).
+> **Status:** Journeys describe PRD 2.0 behavior. Steps marked **(v2)** were built in M9–M14; walking every journey end to end and the user evaluation are open in BUILD M15. Real inventory, routes and truthful unavailable states remain binding; no fake cart/order data. All weavers, products and stories are sample content (PRD §2).
 
 | | |
 |---|---|
