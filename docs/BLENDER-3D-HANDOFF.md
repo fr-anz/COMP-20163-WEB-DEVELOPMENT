@@ -3,10 +3,10 @@
 | | |
 |---|---|
 | Assignee | Astra |
-| Branch | `feat/3d-bag-models` |
+| Status | Delivered; merged into `dev` in PR #48 (2026-12-05) |
 | Target runtime | Three.js `0.160.1` (`viewer3d.js`, ACESFilmic + PMREM studio lighting) |
 | Deliverable path | `public/assets/models/{slug}.glb` |
-| Related docs | [PRD.md](PRD.md) (R4, R5, R6, N1) · [SDD.md](SDD.md) §11 · [DSD.md](DSD.md) §4 |
+| Related docs | [PRD.md](PRD.md) (R4, R5, R6, N1) · [DSD.md](DSD.md#assets-and-provenance) · tests: `tests/Conventions/BagModelsTest.php` |
 
 ---
 

@@ -2,19 +2,9 @@
 
 Habi ("to weave") is a heritage-driven e-commerce prototype for COMP-20163 Web Development (Group 1, BSIT 3-1N) that presents woven bags by native Filipino weavers as museum-style artifacts and connects weavers directly to buyers. Requirements follow the group proposal via [PRD 2.0](docs/PRD.md); the prototype runs at <https://habi.theavenir.dev/>. All transactions are simulated and all products, prices and maker stories are sample content, not real goods, weavers or verified origins.
 
-**Implemented (M0–M8):** discovery, searchable SQLite inventory, real procedural exterior/interior 3D inspection, a session-only cart, card-only simulated guest checkout with atomic inventory and an administrator panel for products, stock and orders, plus the production Docker image, CI and deployment to a Google Cloud e2-micro VM, with Render as the alternative ([Deploy](#deploy)).
+**Status:** PRD 2.0 milestones M0–M14 are implemented on Laravel 13 + Inertia 3 + React/TypeScript (D11): the heritage storefront (collection with fiber/region filters, product story, Meet the Weavers, Heritage Journal), a 3D viewer with Peek inside, a session bag, checkout with cash on delivery, e-wallet/bank transfer with proof and card, order tracking, English/Filipino, the weaver module and the admin panel, plus the Docker image, CI and deployment to a Google Cloud e2-micro VM (Render as the alternative, [Deploy](#deploy)). Open: M15 evaluation, refinement and redeploy ([BUILD](docs/BUILD.md)). Design reasons: [SDD](docs/SDD.md).
 
-**Data model v2 (M9):** the PRD 2.0 schema (weavers, categories, journal articles, order events, payment proofs; fiber/region/listing status on products; payment method/status and the v2 order statuses on orders), the native-fiber sample catalog and an in-place upgrade of v1 databases.
-
-**Implemented on `dev` (PRD 2.0, M10–M13):** the heritage storefront (fiber/region filters, product story, Meet the Weavers, Heritage Journal), checkout with cash on delivery, e-wallet/bank transfer with proof of payment and card, the pending → confirmed → packed → shipped → delivered lifecycle with reject/cancel, order tracking by reference number, the weaver module (profile, own listings, stock, orders, earnings) and admin v2 (order/payment actions, proofs, weaver accounts, listing approval, categories, customers, content).
-
-**English/Filipino (M14):** storefront, checkout and tracking in both languages (see [Languages](#languages)); staff screens stay English.
-
-**Planned (BUILD M15, not implemented):** evaluation, refinement and redeploy. The sections below describe the system on `dev`.
-
-**Laravel + Inertia (D11, 2026-12-01):** the whole app (storefront, checkout, admin, weaver module, EN/FIL) now runs on Laravel 13 with Inertia and React/TypeScript instead of Slim + Twig, with the same database, rules and tests. How each part moved: [docs/MIGRATION.md](docs/MIGRATION.md).
-
-The [published UI and design system](https://fit-igloo-66636772.figma.site/) is the visual authority for tokens, components and inner screens; [DSD](docs/DSD.md) records the design rules. Local implementation is separate from the review/merge requirements recorded in BUILD.
+The Figma "HABI v3" design is the storefront's visual authority and the [published UI and design system](https://fit-igloo-66636772.figma.site/) covers staff screens; [DSD](docs/DSD.md) records the design rules. Local implementation is separate from the review/merge requirements recorded in BUILD.
 
 ## Local setup
 
@@ -45,11 +35,11 @@ Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+*
    ```
    Open <http://localhost:8000>; sign in at <http://localhost:8000/admin> with `ADMIN_SEED_EMAIL` and the password you hashed. For a production-like run, `npm run build` and then `php artisan serve`.
 
-An existing Slim database (v1 or v2) can be used as is: point `DB_DATABASE` at it and run `php artisan migrate`. Its tables are upgraded in place and nothing is reseeded ([SDD §15.9](docs/SDD.md)); back the file up first. Uploads and payment proofs live in `HABI_DATA_DIR` (default `data/`), outside the web root. In production `APP_URL` (no trailing slash) sets the address used in canonical and Open Graph links.
+An existing Slim database (v1 or v2) can be used as is: point `DB_DATABASE` at it and run `php artisan migrate`. Its tables are upgraded in place and nothing is reseeded (`app/Database/SchemaV2Upgrade.php`); back the file up first. Uploads and payment proofs live in `HABI_DATA_DIR` (default `data/`), outside the web root. In production `APP_URL` (no trailing slash) sets the address used in canonical and Open Graph links.
 
 ## Data and intentional reset
 
-Money is integer centavos (₱1 = 100). Product images use the published reference's SVG illustration family; each product has a procedural `three_config` for the 3D viewer. Schema: the [`create_habi_schema`](database/migrations/2026_12_01_000000_create_habi_schema.php) migration (it also upgrades databases from before PRD 2.0 through [`app/Database/SchemaV2Upgrade.php`](app/Database/SchemaV2Upgrade.php)); seed content: [`database/seeders/`](database/seeders/).
+Money is integer centavos (₱1 = 100). The four sample bags use product photos (`public/assets/img/products/*.webp`) and Blender models (`public/assets/models/*.glb`); each product also has a `three_config` for the procedural viewer used when no model exists. Schema: the [`create_habi_schema`](database/migrations/2026_12_01_000000_create_habi_schema.php) migration (it also upgrades databases from before PRD 2.0 through [`app/Database/SchemaV2Upgrade.php`](app/Database/SchemaV2Upgrade.php)); seed content: [`database/seeders/`](database/seeders/).
 
 ```sh
 php artisan migrate:fresh --seed
@@ -161,7 +151,7 @@ gh variable set GCE_HOST --body shop.example.com
 rm habi_deploy
 ```
 
-After that, each push to `main` (a release merged from `dev`, BUILD §4) runs the CI checks. Only when they pass does the **Deploy to Google Cloud** job run `update.sh <commit>` over SSH and check `https://<host>/`. That script checks out the commit, rebuilds, restarts, and waits for a healthy `/`. Without `GCE_HOST`, the deploy job is skipped.
+After that, each push to `main` (a release merged from `dev`, [BUILD §3](docs/BUILD.md#3-git-workflow)) runs the CI checks. Only when they pass does the **Deploy to Google Cloud** job run `update.sh <commit>` over SSH and check `https://<host>/`. That script checks out the commit, rebuilds, restarts, and waits for a healthy `/`. Without `GCE_HOST`, the deploy job is skipped.
 
 **Operate.** All commands run on the VM:
 
@@ -205,30 +195,27 @@ flowchart LR
 
 Routes live in `routes/web.php`, `routes/admin.php` and `routes/weaver.php`. Controllers in `app/Http/Controllers` call the business services in `app/Services` (plain PHP on Laravel's SQLite PDO handle) and answer with an Inertia page: the page name plus its data as JSON, rendered by a React component in `resources/js/Pages`. The server writes the title, description and Open Graph tags into the first HTML (`resources/views/app.blade.php`) so link previews work without JavaScript. Laravel provides sessions, CSRF protection (including Inertia's requests), cookie encryption and session regeneration on sign-in; `/admin` and `/weaver` screens require their own sign-in.
 
-| Route | Available behavior |
+| Route | Behavior |
 |---|---|
-| `/` | Short skippable introduction, material/bag exploration without purchase, optional featured collection |
-| `/products?q=&category=&sort=&hide_sold_out=&page=` | Active products; literal name/description/material search; category; `featured`/`newest`/`price_asc`/`price_desc`; Hide sold-out bags; eight products per page |
-| `/product/{slug}` | Original-image gallery, details/stock, illustrative labels, exterior/interior 3D; stock-bounded quantity and Add to bag |
+| `/` | Home story: hero, weavers, materials carousel, featured bags, journal, finale into the collection |
+| `/products?q=&category=&fiber=&region=&sort=&hide_sold_out=&page=` | Active products; name/description/material search; category, fiber and region filters; `featured`/`newest`/`price_asc`/`price_desc`; Hide sold-out bags; eight per page |
+| `/product/{slug}` | Photo gallery, details, stock, shipping rates, story, exterior/interior 3D; stock-bounded quantity and Add to bag |
+| `/weavers`, `/weavers/{slug}`, `/journal`, `/journal/{slug}` | Active weaver profiles with their bags; published articles with sources |
 | `/api/product/{slug}/stock` | Uncached JSON `{slug, stock, low_stock_threshold}`; missing/inactive products return JSON 404 |
-| `/api/product/{slug}/3d` | Uncached per-product procedural JSON config; missing/inactive products return JSON 404; sold-out products remain inspectable |
-| `/cart` | Full bag page; JSON with authoritative cart/count/totals and rendered fragments when requested via `Accept: application/json` |
-| `POST /cart/add`, `/cart/update`, `/cart/remove` | Session cart mutations with CSRF and live-stock reconciliation; native forms redirect to `/cart`, enhanced forms update the drawer and badge |
-| `/checkout`, `POST /checkout/shipping` | Guest shipping form with server validation and region fees |
-| `/checkout/payment`, `POST /api/payment/simulate` | Mock card validation and 1.5–2.5 s simulated processing; no real gateway |
-| `/checkout/review`, `POST /checkout/place` | Approved-payment-only review, preissued retry key and atomic stock/order/audit transaction |
-| `/order/{orderNumber}` | Session-owned confirmation with immutable item/address/price snapshots and simulated delivery estimate |
-| `/uploads/{name}` | Validated administrator product images served with their detected MIME type; any other name is 404 |
-| `/admin/login`, `POST /admin/logout` | Administrator sign-in with generic errors; five failures per email+IP lock sign-in for 60 s |
-| `/admin` | Dashboard: active products, units, low/sold-out count, orders to fulfil, low-stock alerts, recent orders |
-| `/admin/products…` | Create/edit/archive/restore products (centavo prices, labels, dimensions, threshold, 3D config, image upload or demo illustration) |
-| `/admin/inventory…`, `POST /admin/products/{id}/stock` | Two-step stock adjustment with reason; stale reviews are re-shown instead of applied |
-| `/admin/orders…` | Status/date filters, detail, one-step fulfilment, cancel-before-shipping that restores stock |
-| `/admin/audit` | Stock audit log: product, old → new, reason, actor, UTC time |
+| `/api/product/{slug}/3d` | Uncached 3D config (model URL when a GLB exists); missing/inactive or 3D-less products return JSON 404 |
+| `/cart`, `POST /cart/add`, `/cart/update`, `/cart/remove` | Bag page and drawer; mutations clamp to live stock and redirect back with a toast |
+| `/checkout`, `/checkout/payment`, `/checkout/review`, `POST /checkout/place` | Shipping → Payment (COD, transfer with proof, card) → Review → Place, enforced on the server; `POST /api/payment/simulate` runs the card simulation |
+| `/order/{orderNumber}` | Session-owned confirmation with immutable snapshots and delivery estimate |
+| `/track`, `POST /track` | Order status by reference number + checkout email, rate limited |
+| `POST /lang` | EN/FIL switch |
+| `POST /api/chat`, `/api/chat/reset` | Shop chatbot (off without `GEMINI_API_KEY`) |
+| `/uploads/{name}` | Validated administrator product images with their detected MIME type; any other name is 404 |
+| `/admin…` | Admin panel (see [Admin panel](#admin-panel)) |
+| `/weaver…` | Weaver module (see [Weaver module](#weaver-module)) |
 
 Search and category combine; pagination retains those filters and sorting. Out-of-range pages use the nearest available page. Sold-out products remain visible unless “Hide sold-out bags” is selected; inactive products do not. A missing/inactive product detail returns 404.
 
-Canonical visual source: [`resources/css/app.css`](resources/css/app.css), using the published semantic roles and shared native component/utility classes; the React pages use the same class names the Twig views did. [DSD](docs/DSD.md) is the visual/asset contract: reproduce the reference, not the earlier UI. Fonts and SVG artwork are local; no CDN is needed. Reference photographs are not website assets. PRD §9 resolves sample business-value conflicts without authorizing visual redesign.
+Visual sources: `resources/css/habi-v3.css` (Figma "HABI v3" storefront) on top of the older reference roles and utilities in `resources/css/app.css`; [DSD](docs/DSD.md) records the design rules. Fonts, photos and models are local; no CDN is needed. Supplied reference photographs are not website assets.
 
 ### Heritage storefront
 
@@ -252,7 +239,7 @@ and Filipino. The EN | FIL control (header from tablet width, mobile menu, foote
 follows it. Weaver and admin screens stay English. Filipino content fields (`*_fil` columns for
 product description/story, weaver story, category name and journal title/excerpt/body) fall back
 to English when empty; the sample data has no Filipino content yet, and the Filipino UI copy
-still needs a fluent speaker's review (BUILD M14).
+still needs a fluent speaker's review ([BUILD §1](docs/BUILD.md#1-open-work)).
 
 Adding a string: add the same key to `lang/en.json` and `lang/fil.json` (flat `"area.name": "text"`,
 `:name` placeholders, `key.one`/`key.other` for plurals), then use `const { t, tn } = useT()` and
@@ -290,27 +277,25 @@ To update the knowledge, re-export the sheet as CSV over `resources/chatbot/know
 
 Open a product and choose **3D**. Desktop inspection is inline; below 900 px
 it opens a fullscreen dialog. Drag/touch to orbit or focus the stage and use arrow
-keys; named rotation buttons also work without dragging. **Peek inside** reveals
-the lining and configured pockets in an illustrative cutaway. Satchel/clutch flaps
-fold back; open totes and zip-top slings do not acquire an invented lid.
+keys; named rotation buttons also work without dragging. The four sample bags load their Blender models; other
+bags with a 3D config use the procedural model. **Peek inside** frames the opening:
+the satchel flap folds back, tote handles fold away and the sling's drawstring loosens.
 **Back outside** restores the previous exterior orbit/zoom. **Reset orientation**
 resets the current mode without leaving the interior.
 
 Idle rotation has pause/resume outside and is suspended inside. Reduced motion
 disables camera/flap tweens, automatic rotation and inertia; keyboard toggles also
-switch immediately. Photos remain available without JavaScript. If WebGL is
-unavailable, the original illustration remains with an explanatory note;
-fetch/module failures offer retry.
+switch immediately. If WebGL is unavailable, the product photo is shown with a
+note; fetch/module failures offer retry.
 
 ### Session bag
 
 Add from the collection or a product page. The header bag opens an accessible drawer
-with a full-page alternative at `/cart`; native forms and that page work without
-JavaScript. Quantities and totals use current inventory/prices, not a client snapshot.
+with a full-page alternative at `/cart`. Quantities and totals use current inventory/prices, not a client snapshot.
 Stock reductions clamp quantities or remove unavailable lines and leave explanatory
 notices visible across reloads. Adding to the bag does not reserve or decrement stock.
 
-The bag lasts only for the native PHP session: there is no saved cart after expiry.
+The bag lasts only for the Laravel session: there is no saved cart after expiry.
 An expired form requires a fresh session token before adding again. Shipping estimates
 use PRD R12 rates and are free only **above** ₱5,000. Proceed to checkout opens the
 guest shipping form; stock is checked again atomically when Place order is submitted.
@@ -346,8 +331,7 @@ revokes approval; price changes require reviewing the bag again.
 
 Transfer proofs are staged under a random name in `data/proofs/tmp/` and copied to
 `data/proofs/` (outside `public/`, gitignored, on the Docker data volume) only when the
-order commits, with one `payment_proofs` row. No URL serves them; the admin proof view
-arrives with M13. Staged files of abandoned checkouts are removed after 24 hours.
+order commits, with one `payment_proofs` row. Only signed-in admins can view them (`/admin/orders/{number}/proof`). Staged files of abandoned checkouts are removed after 24 hours.
 
 Review issues the idempotency key before displaying Place. Repeating Place returns
 the same `H-YYYYMMDD-NNNN` order without consuming another item. SQLite `BEGIN IMMEDIATE`
@@ -385,7 +369,7 @@ so order history stays intact. Fulfilment moves pending → confirmed → packed
 one step at a time (confirming needs a paid payment unless it is cash on delivery);
 only confirmed or packed orders can be cancelled, which restores
 every item's stock in one transaction. Images must be real JPEG, PNG or WebP files
-up to 2 MB (checked by content); otherwise choose a seeded demo illustration.
+up to 2 MB (checked by content); otherwise choose one of the existing product photos.
 
 Admin v2 (M13): the dashboard shows orders to confirm, payments to verify, sales today,
 this month and overall (rejected and cancelled orders excluded) and orders by status.
@@ -436,7 +420,8 @@ out shows as sold out in the shop. Weaver pages are `noindex`.
 Three.js **0.160.1 / r160** (MIT) is an npm dependency pinned to that exact version and bundled by
 Vite; the viewer (`resources/js/viewer/`) is loaded on demand as its own chunk, so the rest of the
 site does not download it. Upgrade `three` and `@types/three` together. No CDN is contacted at
-runtime. Geometry and canvas-generated material patterns are original Habi demo artwork, not
-supplied reference photographs or downloaded models.
+runtime. The GLB models were built for Habi in Blender
+([handoff](docs/BLENDER-3D-HANDOFF.md)); procedural geometry and canvas-generated patterns are
+original too. Neither uses supplied reference photographs or downloaded models.
 
-Requirements: [PRD](docs/PRD.md) · architecture: [SDD](docs/SDD.md) · deployment: [SDD §12](docs/SDD.md#12-deployment-design-n6-build-m8) · evidence: [BUILD](docs/BUILD.md). No real payments are processed. Local implementation does not imply human PR review, merge or deployment.
+Requirements: [PRD](docs/PRD.md) · architecture: [SDD](docs/SDD.md) · deployment: [Deploy](#deploy) · open work: [BUILD](docs/BUILD.md). No real payments are processed. Local implementation does not imply human PR review, merge or deployment.
