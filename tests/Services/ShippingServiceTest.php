@@ -113,7 +113,7 @@ final class ShippingServiceTest extends TestCase
             'address1' => str_repeat('a', 201),
             'address2' => str_repeat('a', 201),
             'city' => str_repeat('a', 101),
-            'postal_code' => '12345678901',
+            'postal_code' => '12345',
             'region' => 'metro_manila',
         ]);
 
@@ -121,5 +121,22 @@ final class ShippingServiceTest extends TestCase
             ['name', 'email', 'address1', 'address2', 'city', 'postal_code'],
             array_keys($result['errors'])
         );
+    }
+
+    public function testPostalCodeMustBeExactlyFourDigits(): void
+    {
+        $base = [
+            'name' => 'Maria Clara',
+            'email' => 'maria@example.com',
+            'phone' => '+63 917 123 4567',
+            'address1' => '12 Katipunan Ave',
+            'address2' => '',
+            'city' => 'Quezon City',
+            'region' => 'metro_manila',
+        ];
+
+        self::assertSame([], ShippingService::validate($base + ['postal_code' => '1108'])['errors']);
+        self::assertArrayHasKey('postal_code', ShippingService::validate($base + ['postal_code' => '110'])['errors']);
+        self::assertArrayHasKey('postal_code', ShippingService::validate($base + ['postal_code' => '11080'])['errors']);
     }
 }

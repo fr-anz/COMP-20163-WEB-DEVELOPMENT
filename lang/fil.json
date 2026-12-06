@@ -269,7 +269,7 @@
     "shipping.error.too_long": "Hanggang :max character lang.",
     "shipping.error.email": "Maglagay ng tamang email address.",
     "shipping.error.phone": "Maglagay ng tamang contact number.",
-    "shipping.error.postal_code": "Maglagay ng tamang postal code.",
+    "shipping.error.postal_code": "Maglagay ng tamang 4-digit na postal code.",
     "payment.method_legend": "Paraan ng pagbabayad",
     "method.cod": "Cash on delivery (COD)",
     "method.transfer": "E-wallet o bank transfer",

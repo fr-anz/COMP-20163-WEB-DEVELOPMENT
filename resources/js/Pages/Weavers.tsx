@@ -50,15 +50,17 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                                 const line = firstLine(weaver.story);
                                 return (
                                     <li key={weaver.id} className="v3-profile">
-                                        <img
-                                            className="v3-profile__photo"
-                                            src={weaverPhoto(weaver)}
-                                            alt=""
-                                            width="384"
-                                            height="336"
-                                            loading={index < 3 ? 'eager' : 'lazy'}
-                                            decoding="async"
-                                        />
+                                        <span className={`v3-profile__frame${weaver.photo_path ? ' is-custom' : ''}`}>
+                                            <img
+                                                className="v3-profile__photo"
+                                                src={weaverPhoto(weaver)}
+                                                alt=""
+                                                width="384"
+                                                height="336"
+                                                loading={index < 3 ? 'eager' : 'lazy'}
+                                                decoding="async"
+                                            />
+                                        </span>
                                         <h3 className="v3-profile__name">{weaver.display_name}</h3>
                                         {place !== '' && <p className="v3-profile__place">{place}</p>}
                                         {line !== '' && <p className="v3-profile__line">“{line}”</p>}
