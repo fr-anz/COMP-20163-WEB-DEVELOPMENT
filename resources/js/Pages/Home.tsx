@@ -217,6 +217,23 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         <img className="v3-art" style={at(0, 639, 1440, 916)} src={`${IMG}/hero-weave-bottom.webp`} alt="" decoding="async" />
                         <img className="v3-art" style={at(0, 0, 1440, 130)} src={`${IMG}/hero-weave-corners.webp`} alt="" decoding="async" />
                         <img className="v3-art" style={at(0, 0, 1440, 303)} src={`${IMG}/hero-weave-top.webp`} alt="" decoding="async" />
+                        <svg className="v3-hero__defs" width="0" height="0" focusable="false">
+                            {/* Inner shadow that makes the giant wordmark look cut into the weave. Sized to the text box so it scales with it. */}
+                            <filter id="v3-giant-inset" primitiveUnits="objectBoundingBox" x="-0.05" y="-0.1" width="1.1" height="1.2">
+                                <feComponentTransfer in="SourceAlpha" result="hole">
+                                    <feFuncA type="table" tableValues="1 0" />
+                                </feComponentTransfer>
+                                <feGaussianBlur in="hole" stdDeviation="0.008 0.035" />
+                                <feOffset dx="0.01" dy="0.05" result="cast" />
+                                <feFlood floodColor="#3b2a14" floodOpacity="0.6" />
+                                <feComposite in2="cast" operator="in" />
+                                <feComposite in2="SourceAlpha" operator="in" result="shadow" />
+                                <feMerge>
+                                    <feMergeNode in="SourceGraphic" />
+                                    <feMergeNode in="shadow" />
+                                </feMerge>
+                            </filter>
+                        </svg>
                         <span className="v3-hero__giant">{appName}</span>
                         <img className="v3-art" style={at(-4, 956, 1447, 599)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
                         <span className="v3-hero__logo v3-gradient-text">{appName}</span>

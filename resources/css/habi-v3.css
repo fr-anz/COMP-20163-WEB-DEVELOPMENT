@@ -208,8 +208,12 @@ img.v3-art { object-fit: cover; }
   position: absolute; left: calc(199 * var(--u)); top: calc(1280 * var(--u));
   font-family: var(--v3-font-brand); font-size: calc(363.5 * var(--u)); font-weight: 400; line-height: 1.2;
   letter-spacing: calc(87.2 * var(--u)); color: #fff; white-space: nowrap;
-  text-shadow: 0 calc(-13 * var(--u)) 8.6px rgba(240, 176, 53, .7);
+  filter: url(#v3-giant-inset);
+  /* The line box (1280 + 1.2em) runs past the canvas (1555); cut it there so no
+     glyph or shadow pokes out below the white fade, whatever the font metrics. */
+  clip-path: inset(0 0 calc(161.2 * var(--u)) 0);
 }
+.v3-hero__defs { position: absolute; }
 .v3-hero__logo {
   position: absolute; left: 50%; top: calc(88 * var(--u)); transform: translateX(-50%);
   font-family: var(--v3-font-brand); font-size: calc(103.3 * var(--u)); font-weight: 400; line-height: 1.2;
