@@ -16,13 +16,25 @@ function formatCardNumber(value: string): string {
         .replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
-/** MM/YY with the slash added after the month; deleting back over the slash removes it. */
+/** MM/YY with valid month 01-12 and slash added after the month; deleting back over the slash removes it. */
 function formatExpiry(value: string, previous: string): string {
     const digits = value.replace(/\D/g, '').slice(0, 4);
     if (value.length < previous.length && previous.endsWith('/') && digits.length === 2) {
         return digits.slice(0, 1);
     }
-    return digits.length >= 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+    if (digits.length === 0) {
+        return '';
+    }
+    // A leading 2-9 can only be a single-digit month (02-09).
+    if (digits.length === 1) {
+        return digits[0] > '1' ? `0${digits[0]}/` : digits;
+    }
+    const normalized = digits[0] > '1' ? `0${digits}`.slice(0, 4) : digits;
+    const month = Number(normalized.slice(0, 2));
+    if (month === 0 || month > 12) {
+        return normalized.slice(0, 1);
+    }
+    return `${normalized.slice(0, 2)}/${normalized.slice(2)}`;
 }
 type Errors = Partial<Record<'method' | 'sender_reference' | 'proof' | 'card_number' | 'expiry' | 'cvc', string>>;
 
@@ -180,6 +192,7 @@ export default function CheckoutPayment(props: Props) {
                             name="expiry"
                             placeholder={t('payment.expiry_placeholder')}
                             inputMode="numeric"
+                            maxLength={5}
                             autoComplete="off"
                             required
                             aria-required="true"

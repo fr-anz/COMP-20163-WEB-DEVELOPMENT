@@ -59,7 +59,7 @@ final class ShippingService
         'address1' => 200,
         'address2' => 200,
         'city' => 100,
-        'postal_code' => 10,
+        'postal_code' => 4,
         'region' => 20,
     ];
 
@@ -151,7 +151,7 @@ final class ShippingService
             'phone' => self::isValidPhone($value)
                 ? null
                 : __('shipping.error.phone'),
-            'postal_code' => preg_match('/^\d{3,10}$/', $value) === 1
+            'postal_code' => preg_match('/^\d{4}$/', $value) === 1
                 ? null
                 : __('shipping.error.postal_code'),
             default => null,

@@ -1634,6 +1634,8 @@ dialog:not([open]) { display: none; }
 .w-24 { width: calc(var(--spacing) * 24); }
 .px-6 { padding-inline: calc(var(--spacing) * 6); }
 .py-0\.5 { padding-block: calc(var(--spacing) * .5); }
+.pr-1\.5 { padding-right: calc(var(--spacing) * 1.5); }
+.pl-4 { padding-left: calc(var(--spacing) * 4); }
 .mb-4 { margin-bottom: calc(var(--spacing) * 4); }
 .-right-1 { right: calc(var(--spacing) * -1); }
 .-bottom-1 { bottom: calc(var(--spacing) * -1); }

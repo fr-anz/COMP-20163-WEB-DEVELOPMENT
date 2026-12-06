@@ -29,7 +29,7 @@ export default function Weaver({ meta, weaver, products }: Props) {
 
                     <div className="v3-weaver__top">
                         <div className="v3-weaver__portrait">
-                            <img src={weaverPhoto(weaver)} alt="" width="480" height="420" fetchPriority="high" decoding="async" />
+                            <img className={weaver.photo_path ? 'is-custom' : undefined} src={weaverPhoto(weaver)} alt="" width="480" height="420" fetchPriority="high" decoding="async" />
                         </div>
                         <div>
                             <h1 className="v3-title v3-gradient-text--diagonal">{weaver.display_name}</h1>
