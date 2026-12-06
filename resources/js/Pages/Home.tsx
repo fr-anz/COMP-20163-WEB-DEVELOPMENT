@@ -17,6 +17,12 @@ type Props = {
 const IMG = '/assets/img/v3';
 
 /** Position in 1440 px design pixels; see .v3-art in habi-v3.css. */
+/**
+ * `sizes` for hero art drawn `w` design units wide: the canvas scales with the viewport
+ * (--u-art) up to 1920 px, so the art is w/1440 of the viewport, capped at w * 4/3 px.
+ */
+const artSizes = (w: number) => `(min-width: 1920px) ${Math.round((w * 4) / 3)}px, ${+((w / 14.4).toFixed(2))}vw`;
+
 const at = (x: number, y: number, w: number, h: number, extra: Record<string, number> = {}) =>
     ({ '--x': x, '--y': y, '--w': w, '--h': h, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [`--${k}`, v])) }) as CSSProperties;
 
@@ -147,7 +153,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
                     <button type="button" className="v3-band__side v3-band__side--left" onClick={() => step(-1)} aria-label={t('home.material_prev', { name: name(prev) })} tabIndex={-1}>
                         <img src={`${IMG}/material-${prev.id}.webp`} alt="" loading="lazy" decoding="async" />
                     </button>
-                    <img key={material.id} className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" decoding="async" draggable={false} />
+                    <img key={material.id} className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" loading="lazy" decoding="async" draggable={false} />
                     <button type="button" className="v3-band__side v3-band__side--right" onClick={() => step(1)} aria-label={t('home.material_next', { name: name(next) })} tabIndex={-1}>
                         <img src={`${IMG}/material-${next.id}.webp`} alt="" loading="lazy" decoding="async" />
                     </button>
@@ -213,8 +219,24 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                             ))}
                         </div>
                         <img className="v3-art" style={at(539, 778, 377, 158)} src={`${IMG}/hero-glow.svg`} alt="" />
-                        <img className="v3-art v3-hero__bag" style={at(393, 200, 654, 654)} src={`${IMG}/hero-bag.webp`} alt="" fetchPriority="high" />
-                        <img className="v3-art" style={at(0, 639, 1440, 916)} src={`${IMG}/hero-weave-bottom.webp`} alt="" decoding="async" />
+                        <img
+                            className="v3-art v3-hero__bag"
+                            style={at(393, 200, 654, 654)}
+                            src={`${IMG}/hero-bag.webp`}
+                            srcSet={`${IMG}/hero-bag-800w.webp 800w, ${IMG}/hero-bag.webp 1300w`}
+                            sizes={artSizes(654)}
+                            alt=""
+                            fetchPriority="high"
+                        />
+                        <img
+                            className="v3-art"
+                            style={at(0, 639, 1440, 916)}
+                            src={`${IMG}/hero-weave-bottom.webp`}
+                            srcSet={`${IMG}/hero-weave-bottom-1440w.webp 1440w, ${IMG}/hero-weave-bottom-1920w.webp 1920w, ${IMG}/hero-weave-bottom.webp 2880w`}
+                            sizes={artSizes(1440)}
+                            alt=""
+                            decoding="async"
+                        />
                         <img className="v3-art" style={at(0, 0, 1440, 130)} src={`${IMG}/hero-weave-corners.webp`} alt="" decoding="async" />
                         <img className="v3-art" style={at(0, 0, 1440, 303)} src={`${IMG}/hero-weave-top.webp`} alt="" decoding="async" />
                         <svg className="v3-hero__defs" width="0" height="0" focusable="false">
