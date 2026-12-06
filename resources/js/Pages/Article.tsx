@@ -14,7 +14,7 @@ export default function Article({ meta, article, featuredProduct }: Props) {
         <StorefrontLayout meta={meta} activeNav="journal">
             <div className="v3 v3-page v3-article-page">
                 <article className="v3-article">
-                    <Link href="/journal" className="v3-article__back">
+                    <Link prefetch href="/journal" className="v3-article__back">
                         <span aria-hidden="true">← </span>
                         {t('journal.back')}
                     </Link>
@@ -65,7 +65,7 @@ export default function Article({ meta, article, featuredProduct }: Props) {
                                         <span className="sr-only">{t('product.price_label')} </span>
                                         {money(featuredProduct.price_centavos)}
                                     </p>
-                                    <Link href={`/product/${featuredProduct.slug}`} className="v3-pill v3-pill--sm">
+                                    <Link prefetch href={`/product/${featuredProduct.slug}`} className="v3-pill v3-pill--sm">
                                         {t('journal.view_bag')}
                                     </Link>
                                 </div>

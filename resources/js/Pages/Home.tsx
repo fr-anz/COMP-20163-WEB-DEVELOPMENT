@@ -168,7 +168,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
                     <Chevron flip />
                 </button>
                 {seen && (
-                    <Link href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
+                    <Link prefetch href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
                         {t('home.view_product', { name: seen.name })}
                     </Link>
                 )}
@@ -277,7 +277,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         ])}
                     </div>
                     <div className="v3-weavers__action">
-                        <Link href="/weavers" className="v3-pill">
+                        <Link prefetch href="/weavers" className="v3-pill">
                             {t('home.weavers_all')}
                         </Link>
                     </div>
@@ -316,7 +316,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                                             <span className="sr-only">{t('product.price_label')} </span>
                                             {money(product.price_centavos)}
                                         </p>
-                                        <Link href={`/product/${product.slug}`} className="v3-pill" aria-label={t('home.story_of', { name: product.name })}>
+                                        <Link prefetch href={`/product/${product.slug}`} className="v3-pill" aria-label={t('home.story_of', { name: product.name })}>
                                             {t('home.check_story')}
                                         </Link>
                                     </div>
@@ -348,14 +348,14 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                                     {article.published_label && <p className="v3-journal-card__date">{article.published_label}</p>}
                                     <h3 className="v3-journal-card__title">{article.title}</h3>
                                     <p className="v3-journal-card__excerpt">{article.excerpt}</p>
-                                    <Link href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
+                                    <Link prefetch href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
                                         {t('home.read_this')}
                                     </Link>
                                 </li>
                             ))}
                         </ul>
                         <div className="v3-journal__all">
-                            <Link href="/journal" className="v3-pill v3-pill--light">
+                            <Link prefetch href="/journal" className="v3-pill v3-pill--light">
                                 {t('home.journal_all')}
                             </Link>
                         </div>
@@ -370,7 +370,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         <br />
                         {t('home.finale_line2')}
                     </h2>
-                    <Link href="/products" className="v3-pill">
+                    <Link prefetch href="/products" className="v3-pill">
                         {t('home.shop')}
                     </Link>
                 </section>

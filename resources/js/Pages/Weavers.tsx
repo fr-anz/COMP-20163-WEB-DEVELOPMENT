@@ -24,10 +24,10 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                         </h1>
                         <p className="v3-intro__lead">{t('weavers.lead')}</p>
                         <div className="v3-intro__actions">
-                            <Link href="/products" className="v3-pill v3-pill--sm">
+                            <Link prefetch href="/products" className="v3-pill v3-pill--sm">
                                 {t('weavers.explore')}
                             </Link>
-                            <Link href="/journal" className="v3-pill v3-pill--sm v3-pill--light">
+                            <Link prefetch href="/journal" className="v3-pill v3-pill--sm v3-pill--light">
                                 {t('weavers.read_journal')}
                             </Link>
                         </div>
@@ -62,7 +62,7 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                                         <h3 className="v3-profile__name">{weaver.display_name}</h3>
                                         {place !== '' && <p className="v3-profile__place">{place}</p>}
                                         {line !== '' && <p className="v3-profile__line">“{line}”</p>}
-                                        <Link href={`/weavers/${encodeURIComponent(weaver.slug)}`} className="v3-read-link v3-profile__link" aria-label={t('weavers.read_story_of', { name: weaver.display_name })}>
+                                        <Link prefetch href={`/weavers/${encodeURIComponent(weaver.slug)}`} className="v3-read-link v3-profile__link" aria-label={t('weavers.read_story_of', { name: weaver.display_name })}>
                                             <span>{t('weavers.read_story')}</span> <Icon name="arrow-right" size={16} />
                                         </Link>
                                     </li>
@@ -80,7 +80,7 @@ export default function Weavers({ meta, weavers }: { meta: Meta; weavers: Weaver
                             {t('weavers.closing_heading')}
                         </h2>
                         <p className="v3-quote__lead">{t('weavers.closing_lead')}</p>
-                        <Link href="/products" className="v3-pill v3-pill--light">
+                        <Link prefetch href="/products" className="v3-pill v3-pill--light">
                             {t('home.shop')}
                         </Link>
                     </div>
