@@ -197,7 +197,8 @@
 
 /* Faint bayong checker behind every section below the hero (Figma "BACKGROUNS": the
    bayongs photo at ~3.5% over white, baked into the webp with a flipped copy below it so
-   the vertical repeat has no seam). The hero keeps plain white. */
+   the vertical repeat has no seam; half resolution, 22 KB, as nothing finer shows at 3.5%).
+   The hero keeps plain white. */
 .v3-home { overflow-x: clip; background: #fff url(/assets/img/v3/bayong-checker.webp) center top / calc(2400 * var(--u-art)) auto repeat; }
 /* Plain white over the collage area, fading into the checker so no edge shows. */
 .v3-hero { background: linear-gradient(#fff calc(100% - var(--v3-gap-section)), rgba(255, 255, 255, 0)); }
