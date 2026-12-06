@@ -33,6 +33,8 @@
   --v3-body: #6D5A4B;
   --v3-accent: #A8462C;
   --v3-accent-dark: #873620;
+  --v3-caramel: #5A2A10;
+  --v3-umber: #4A3426;
   --v3-gold: #FFE500;
   --v3-gold-soft: #E8B94D;
   --v3-ink: #000;
@@ -44,6 +46,14 @@
   --v3-gradient-ink-diagonal: linear-gradient(114deg, #B07D00 5%, #B87000 30.6%, #B5600C 98%);
   /* For small text and for white text on a gradient fill: >= 4.5:1. */
   --v3-gradient-deep: linear-gradient(90deg, #876100 0%, #A8462C 100%);
+
+  /* Semantic roles: reach for these in new components rather than the raw colours above.
+     "On warm" = over the yellow/orange glows and textures. Contrast on the brightest glow
+     orange (#FF9A1A): caramel 5.6:1, umber 5.5:1, accent-dark 3.8:1 (large text only). */
+  --v3-heading-on-warm: linear-gradient(90deg, var(--v3-caramel) 0%, var(--v3-accent-dark) 100%);
+  --v3-text-on-warm: var(--v3-umber);
+  --v3-text-price: var(--v3-accent-dark);
+
   --v3-font: 'DM Sans', system-ui, sans-serif;
   --v3-font-brand: 'Agile', 'Bricolage Grotesque', var(--v3-font);
   --v3-font-script: 'Blacksword', cursive;
@@ -66,6 +76,8 @@
   background-clip: text;
   color: transparent;
 }
+/* Gradient heading that stays readable over the warm glows. */
+.v3-gradient-text--on-warm { background-image: var(--v3-heading-on-warm); }
 
 /* Gold pill (Figma BUTTON, 300 x 70): a clear gold capsule (rgba(232,185,77,.2), 1px #FFE500)
  * over a blurred #FFA800 ellipse, so the middle reads orange-gold and the rim pale gold.
@@ -157,7 +169,9 @@
 .v3-menu li a[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3.5px; border-radius: 2px; background: var(--v3-orange); }
 
 .v3-footer { position: relative; overflow: hidden; height: clamp(200px, calc(424 * var(--u)), 600px); margin-top: 18px; filter: drop-shadow(0 -18px 14px rgba(0, 0, 0, .32)); }
-.v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; background: url(/assets/img/v3/footer-weave-band.webp) center / cover no-repeat; }
+/* An <img loading="lazy"> rather than a CSS background, so the 220 KB weave on every page is
+   fetched only as the reader nears the footer (a background would load with the page). */
+.v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; width: 100%; height: calc(100% - 37 * var(--u)); object-fit: cover; }
 .v3-footer__plaque {
   position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%);
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -181,7 +195,13 @@
 
 /* ---------- Home ---------- */
 
-.v3-home { overflow-x: clip; background: #fff; }
+/* Faint bayong checker behind every section below the hero (Figma "BACKGROUNS": the
+   bayongs photo at ~3.5% over white, baked into the webp with a flipped copy below it so
+   the vertical repeat has no seam; half resolution, 22 KB, as nothing finer shows at 3.5%).
+   The hero keeps plain white. */
+.v3-home { overflow-x: clip; background: #fff url(/assets/img/v3/bayong-checker.webp) center top / calc(2400 * var(--u-art)) auto repeat; }
+/* Plain white over the collage area, fading into the checker so no edge shows. */
+.v3-hero { background: linear-gradient(#fff calc(100% - var(--v3-gap-section)), rgba(255, 255, 255, 0)); }
 
 /* Absolute art placed in design pixels: --x, --y, --w, --h. */
 .v3-art { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); }
@@ -208,8 +228,12 @@ img.v3-art { object-fit: cover; }
   position: absolute; left: calc(199 * var(--u)); top: calc(1280 * var(--u));
   font-family: var(--v3-font-brand); font-size: calc(363.5 * var(--u)); font-weight: 400; line-height: 1.2;
   letter-spacing: calc(87.2 * var(--u)); color: #fff; white-space: nowrap;
-  text-shadow: 0 calc(-13 * var(--u)) 8.6px rgba(240, 176, 53, .7);
+  filter: url(#v3-giant-inset);
+  /* The line box (1280 + 1.2em) runs past the canvas (1555); cut it there so no
+     glyph or shadow pokes out below the white fade, whatever the font metrics. */
+  clip-path: inset(0 0 calc(161.2 * var(--u)) 0);
 }
+.v3-hero__defs { position: absolute; }
 .v3-hero__logo {
   position: absolute; left: 50%; top: calc(88 * var(--u)); transform: translateX(-50%);
   font-family: var(--v3-font-brand); font-size: calc(103.3 * var(--u)); font-weight: 400; line-height: 1.2;
@@ -237,8 +261,7 @@ img.v3-art { object-fit: cover; }
 .v3-weavers__action { position: relative; display: flex; justify-content: center; }
 
 /* Materials and origin */
-.v3-materials { position: relative; padding: var(--v3-gap-block) 0 var(--v3-gap-section); background: url(/assets/img/v3/footer-weave.webp) center / 1200px auto repeat; }
-.v3-materials::before { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .97); }
+.v3-materials { position: relative; padding: var(--v3-gap-block) 0 var(--v3-gap-section); }
 .v3-materials > * { position: relative; }
 /* Two mirrored strips behind the script word only: same width and inset on both sides, a clear
    gap around "view", and they stop above the ascenders of the main line. */
@@ -275,7 +298,7 @@ img.v3-art { object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .v3-carousel__arrow:hover { background: #FFF5E0; translate: 0 -1px; } }
 .v3-carousel__arrow:active { background: #FFF5E0; scale: .95; }
 .v3-band__name { margin-top: clamp(16px, calc(28 * var(--u)), 36px); font-size: max(36px, calc(70.08 * var(--u))); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
-.v3-band__line { position: relative; max-width: 34ch; margin: clamp(8px, calc(16 * var(--u)), 20px) auto 0; padding: 0 16px; color: var(--v3-body); font-size: max(18px, calc(28 * var(--u))); font-weight: 400; letter-spacing: -0.005em; line-height: 1.5; text-wrap: balance; }
+.v3-band__line { position: relative; max-width: 34ch; margin: clamp(8px, calc(16 * var(--u)), 20px) auto 0; padding: 0 16px; color: var(--v3-text-on-warm); font-size: max(18px, calc(28 * var(--u))); font-weight: 400; letter-spacing: -0.005em; line-height: 1.5; text-wrap: balance; }
 
 /* Then a bag */
 .v3-bags { position: relative; padding: var(--v3-gap-section) 16px; }
@@ -290,11 +313,14 @@ img.v3-art { object-fit: cover; }
 .v3-bag--flip .v3-bag__tile { left: 11%; transform: rotateX(-14deg) rotateY(-22deg); box-shadow: 9px 10px 18.2px rgba(0, 0, 0, .25); }
 .v3-bag__text { display: grid; justify-items: center; gap: clamp(8px, calc(12 * var(--u)), 16px); text-align: center; }
 .v3-bag__name { padding-bottom: .12em; margin-bottom: -.12em; font-size: max(36px, calc(96 * var(--u))); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
-.v3-bag__price { color: var(--v3-accent); font-size: max(22px, calc(40 * var(--u))); font-weight: 500; font-variant-numeric: tabular-nums; }
+.v3-bag__price { color: var(--v3-text-price); font-size: max(22px, calc(40 * var(--u))); font-weight: 500; font-variant-numeric: tabular-nums; }
 .v3-bag__text .v3-pill { margin-top: clamp(12px, calc(24 * var(--u)), 32px); }
 
 /* Heritage journal */
-.v3-journal { position: relative; padding: var(--v3-gap-section) 16px; background: url(/assets/img/v3/texture-journal.webp) center / cover; }
+/* Texture as a lazy <img> behind the content (not a CSS background) so its 120 KB load waits
+   until the section is near. */
+.v3-journal { position: relative; isolation: isolate; padding: var(--v3-gap-section) 16px; }
+.v3-journal__texture { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
 .v3-journal__head { display: grid; justify-items: center; text-align: center; }
 .v3-journal__from { color: #fff; font-family: var(--v3-font-script); font-size: max(40px, calc(81.7 * var(--u))); line-height: 1.1; }
 .v3-journal__title {

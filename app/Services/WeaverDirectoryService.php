@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Support\Catalog;
+use App\Support\CatalogCache;
 use App\Support\Locale;
 use PDO;
 
@@ -29,13 +30,25 @@ final class WeaverDirectoryService
         $this->locale = Locale::normalize($locale ?? Locale::current());
     }
 
+    /** Cached through CatalogCache; @see loadListActive() */
+    public function listActive(): array
+    {
+        return CatalogCache::remember("weavers.active.{$this->locale}", fn () => $this->loadListActive());
+    }
+
+    /** Cached through CatalogCache; @see loadFindActiveBySlug() */
+    public function findActiveBySlug(string $slug): ?array
+    {
+        return CatalogCache::remember("weavers.slug.{$this->locale}." . md5($slug), fn () => $this->loadFindActiveBySlug($slug));
+    }
+
     /**
      * Active weavers in deterministic id order.
      *
      * @return list<array{id: int, slug: string, display_name: string, community: string, region: string,
      *     fibers: string, techniques: string, story: string, photo_path: ?string}>
      */
-    public function listActive(): array
+    private function loadListActive(): array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . ' FROM weavers
@@ -53,7 +66,7 @@ final class WeaverDirectoryService
      * @return array{id: int, slug: string, display_name: string, community: string, region: string,
      *     fibers: string, techniques: string, story: string, photo_path: ?string}|null
      */
-    public function findActiveBySlug(string $slug): ?array
+    private function loadFindActiveBySlug(string $slug): ?array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . ' FROM weavers

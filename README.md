@@ -8,12 +8,13 @@ The Figma "HABI v3" design is the storefront's visual authority and the [publish
 
 ## Local setup
 
-Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+** with npm, and the PHP extensions `pdo_sqlite`, `mbstring`, `dom`, `xml`, `xmlwriter`, `fileinfo`. No database server or CDN is needed.
+Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+** with npm, and the PHP extensions `pdo_sqlite`, `mbstring`, `dom`, `xml`, `xmlwriter`, `fileinfo`, `sockets`, `pcntl`. No database server or CDN is needed.
 
 1. Install dependencies:
    ```sh
    composer install
    npm install
+   vendor/bin/rr get-binary   # RoadRunner, the server Octane runs on (saved as ./rr, not committed)
    ```
 2. Configure local settings:
    ```sh
@@ -31,9 +32,9 @@ Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+*
    This creates the Habi tables and seeds 4 native-fiber bags (buri, tikog, abaca, pandan), 4 fictional sample weavers, 3 journal articles and your administrator. Seeding runs only on a database without an administrator, so it never overwrites a shop.
 4. Run the app:
    ```sh
-   composer run dev      # Laravel server + Vite with hot reload
+   composer run dev      # Octane (RoadRunner, reloads on PHP changes) + Vite with hot reload
    ```
-   Open <http://localhost:8000>; sign in at <http://localhost:8000/admin> with `ADMIN_SEED_EMAIL` and the password you hashed. For a production-like run, `npm run build` and then `php artisan serve`.
+   Open <http://localhost:8000>; sign in at <http://localhost:8000/admin> with `ADMIN_SEED_EMAIL` and the password you hashed. For a production-like run, `npm run build` and then `php artisan octane:start`.
 
 An existing Slim database (v1 or v2) can be used as is: point `DB_DATABASE` at it and run `php artisan migrate`. Its tables are upgraded in place and nothing is reseeded (`app/Database/SchemaV2Upgrade.php`); back the file up first. Uploads and payment proofs live in `HABI_DATA_DIR` (default `data/`), outside the web root. In production `APP_URL` (no trailing slash) sets the address used in canonical and Open Graph links.
 
@@ -64,7 +65,7 @@ PHPUnit runs the services against isolated SQLite files and the pages through La
 
 ## Deploy
 
-The image is built in two stages: Node builds the React assets, then `php:8.5-cli` runs Laravel with production Composer dependencies on PHP's built-in server and Laravel's router script (N6), with `APP_ENV=production`, `PORT=8080` and four server workers. `.env`, local data, `vendor/` and `node_modules/` are never copied into the image (allowlist `.dockerignore`). Configuration comes only from environment variables.
+The image is built in two stages: Node builds the React assets, then `php:8.5-cli` runs Laravel with production Composer dependencies on Octane and RoadRunner (N6; the `rr` release is pinned and checksum-verified in the `Dockerfile`), with `APP_ENV=production`, `PORT=8080` and four workers (`OCTANE_WORKERS`). `.env`, local data, `vendor/` and `node_modules/` are never copied into the image (allowlist `.dockerignore`). Configuration comes only from environment variables.
 
 **Persistent data:** `/app/data` holds `app.sqlite`, `uploads/`, `proofs/` and `app.key`. Mount a volume there. On every start [`docker/entrypoint.sh`](docker/entrypoint.sh):
 
@@ -181,7 +182,7 @@ Verify: `https://<domain>/` returns 200, `/admin` signs in with the hashed passw
 ```mermaid
 flowchart LR
   Browser -->|HTTPS| Proxy["Caddy on the e2-micro VM (or Render proxy)"]
-  Proxy --> Server["php -S + Laravel router"]
+  Proxy --> Server["Octane on RoadRunner"]
   Server -->|files in public/| Static[Built JS/CSS, fonts, SVG]
   Server --> Laravel[Laravel middleware: session, CSRF, language, Inertia, admin/weaver auth]
   Laravel --> Controllers[Storefront / cart / checkout / track / admin / weaver controllers]

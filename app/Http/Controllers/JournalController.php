@@ -22,7 +22,7 @@ final class JournalController
     {
         return Inertia::render('Journal', [
             'meta' => Meta::page(__('journal.heading'), __('journal.description')),
-            'articles' => array_map(self::withDate(...), $this->journal->published()),
+            'articles' => array_map(self::card(...), $this->journal->published()),
         ]);
     }
 
@@ -38,7 +38,8 @@ final class JournalController
                 ogType: 'article',
             ),
             'article' => self::withDate($article),
-            'featuredProduct' => self::featuredProduct($article, $products),
+            // Deferred: it sits below the story and needs a scan of the article text.
+            'featuredProduct' => Inertia::defer(fn () => self::featuredProduct($article, $products)),
         ]);
     }
 
@@ -60,6 +61,15 @@ final class JournalController
         }
 
         return null;
+    }
+
+    /**
+     * What an article card shows (journal index, home): no body or sources, which
+     * are about 4 KB per article and only the article page needs.
+     */
+    public static function card(array $article): array
+    {
+        return self::withDate(array_intersect_key($article, array_flip(['slug', 'title', 'excerpt', 'cover_path', 'published_on'])));
     }
 
     /** Adds the publication date as shown in the active language. */

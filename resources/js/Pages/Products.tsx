@@ -201,11 +201,11 @@ export default function Products({ meta, products, total, page, pages, filters, 
                             <p className="mt-1 text-small text-ink-2">{t(hasFilters ? 'catalog.no_match_body' : 'catalog.empty_body')}</p>
                             <p className="mt-3">
                                 {hasFilters ? (
-                                    <Link className="link touch-link" href="/products">
+                                    <Link prefetch className="link touch-link" href="/products">
                                         {t('catalog.clear_filters')}
                                     </Link>
                                 ) : (
-                                    <Link className="link touch-link" href="/">
+                                    <Link prefetch className="link touch-link" href="/">
                                         {t('catalog.back_home')}
                                     </Link>
                                 )}
@@ -219,7 +219,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                     <div className="v3-pages">
                         <nav aria-label={t('catalog.pagination')} className="flex items-center gap-1">
                             {page > 1 ? (
-                                <Link href={pageUrl(filters, page - 1)} rel="prev" aria-label={t('catalog.previous_page')} title={t('catalog.previous_page')} className="icon-btn relative">
+                                <Link prefetch href={pageUrl(filters, page - 1)} rel="prev" aria-label={t('catalog.previous_page')} title={t('catalog.previous_page')} className="icon-btn relative">
                                     <Icon name="chevron-left" />
                                 </Link>
                             ) : (
@@ -239,6 +239,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                                     </span>
                                 ) : (
                                     <Link
+                                        prefetch
                                         key={number}
                                         href={pageUrl(filters, number)}
                                         aria-label={t('catalog.page', { number })}
@@ -249,7 +250,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                                 ),
                             )}
                             {page < pages ? (
-                                <Link href={pageUrl(filters, page + 1)} rel="next" aria-label={t('catalog.next_page')} title={t('catalog.next_page')} className="icon-btn relative">
+                                <Link prefetch href={pageUrl(filters, page + 1)} rel="next" aria-label={t('catalog.next_page')} title={t('catalog.next_page')} className="icon-btn relative">
                                     <Icon name="chevron-right" />
                                 </Link>
                             ) : (

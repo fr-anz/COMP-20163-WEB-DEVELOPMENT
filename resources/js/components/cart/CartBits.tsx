@@ -30,7 +30,7 @@ export function CartEmpty() {
             <p className="font-display text-h3 font-semibold">{t('cart.empty_title')}</p>
             <p className="mt-1 max-w-sm text-small text-ink-2">{t('cart.empty_body')}</p>
             <div className="mt-5">
-                <Link href="/products" className="btn btn--primary btn--sm">
+                <Link prefetch href="/products" className="btn btn--primary btn--sm">
                     <span>{t('cart.explore')}</span>
                 </Link>
             </div>

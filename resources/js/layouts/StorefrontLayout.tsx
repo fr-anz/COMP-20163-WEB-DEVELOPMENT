@@ -142,7 +142,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
             {checkout ? (
                 <header className="v3 v3-header v3-header--bar v3-header--checkout">
                     <div className="v3-header__bar">
-                        <Link href="/" className="v3-brand" aria-label={appName}>
+                        <Link prefetch href="/" className="v3-brand" aria-label={appName}>
                             <img className="v3-brand__mark" src="/assets/img/v3/brand-mark.svg" width="38" height="38" alt="" />
                             <span className="v3-brand__name" aria-hidden="true">
                                 {appName}
@@ -172,7 +172,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                     >
                         <Icon name="menu" />
                     </button>
-                    <Link href="/" className="v3-brand" aria-label={appName}>
+                    <Link prefetch href="/" className="v3-brand" aria-label={appName}>
                         <img className="v3-brand__mark" src="/assets/img/v3/brand-mark.svg" width="38" height="38" alt="" />
                         <span className="v3-brand__name" aria-hidden="true">
                             {appName}
@@ -182,7 +182,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                         <ul>
                             {NAV.map((item) => (
                                 <li key={item.key}>
-                                    <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined}>
+                                    <Link prefetch href={item.href} aria-current={activeNav === item.key ? 'page' : undefined}>
                                         {t(item.label)}
                                     </Link>
                                 </li>
@@ -191,7 +191,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                     </nav>
                     <div className="v3-header__tools">
                         <LanguageSwitch />
-                        <Link href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="v3-icon-btn">
+                        <Link prefetch href="/products#collection-search" aria-label={t('shell.search')} title={t('shell.search')} className="v3-icon-btn">
                             <Icon name="search" size={24} />
                         </Link>
                         <Link
@@ -239,7 +239,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                         <ul>
                             {NAV.map((item) => (
                                 <li key={item.key}>
-                                    <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined}>
+                                    <Link prefetch href={item.href} aria-current={activeNav === item.key ? 'page' : undefined}>
                                         {t(item.label)}
                                     </Link>
                                 </li>
@@ -265,8 +265,8 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
 
             {!checkout && (
             <footer className="v3 v3-footer">
-                <div className="v3-footer__weave" aria-hidden="true" />
-                <Link href="/" className="v3-footer__plaque" aria-label={appName}>
+                <img className="v3-footer__weave" src="/assets/img/v3/footer-weave-band.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" />
+                <Link prefetch href="/" className="v3-footer__plaque" aria-label={appName}>
                     <img src="/assets/img/v3/brand-mark-lg.svg" width="70" height="70" alt="" />
                     <span aria-hidden="true">{appName}</span>
                 </Link>

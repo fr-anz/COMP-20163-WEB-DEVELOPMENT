@@ -50,7 +50,7 @@ export default function Cart({ meta, message, region: initialRegion }: { meta: M
                                     ))}
                                 </ul>
                                 <p className="mt-6 text-small">
-                                    <Link className="btn btn--tertiary" href="/products">
+                                    <Link prefetch className="btn btn--tertiary" href="/products">
                                         <Icon name="arrow-left" size={20} />
                                         <span>{t('cart.keep_browsing')}</span>
                                     </Link>

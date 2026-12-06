@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Deferred, Link, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
@@ -11,12 +11,19 @@ type Props = {
     featuredProducts: ProductSummary[];
     materialsSeen: Record<string, { slug: string; name: string } | null>;
     total: number;
-    articles: Article[];
+    /** Deferred: undefined until loaded after the first paint. */
+    articles?: Article[];
 };
 
 const IMG = '/assets/img/v3';
 
 /** Position in 1440 px design pixels; see .v3-art in habi-v3.css. */
+/**
+ * `sizes` for hero art drawn `w` design units wide: the canvas scales with the viewport
+ * (--u-art) up to 1920 px, so the art is w/1440 of the viewport, capped at w * 4/3 px.
+ */
+const artSizes = (w: number) => `(min-width: 1920px) ${Math.round((w * 4) / 3)}px, ${+((w / 14.4).toFixed(2))}vw`;
+
 const at = (x: number, y: number, w: number, h: number, extra: Record<string, number> = {}) =>
     ({ '--x': x, '--y': y, '--w': w, '--h': h, ...Object.fromEntries(Object.entries(extra).map(([k, v]) => [`--${k}`, v])) }) as CSSProperties;
 
@@ -147,7 +154,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
                     <button type="button" className="v3-band__side v3-band__side--left" onClick={() => step(-1)} aria-label={t('home.material_prev', { name: name(prev) })} tabIndex={-1}>
                         <img src={`${IMG}/material-${prev.id}.webp`} alt="" loading="lazy" decoding="async" />
                     </button>
-                    <img key={material.id} className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" decoding="async" draggable={false} />
+                    <img key={material.id} className="v3-band__main" src={`${IMG}/material-${material.id}.webp`} alt="" loading="lazy" decoding="async" draggable={false} />
                     <button type="button" className="v3-band__side v3-band__side--right" onClick={() => step(1)} aria-label={t('home.material_next', { name: name(next) })} tabIndex={-1}>
                         <img src={`${IMG}/material-${next.id}.webp`} alt="" loading="lazy" decoding="async" />
                     </button>
@@ -162,7 +169,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
                     <Chevron flip />
                 </button>
                 {seen && (
-                    <Link href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
+                    <Link prefetch href={`/product/${seen.slug}`} className="v3-pill v3-band__action">
                         {t('home.view_product', { name: seen.name })}
                     </Link>
                 )}
@@ -171,7 +178,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
                 <div className="v3-band__copies">
                     {MATERIALS.map((item) => (
                         <div key={item.id} className={`v3-band__copy${item.id === material.id ? ' is-active' : ''}`} aria-hidden={item.id === material.id ? undefined : true}>
-                            <h3 id={`material-${item.id}`} className="v3-band__name v3-gradient-text">
+                            <h3 id={`material-${item.id}`} className="v3-band__name v3-gradient-text v3-gradient-text--on-warm">
                                 {name(item)}
                             </h3>
                             <p className="v3-band__line">{t(`home.material.${item.fiber}`)}</p>
@@ -213,11 +220,45 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                             ))}
                         </div>
                         <img className="v3-art" style={at(539, 778, 377, 158)} src={`${IMG}/hero-glow.svg`} alt="" />
-                        <img className="v3-art v3-hero__bag" style={at(393, 200, 654, 654)} src={`${IMG}/hero-bag.webp`} alt="" fetchPriority="high" />
-                        <img className="v3-art" style={at(0, 639, 1440, 916)} src={`${IMG}/hero-weave-bottom.webp`} alt="" decoding="async" />
+                        <img
+                            className="v3-art v3-hero__bag"
+                            style={at(393, 200, 654, 654)}
+                            src={`${IMG}/hero-bag.webp`}
+                            srcSet={`${IMG}/hero-bag-800w.webp 800w, ${IMG}/hero-bag.webp 1300w`}
+                            sizes={artSizes(654)}
+                            alt=""
+                            fetchPriority="high"
+                        />
+                        <img
+                            className="v3-art"
+                            style={at(0, 639, 1440, 916)}
+                            src={`${IMG}/hero-weave-bottom.webp`}
+                            srcSet={`${IMG}/hero-weave-bottom-1440w.webp 1440w, ${IMG}/hero-weave-bottom-1920w.webp 1920w, ${IMG}/hero-weave-bottom.webp 2880w`}
+                            sizes={artSizes(1440)}
+                            alt=""
+                            decoding="async"
+                        />
+                        <img className="v3-art" style={at(0, 0, 1440, 130)} src={`${IMG}/hero-weave-corners.webp`} alt="" decoding="async" />
                         <img className="v3-art" style={at(0, 0, 1440, 303)} src={`${IMG}/hero-weave-top.webp`} alt="" decoding="async" />
+                        <svg className="v3-hero__defs" width="0" height="0" focusable="false">
+                            {/* Inner shadow that makes the giant wordmark look cut into the weave. Sized to the text box so it scales with it. */}
+                            <filter id="v3-giant-inset" primitiveUnits="objectBoundingBox" x="-0.05" y="-0.1" width="1.1" height="1.2">
+                                <feComponentTransfer in="SourceAlpha" result="hole">
+                                    <feFuncA type="table" tableValues="1 0" />
+                                </feComponentTransfer>
+                                <feGaussianBlur in="hole" stdDeviation="0.008 0.035" />
+                                <feOffset dx="0.01" dy="0.05" result="cast" />
+                                <feFlood floodColor="#3b2a14" floodOpacity="0.6" />
+                                <feComposite in2="cast" operator="in" />
+                                <feComposite in2="SourceAlpha" operator="in" result="shadow" />
+                                <feMerge>
+                                    <feMergeNode in="SourceGraphic" />
+                                    <feMergeNode in="shadow" />
+                                </feMerge>
+                            </filter>
+                        </svg>
                         <span className="v3-hero__giant">{appName}</span>
-                        <img className="v3-art" style={at(-4, 956, 1447, 599)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
+                        <img className="v3-art" style={at(-4, 956, 1447, 603)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
                         <span className="v3-hero__logo v3-gradient-text">{appName}</span>
                     </div>
                     <h1 id="hero-h" className="v3-hero__title v3-gradient-text">
@@ -237,7 +278,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         ])}
                     </div>
                     <div className="v3-weavers__action">
-                        <Link href="/weavers" className="v3-pill">
+                        <Link prefetch href="/weavers" className="v3-pill">
                             {t('home.weavers_all')}
                         </Link>
                     </div>
@@ -258,7 +299,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                 {featuredProducts.length > 0 && (
                     <section className="v3-bags" aria-labelledby="bags-h">
                         <img className="v3-bags__glow" src={`${IMG}/band-glow-last.svg`} alt="" aria-hidden="true" loading="lazy" />
-                        <h2 id="bags-h" className="v3-bags__heading v3-gradient-text">
+                        <h2 id="bags-h" className="v3-bags__heading v3-gradient-text v3-gradient-text--on-warm">
                             {t('home.bag_heading')}
                         </h2>
                         <ul className="v3-bags__list">
@@ -271,12 +312,12 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                                         <img className="v3-bag__photo" src={product.image_path} alt="" loading="lazy" decoding="async" />
                                     </div>
                                     <div className="v3-bag__text">
-                                        <h3 className="v3-bag__name v3-gradient-text">{product.name}</h3>
+                                        <h3 className="v3-bag__name v3-gradient-text v3-gradient-text--on-warm">{product.name}</h3>
                                         <p className="v3-bag__price">
                                             <span className="sr-only">{t('product.price_label')} </span>
                                             {money(product.price_centavos)}
                                         </p>
-                                        <Link href={`/product/${product.slug}`} className="v3-pill" aria-label={t('home.story_of', { name: product.name })}>
+                                        <Link prefetch href={`/product/${product.slug}`} className="v3-pill" aria-label={t('home.story_of', { name: product.name })}>
                                             {t('home.check_story')}
                                         </Link>
                                     </div>
@@ -286,40 +327,47 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                     </section>
                 )}
 
-                {articles.length > 0 && (
-                    <section className="v3-journal" aria-labelledby="journal-h">
-                        <h2 id="journal-h" className="v3-journal__head">
-                            <span className="v3-journal__from">{t('home.journal_script')}</span>
-                            <span className="v3-journal__title">
-                                <span className="v3-gradient-text">{t('home.journal_heading')}</span>
-                            </span>
-                        </h2>
-                        <ul className="v3-journal__cards">
-                            {articles.map((article, index) => (
-                                <li key={article.slug} className="v3-journal-card">
-                                    <img
-                                        className="v3-journal-card__cover"
-                                        src={article.cover_path ?? `${IMG}/journal-cover-${(index % 2) + 1}.webp`}
-                                        alt=""
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                    {article.published_label && <p className="v3-journal-card__date">{article.published_label}</p>}
-                                    <h3 className="v3-journal-card__title">{article.title}</h3>
-                                    <p className="v3-journal-card__excerpt">{article.excerpt}</p>
-                                    <Link href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
-                                        {t('home.read_this')}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="v3-journal__all">
-                            <Link href="/journal" className="v3-pill v3-pill--light">
-                                {t('home.journal_all')}
-                            </Link>
-                        </div>
-                    </section>
-                )}
+                {/* Deferred: the journal sits far below the fold, so its cards follow the first paint. */}
+                <Deferred data="articles" fallback={<></>}>
+                    {() =>
+                        articles !== undefined &&
+                        articles.length > 0 && (
+                        <section className="v3-journal" aria-labelledby="journal-h">
+                            <img className="v3-journal__texture" src={`${IMG}/texture-journal.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+                            <h2 id="journal-h" className="v3-journal__head">
+                                <span className="v3-journal__from">{t('home.journal_script')}</span>
+                                <span className="v3-journal__title">
+                                    <span className="v3-gradient-text">{t('home.journal_heading')}</span>
+                                </span>
+                            </h2>
+                            <ul className="v3-journal__cards">
+                                {articles.map((article, index) => (
+                                    <li key={article.slug} className="v3-journal-card">
+                                        <img
+                                            className="v3-journal-card__cover"
+                                            src={article.cover_path ?? `${IMG}/journal-cover-${(index % 2) + 1}.webp`}
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
+                                        {article.published_label && <p className="v3-journal-card__date">{article.published_label}</p>}
+                                        <h3 className="v3-journal-card__title">{article.title}</h3>
+                                        <p className="v3-journal-card__excerpt">{article.excerpt}</p>
+                                        <Link prefetch href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
+                                            {t('home.read_this')}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="v3-journal__all">
+                                <Link prefetch href="/journal" className="v3-pill v3-pill--light">
+                                    {t('home.journal_all')}
+                                </Link>
+                            </div>
+                        </section>
+                        )
+                    }
+                </Deferred>
 
                 <section className="v3-finale" aria-labelledby="cta-h">
                     <img className="v3-finale__tile v3-finale__tile--left" src={`${IMG}/bag-tile-left.webp`} alt="" aria-hidden="true" loading="lazy" />
@@ -329,7 +377,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         <br />
                         {t('home.finale_line2')}
                     </h2>
-                    <Link href="/products" className="v3-pill">
+                    <Link prefetch href="/products" className="v3-pill">
                         {t('home.shop')}
                     </Link>
                 </section>
