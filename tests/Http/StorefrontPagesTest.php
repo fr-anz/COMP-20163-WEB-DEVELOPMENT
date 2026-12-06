@@ -114,6 +114,24 @@ final class StorefrontPagesTest extends HttpTestCase
                 ->where('translations', fn ($strings) => $strings['nav.collection'] === 'Koleksiyon'));
     }
 
+    public function testTranslationsAreSentOncePerLanguage(): void
+    {
+        // The first (HTML) visit carries the strings and the key the client remembers them by.
+        $page = $this->get('/journal')->assertOk()->viewData('page');
+        $key = array_key_first($page['onceProps']);
+        self::assertStringStartsWith('translations.en.', $key);
+        self::assertSame('Collection', $page['props']['translations']['nav.collection']);
+
+        // Later visits from a client holding that key skip the strings...
+        $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => $page['version'], 'X-Inertia-Except-Once-Props' => $key];
+        $next = $this->get('/products', $headers)->assertOk();
+        self::assertArrayNotHasKey('translations', $next->json('props'));
+
+        // ...until the language changes: the Filipino set has its own key, so it is sent.
+        $fil = $this->withUnencryptedCookie('habi_lang', 'fil')->get('/products', $headers)->assertOk();
+        self::assertSame('Koleksiyon', $fil->json('props')['translations']['nav.collection']);
+    }
+
     public function testProductPageShowsStoryShippingAndThreeDOnlyWithAConfig(): void
     {
         $pdo = $this->pdo();
