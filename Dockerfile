@@ -13,11 +13,12 @@ RUN npm run build
 
 FROM php:8.5-cli
 # Composer needs unzip; pdo_sqlite, mbstring and fileinfo are already in the
-# official image. RoadRunner's PHP worker needs the sockets extension.
+# official image. RoadRunner's PHP worker needs sockets; Octane's start command
+# needs pcntl (signal handling).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends unzip \
     && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-install sockets \
+    && docker-php-ext-install sockets pcntl \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 # RoadRunner, the server Octane runs on: a pinned release, checked against the

@@ -8,7 +8,7 @@ The Figma "HABI v3" design is the storefront's visual authority and the [publish
 
 ## Local setup
 
-Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+** with npm, and the PHP extensions `pdo_sqlite`, `mbstring`, `dom`, `xml`, `xmlwriter`, `fileinfo`, `sockets`. No database server or CDN is needed.
+Requires PHP **8.3+** (8.5 is used in CI and Docker), Composer 2, Node **22.12+** with npm, and the PHP extensions `pdo_sqlite`, `mbstring`, `dom`, `xml`, `xmlwriter`, `fileinfo`, `sockets`, `pcntl`. No database server or CDN is needed.
 
 1. Install dependencies:
    ```sh
