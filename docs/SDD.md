@@ -17,9 +17,20 @@ components; routing, validation, sessions and data stay in Laravel. One maintain
   `app/Database/SchemaV2Upgrade.php` for databases from before PRD 2.0.
 - **No Inertia SSR.** A Node process would strain the e2-micro; Blade prints the `meta` prop (title,
   description, Open Graph, robots) into the server HTML instead (R26).
-- **PHP's built-in server in production** with Laravel's router script and four workers
-  (`docker/entrypoint.sh`). `php artisan serve` is not used: it does not pass the container's
-  environment to its child server.
+- **Octane on RoadRunner**, in production (`docker/entrypoint.sh`, four workers, each replaced
+  after 500 requests) and in development (`composer run dev`, with file watching), so both run the
+  same way (N6). The app boots once per worker: measured in production mode, a page answers in
+  about 5–9 ms instead of 10–14 ms on PHP's built-in server. RoadRunner rather than FrankenPHP
+  because it runs the same PHP 8.5 build and extensions as CI; Swoole would need an extension.
+  Octane resets Laravel's own state between requests, so app code must not keep request data in
+  static properties or singletons (none does; services are bound per resolve).
+- **Two caches, both keyed on data, not cleared by hand.** Storefront catalog reads go through
+  `app/Support/CatalogCache.php`; SQLite triggers bump a catalog version on every write to the
+  catalog tables, whatever code path makes it (`database/migrations/2026_12_06_000000_track_catalog_changes.php`).
+  The first full HTML load of a public page can come from `spatie/laravel-responsecache`, only for
+  a visitor whose page would not differ (empty bag, no notice or errors; see
+  `app/Http/ResponseCache/StorefrontCacheProfile.php`), keyed by language, catalog version and
+  build.
 - **`TrimStrings` and `ConvertEmptyStringsToNull` are off** (`bootstrap/app.php`): services trim and
   validate raw input themselves, and an empty optional field is a valid `""`.
 

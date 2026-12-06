@@ -42,6 +42,8 @@ php artisan db:seed --force --no-interaction
 php artisan config:cache --no-interaction >/dev/null
 php artisan view:cache --no-interaction >/dev/null
 
-# PHP's built-in server with Laravel's router script, as in development.
-cd public
-exec php -S "0.0.0.0:${PORT:-8080}" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+# Octane on RoadRunner, as `composer run dev` runs it: the app is booted once
+# per worker and serves many requests. A worker is replaced after 500 requests
+# so memory cannot creep on the small VM.
+exec php artisan octane:start --server=roadrunner --host=0.0.0.0 --port="${PORT:-8080}" \
+    --workers="${OCTANE_WORKERS:-4}" --max-requests=500
