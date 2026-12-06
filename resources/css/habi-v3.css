@@ -33,6 +33,8 @@
   --v3-body: #6D5A4B;
   --v3-accent: #A8462C;
   --v3-accent-dark: #873620;
+  --v3-caramel: #5A2A10;
+  --v3-umber: #4A3426;
   --v3-gold: #FFE500;
   --v3-gold-soft: #E8B94D;
   --v3-ink: #000;
@@ -44,6 +46,14 @@
   --v3-gradient-ink-diagonal: linear-gradient(114deg, #B07D00 5%, #B87000 30.6%, #B5600C 98%);
   /* For small text and for white text on a gradient fill: >= 4.5:1. */
   --v3-gradient-deep: linear-gradient(90deg, #876100 0%, #A8462C 100%);
+
+  /* Semantic roles: reach for these in new components rather than the raw colours above.
+     "On warm" = over the yellow/orange glows and textures. Contrast on the brightest glow
+     orange (#FF9A1A): caramel 5.6:1, umber 5.5:1, accent-dark 3.8:1 (large text only). */
+  --v3-heading-on-warm: linear-gradient(90deg, var(--v3-caramel) 0%, var(--v3-accent-dark) 100%);
+  --v3-text-on-warm: var(--v3-umber);
+  --v3-text-price: var(--v3-accent-dark);
+
   --v3-font: 'DM Sans', system-ui, sans-serif;
   --v3-font-brand: 'Agile', 'Bricolage Grotesque', var(--v3-font);
   --v3-font-script: 'Blacksword', cursive;
@@ -66,6 +76,8 @@
   background-clip: text;
   color: transparent;
 }
+/* Gradient heading that stays readable over the warm glows. */
+.v3-gradient-text--on-warm { background-image: var(--v3-heading-on-warm); }
 
 /* Gold pill (Figma BUTTON, 300 x 70): a clear gold capsule (rgba(232,185,77,.2), 1px #FFE500)
  * over a blurred #FFA800 ellipse, so the middle reads orange-gold and the rim pale gold.
@@ -283,7 +295,7 @@ img.v3-art { object-fit: cover; }
 @media (hover: hover) and (pointer: fine) { .v3-carousel__arrow:hover { background: #FFF5E0; translate: 0 -1px; } }
 .v3-carousel__arrow:active { background: #FFF5E0; scale: .95; }
 .v3-band__name { margin-top: clamp(16px, calc(28 * var(--u)), 36px); font-size: max(36px, calc(70.08 * var(--u))); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
-.v3-band__line { position: relative; max-width: 34ch; margin: clamp(8px, calc(16 * var(--u)), 20px) auto 0; padding: 0 16px; color: var(--v3-body); font-size: max(18px, calc(28 * var(--u))); font-weight: 400; letter-spacing: -0.005em; line-height: 1.5; text-wrap: balance; }
+.v3-band__line { position: relative; max-width: 34ch; margin: clamp(8px, calc(16 * var(--u)), 20px) auto 0; padding: 0 16px; color: var(--v3-text-on-warm); font-size: max(18px, calc(28 * var(--u))); font-weight: 400; letter-spacing: -0.005em; line-height: 1.5; text-wrap: balance; }
 
 /* Then a bag */
 .v3-bags { position: relative; padding: var(--v3-gap-section) 16px; }
@@ -298,7 +310,7 @@ img.v3-art { object-fit: cover; }
 .v3-bag--flip .v3-bag__tile { left: 11%; transform: rotateX(-14deg) rotateY(-22deg); box-shadow: 9px 10px 18.2px rgba(0, 0, 0, .25); }
 .v3-bag__text { display: grid; justify-items: center; gap: clamp(8px, calc(12 * var(--u)), 16px); text-align: center; }
 .v3-bag__name { padding-bottom: .12em; margin-bottom: -.12em; font-size: max(36px, calc(96 * var(--u))); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
-.v3-bag__price { color: var(--v3-accent); font-size: max(22px, calc(40 * var(--u))); font-weight: 500; font-variant-numeric: tabular-nums; }
+.v3-bag__price { color: var(--v3-text-price); font-size: max(22px, calc(40 * var(--u))); font-weight: 500; font-variant-numeric: tabular-nums; }
 .v3-bag__text .v3-pill { margin-top: clamp(12px, calc(24 * var(--u)), 32px); }
 
 /* Heritage journal */

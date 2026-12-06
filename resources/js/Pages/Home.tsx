@@ -171,7 +171,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
                 <div className="v3-band__copies">
                     {MATERIALS.map((item) => (
                         <div key={item.id} className={`v3-band__copy${item.id === material.id ? ' is-active' : ''}`} aria-hidden={item.id === material.id ? undefined : true}>
-                            <h3 id={`material-${item.id}`} className="v3-band__name v3-gradient-text">
+                            <h3 id={`material-${item.id}`} className="v3-band__name v3-gradient-text v3-gradient-text--on-warm">
                                 {name(item)}
                             </h3>
                             <p className="v3-band__line">{t(`home.material.${item.fiber}`)}</p>
@@ -276,7 +276,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                 {featuredProducts.length > 0 && (
                     <section className="v3-bags" aria-labelledby="bags-h">
                         <img className="v3-bags__glow" src={`${IMG}/band-glow-last.svg`} alt="" aria-hidden="true" loading="lazy" />
-                        <h2 id="bags-h" className="v3-bags__heading v3-gradient-text">
+                        <h2 id="bags-h" className="v3-bags__heading v3-gradient-text v3-gradient-text--on-warm">
                             {t('home.bag_heading')}
                         </h2>
                         <ul className="v3-bags__list">
@@ -289,7 +289,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                                         <img className="v3-bag__photo" src={product.image_path} alt="" loading="lazy" decoding="async" />
                                     </div>
                                     <div className="v3-bag__text">
-                                        <h3 className="v3-bag__name v3-gradient-text">{product.name}</h3>
+                                        <h3 className="v3-bag__name v3-gradient-text v3-gradient-text--on-warm">{product.name}</h3>
                                         <p className="v3-bag__price">
                                             <span className="sr-only">{t('product.price_label')} </span>
                                             {money(product.price_centavos)}
