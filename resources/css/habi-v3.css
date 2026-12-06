@@ -169,7 +169,9 @@
 .v3-menu li a[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3.5px; border-radius: 2px; background: var(--v3-orange); }
 
 .v3-footer { position: relative; overflow: hidden; height: clamp(200px, calc(424 * var(--u)), 600px); margin-top: 18px; filter: drop-shadow(0 -18px 14px rgba(0, 0, 0, .32)); }
-.v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; background: url(/assets/img/v3/footer-weave-band.webp) center / cover no-repeat; }
+/* An <img loading="lazy"> rather than a CSS background, so the 220 KB weave on every page is
+   fetched only as the reader nears the footer (a background would load with the page). */
+.v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; width: 100%; height: calc(100% - 37 * var(--u)); object-fit: cover; }
 .v3-footer__plaque {
   position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%);
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -314,7 +316,10 @@ img.v3-art { object-fit: cover; }
 .v3-bag__text .v3-pill { margin-top: clamp(12px, calc(24 * var(--u)), 32px); }
 
 /* Heritage journal */
-.v3-journal { position: relative; padding: var(--v3-gap-section) 16px; background: url(/assets/img/v3/texture-journal.webp) center / cover; }
+/* Texture as a lazy <img> behind the content (not a CSS background) so its 120 KB load waits
+   until the section is near. */
+.v3-journal { position: relative; isolation: isolate; padding: var(--v3-gap-section) 16px; }
+.v3-journal__texture { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
 .v3-journal__head { display: grid; justify-items: center; text-align: center; }
 .v3-journal__from { color: #fff; font-family: var(--v3-font-script); font-size: max(40px, calc(81.7 * var(--u))); line-height: 1.1; }
 .v3-journal__title {

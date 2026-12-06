@@ -265,7 +265,7 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
 
             {!checkout && (
             <footer className="v3 v3-footer">
-                <div className="v3-footer__weave" aria-hidden="true" />
+                <img className="v3-footer__weave" src="/assets/img/v3/footer-weave-band.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" />
                 <Link href="/" className="v3-footer__plaque" aria-label={appName}>
                     <img src="/assets/img/v3/brand-mark-lg.svg" width="70" height="70" alt="" />
                     <span aria-hidden="true">{appName}</span>

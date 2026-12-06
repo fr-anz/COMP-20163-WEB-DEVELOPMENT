@@ -328,6 +328,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
 
                 {articles.length > 0 && (
                     <section className="v3-journal" aria-labelledby="journal-h">
+                        <img className="v3-journal__texture" src={`${IMG}/texture-journal.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />
                         <h2 id="journal-h" className="v3-journal__head">
                             <span className="v3-journal__from">{t('home.journal_script')}</span>
                             <span className="v3-journal__title">
