@@ -1,4 +1,4 @@
-import { Link, usePage } from '@inertiajs/react';
+import { Deferred, Link, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
@@ -11,7 +11,8 @@ type Props = {
     featuredProducts: ProductSummary[];
     materialsSeen: Record<string, { slug: string; name: string } | null>;
     total: number;
-    articles: Article[];
+    /** Deferred: undefined until loaded after the first paint. */
+    articles?: Article[];
 };
 
 const IMG = '/assets/img/v3';
@@ -326,41 +327,47 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                     </section>
                 )}
 
-                {articles.length > 0 && (
-                    <section className="v3-journal" aria-labelledby="journal-h">
-                        <img className="v3-journal__texture" src={`${IMG}/texture-journal.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-                        <h2 id="journal-h" className="v3-journal__head">
-                            <span className="v3-journal__from">{t('home.journal_script')}</span>
-                            <span className="v3-journal__title">
-                                <span className="v3-gradient-text">{t('home.journal_heading')}</span>
-                            </span>
-                        </h2>
-                        <ul className="v3-journal__cards">
-                            {articles.map((article, index) => (
-                                <li key={article.slug} className="v3-journal-card">
-                                    <img
-                                        className="v3-journal-card__cover"
-                                        src={article.cover_path ?? `${IMG}/journal-cover-${(index % 2) + 1}.webp`}
-                                        alt=""
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                    {article.published_label && <p className="v3-journal-card__date">{article.published_label}</p>}
-                                    <h3 className="v3-journal-card__title">{article.title}</h3>
-                                    <p className="v3-journal-card__excerpt">{article.excerpt}</p>
-                                    <Link prefetch href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
-                                        {t('home.read_this')}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="v3-journal__all">
-                            <Link prefetch href="/journal" className="v3-pill v3-pill--light">
-                                {t('home.journal_all')}
-                            </Link>
-                        </div>
-                    </section>
-                )}
+                {/* Deferred: the journal sits far below the fold, so its cards follow the first paint. */}
+                <Deferred data="articles" fallback={<></>}>
+                    {() =>
+                        articles !== undefined &&
+                        articles.length > 0 && (
+                        <section className="v3-journal" aria-labelledby="journal-h">
+                            <img className="v3-journal__texture" src={`${IMG}/texture-journal.webp`} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+                            <h2 id="journal-h" className="v3-journal__head">
+                                <span className="v3-journal__from">{t('home.journal_script')}</span>
+                                <span className="v3-journal__title">
+                                    <span className="v3-gradient-text">{t('home.journal_heading')}</span>
+                                </span>
+                            </h2>
+                            <ul className="v3-journal__cards">
+                                {articles.map((article, index) => (
+                                    <li key={article.slug} className="v3-journal-card">
+                                        <img
+                                            className="v3-journal-card__cover"
+                                            src={article.cover_path ?? `${IMG}/journal-cover-${(index % 2) + 1}.webp`}
+                                            alt=""
+                                            loading="lazy"
+                                            decoding="async"
+                                        />
+                                        {article.published_label && <p className="v3-journal-card__date">{article.published_label}</p>}
+                                        <h3 className="v3-journal-card__title">{article.title}</h3>
+                                        <p className="v3-journal-card__excerpt">{article.excerpt}</p>
+                                        <Link prefetch href={`/journal/${article.slug}`} className="v3-pill" aria-label={t('home.read_article', { title: article.title })}>
+                                            {t('home.read_this')}
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="v3-journal__all">
+                                <Link prefetch href="/journal" className="v3-pill v3-pill--light">
+                                    {t('home.journal_all')}
+                                </Link>
+                            </div>
+                        </section>
+                        )
+                    }
+                </Deferred>
 
                 <section className="v3-finale" aria-labelledby="cta-h">
                     <img className="v3-finale__tile v3-finale__tile--left" src={`${IMG}/bag-tile-left.webp`} alt="" aria-hidden="true" loading="lazy" />

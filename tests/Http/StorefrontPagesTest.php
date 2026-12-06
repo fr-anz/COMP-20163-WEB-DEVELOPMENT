@@ -30,9 +30,12 @@ final class StorefrontPagesTest extends HttpTestCase
             ->component('Home')
             ->has('featuredProducts', 4)
             ->where('total', 4)
-            ->has('articles', 2)
-            ->missing('articles.0.body')
-            ->missing('articles.0.sources')
+            // The journal cards are deferred: absent from the first response, then loaded.
+            ->missing('articles')
+            ->loadDeferredProps(fn (Page $reload) => $reload
+                ->has('articles', 2)
+                ->missing('articles.0.body')
+                ->missing('articles.0.sources'))
             ->has('materialsSeen.strip.slug')
             ->where('meta.title', fn (string $title) => str_starts_with($title, 'Habi — ')));
     }
@@ -101,7 +104,9 @@ final class StorefrontPagesTest extends HttpTestCase
         $article->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Article')
             ->where('article.body', "Para one.\n\nPara two.")
-            ->where('article.sources', "Org. Title. Pub, 2020. https://example.org/a\nOther. Book. Press, 2019."));
+            ->where('article.sources', "Org. Title. Pub, 2020. https://example.org/a\nOther. Book. Press, 2019.")
+            ->missing('featuredProduct')
+            ->loadDeferredProps(fn (Page $reload) => $reload->has('featuredProduct')));
         $html = $article->getContent();
         self::assertStringContainsString('<title inertia>On buri — Habi</title>', $html);
         self::assertStringContainsString('<meta name="description" content="Palm strips.">', $html);

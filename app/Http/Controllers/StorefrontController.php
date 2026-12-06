@@ -49,7 +49,8 @@ final class StorefrontController
             'featuredProducts' => array_slice($listing['products'], 0, 4),
             'materialsSeen' => $materialsSeen,
             'total' => $listing['total'],
-            'articles' => array_map(JournalController::card(...), array_slice($journal->published(), 0, 2)),
+            // Deferred: the journal is far below the fold, so it loads after the first paint.
+            'articles' => Inertia::defer(fn () => array_map(JournalController::card(...), array_slice($journal->published(), 0, 2))),
         ]);
     }
 

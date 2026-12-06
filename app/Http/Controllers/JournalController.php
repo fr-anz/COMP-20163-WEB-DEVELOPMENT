@@ -38,7 +38,8 @@ final class JournalController
                 ogType: 'article',
             ),
             'article' => self::withDate($article),
-            'featuredProduct' => self::featuredProduct($article, $products),
+            // Deferred: it sits below the story and needs a scan of the article text.
+            'featuredProduct' => Inertia::defer(fn () => self::featuredProduct($article, $products)),
         ]);
     }
 
