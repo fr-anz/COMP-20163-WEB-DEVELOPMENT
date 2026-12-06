@@ -31,6 +31,8 @@ final class StorefrontPagesTest extends HttpTestCase
             ->has('featuredProducts', 4)
             ->where('total', 4)
             ->has('articles', 2)
+            ->missing('articles.0.body')
+            ->missing('articles.0.sources')
             ->has('materialsSeen.strip.slug')
             ->where('meta.title', fn (string $title) => str_starts_with($title, 'Habi — ')));
     }
@@ -91,7 +93,9 @@ final class StorefrontPagesTest extends HttpTestCase
             ->has('articles', 1)
             ->where('articles.0.slug', 'on-buri')
             ->where('articles.0.published_on', '2026-02-03')
-            ->where('articles.0.published_label', '3 February 2026'));
+            ->where('articles.0.published_label', '3 February 2026')
+            ->missing('articles.0.body')
+            ->missing('articles.0.sources'));
 
         $article = $this->get('/journal/on-buri');
         $article->assertOk()->assertInertia(fn (Page $page) => $page

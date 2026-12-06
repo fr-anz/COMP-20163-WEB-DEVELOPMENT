@@ -22,7 +22,7 @@ final class JournalController
     {
         return Inertia::render('Journal', [
             'meta' => Meta::page(__('journal.heading'), __('journal.description')),
-            'articles' => array_map(self::withDate(...), $this->journal->published()),
+            'articles' => array_map(self::card(...), $this->journal->published()),
         ]);
     }
 
@@ -60,6 +60,15 @@ final class JournalController
         }
 
         return null;
+    }
+
+    /**
+     * What an article card shows (journal index, home): no body or sources, which
+     * are about 4 KB per article and only the article page needs.
+     */
+    public static function card(array $article): array
+    {
+        return self::withDate(array_intersect_key($article, array_flip(['slug', 'title', 'excerpt', 'cover_path', 'published_on'])));
     }
 
     /** Adds the publication date as shown in the active language. */

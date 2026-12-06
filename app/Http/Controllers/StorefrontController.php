@@ -49,7 +49,7 @@ final class StorefrontController
             'featuredProducts' => array_slice($listing['products'], 0, 4),
             'materialsSeen' => $materialsSeen,
             'total' => $listing['total'],
-            'articles' => array_map(JournalController::withDate(...), array_slice($journal->published(), 0, 2)),
+            'articles' => array_map(JournalController::card(...), array_slice($journal->published(), 0, 2)),
         ]);
     }
 
