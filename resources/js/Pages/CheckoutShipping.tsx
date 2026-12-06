@@ -34,7 +34,8 @@ export default function CheckoutShipping({ meta, checkoutCart, shipping, regions
     const error = (field: keyof Shipping) => (edited.has(field) ? undefined : errors[field]);
 
     const set = (field: keyof Shipping) => (event: { target: { value: string } }) => {
-        setForm({ ...form, [field]: event.target.value });
+        const value = field === 'postal_code' ? event.target.value.replace(/\D/g, '').slice(0, 4) : event.target.value;
+        setForm({ ...form, [field]: value });
         if (errors[field] && !edited.has(field)) {
             setEdited(new Set(edited).add(field));
         }
@@ -96,7 +97,7 @@ export default function CheckoutShipping({ meta, checkoutCart, shipping, regions
                         <div className="hx-grid__full">{input('address1', { autoComplete: 'street-address', placeholder: t('checkout.address1_hint') })}</div>
                         <div className="hx-grid__full">{input('address2', { autoComplete: 'address-line2', placeholder: t('checkout.address2_hint') }, false)}</div>
                         <div>{input('city', { autoComplete: 'address-level2' })}</div>
-                        <div>{input('postal_code', { inputMode: 'numeric', maxLength: 10, autoComplete: 'postal-code' })}</div>
+                        <div>{input('postal_code', { inputMode: 'numeric', maxLength: 4, autoComplete: 'postal-code' })}</div>
                         <div className="hx-grid__full">
                             <label htmlFor="s-region" className="field-label">
                                 {t('checkout.field.region')}

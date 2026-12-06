@@ -1,11 +1,12 @@
-import { Link } from '@inertiajs/react';
+import { Deferred, Link } from '@inertiajs/react';
 import { Paragraphs, Sources } from '@/components/Content';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { money } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import type { Article as ArticleRow, Meta, ProductSummary } from '@/types';
 
-type Props = { meta: Meta; article: ArticleRow; featuredProduct: ProductSummary | null };
+/** featuredProduct is deferred: undefined until loaded after the first paint. */
+type Props = { meta: Meta; article: ArticleRow; featuredProduct?: ProductSummary | null };
 
 /** One Heritage Journal article (R31), Figma HABI v3 "Contents": header, body, sources and the bag featured in the story. */
 export default function Article({ meta, article, featuredProduct }: Props) {
@@ -14,7 +15,7 @@ export default function Article({ meta, article, featuredProduct }: Props) {
         <StorefrontLayout meta={meta} activeNav="journal">
             <div className="v3 v3-page v3-article-page">
                 <article className="v3-article">
-                    <Link href="/journal" className="v3-article__back">
+                    <Link prefetch href="/journal" className="v3-article__back">
                         <span aria-hidden="true">← </span>
                         {t('journal.back')}
                     </Link>
@@ -42,37 +43,42 @@ export default function Article({ meta, article, featuredProduct }: Props) {
                     )}
                 </article>
 
-                {featuredProduct && (
-                    <section className="v3-featured" aria-labelledby="featured-h">
-                        <h2 id="featured-h" className="v3-featured__heading v3-gradient-text">
-                            {t('journal.featured')}
-                        </h2>
-                        <div className="v3-featured__band">
-                            <div className="v3-featured__card">
-                                <div className="v3-featured__media">
-                                    <img className="v3-gallery__backdrop" src="/assets/img/v3/card-backdrop-1.webp" alt="" aria-hidden="true" loading="lazy" />
-                                    <img className="v3-featured__photo" src={featuredProduct.image_path} alt="" loading="lazy" decoding="async" />
-                                </div>
-                                <div className="v3-featured__copy">
-                                    <h3 className="v3-featured__name v3-gradient-text--diagonal">{featuredProduct.name}</h3>
-                                    <p className="v3-featured__origin">
-                                        {featuredProduct.fiber_label}
-                                        {[featuredProduct.community, featuredProduct.region].some((v) => v !== '') && (
-                                            <span className="block">{[featuredProduct.community, featuredProduct.region].filter((v) => v !== '').join(', ')}</span>
-                                        )}
-                                    </p>
-                                    <p className="v3-featured__price">
-                                        <span className="sr-only">{t('product.price_label')} </span>
-                                        {money(featuredProduct.price_centavos)}
-                                    </p>
-                                    <Link href={`/product/${featuredProduct.slug}`} className="v3-pill v3-pill--sm">
-                                        {t('journal.view_bag')}
-                                    </Link>
+                {/* Deferred: finding the featured bag scans the article text; it sits below the story. */}
+                <Deferred data="featuredProduct" fallback={<></>}>
+                    {() =>
+                        featuredProduct && (
+                        <section className="v3-featured" aria-labelledby="featured-h">
+                            <h2 id="featured-h" className="v3-featured__heading v3-gradient-text">
+                                {t('journal.featured')}
+                            </h2>
+                            <div className="v3-featured__band">
+                                <div className="v3-featured__card">
+                                    <div className="v3-featured__media">
+                                        <img className="v3-gallery__backdrop" src="/assets/img/v3/card-backdrop-1.webp" alt="" aria-hidden="true" loading="lazy" />
+                                        <img className="v3-featured__photo" src={featuredProduct.image_path} alt="" loading="lazy" decoding="async" />
+                                    </div>
+                                    <div className="v3-featured__copy">
+                                        <h3 className="v3-featured__name v3-gradient-text--diagonal">{featuredProduct.name}</h3>
+                                        <p className="v3-featured__origin">
+                                            {featuredProduct.fiber_label}
+                                            {[featuredProduct.community, featuredProduct.region].some((v) => v !== '') && (
+                                                <span className="block">{[featuredProduct.community, featuredProduct.region].filter((v) => v !== '').join(', ')}</span>
+                                            )}
+                                        </p>
+                                        <p className="v3-featured__price">
+                                            <span className="sr-only">{t('product.price_label')} </span>
+                                            {money(featuredProduct.price_centavos)}
+                                        </p>
+                                        <Link prefetch href={`/product/${featuredProduct.slug}`} className="v3-pill v3-pill--sm">
+                                            {t('journal.view_bag')}
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </section>
-                )}
+                        </section>
+                        )
+                    }
+                </Deferred>
             </div>
         </StorefrontLayout>
     );

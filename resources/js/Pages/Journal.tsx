@@ -38,7 +38,7 @@ export default function Journal({ meta, articles }: { meta: Meta; articles: Arti
                                     )}
                                     <h2 className="v3-feature__title v3-gradient-text--diagonal">{featured.title}</h2>
                                     {featured.excerpt !== '' && <p className="v3-feature__excerpt">{featured.excerpt}</p>}
-                                    <Link href={`/journal/${encodeURIComponent(featured.slug)}`} className="v3-read-link v3-feature__link" aria-label={t('home.read_article', { title: featured.title })}>
+                                    <Link prefetch href={`/journal/${encodeURIComponent(featured.slug)}`} className="v3-read-link v3-feature__link" aria-label={t('home.read_article', { title: featured.title })}>
                                         <span>{t('journal.read_article')}</span> <Icon name="arrow-right" size={16} />
                                     </Link>
                                 </div>
@@ -60,7 +60,7 @@ export default function Journal({ meta, articles }: { meta: Meta; articles: Arti
                                                 />
                                                 <div className="v3-story__copy">
                                                     <h2 className="v3-story__title v3-gradient-text--diagonal">
-                                                        <Link href={`/journal/${encodeURIComponent(article.slug)}`} className="v3-story__link">
+                                                        <Link prefetch href={`/journal/${encodeURIComponent(article.slug)}`} className="v3-story__link">
                                                             {article.title}
                                                         </Link>
                                                     </h2>
@@ -81,7 +81,7 @@ export default function Journal({ meta, articles }: { meta: Meta; articles: Arti
                         <div className="v3-feature">
                             <div className="v3-feature__copy">
                                 <h2 className="v3-feature__title v3-gradient-text--diagonal">{t('journal.empty')}</h2>
-                                <Link className="v3-read-link" href="/products">
+                                <Link prefetch className="v3-read-link" href="/products">
                                     {t('shell.browse_collection')}
                                 </Link>
                             </div>

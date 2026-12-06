@@ -10,7 +10,7 @@ export default function Breadcrumb({ items, current }: { items: { href: string; 
             <ol className="flex flex-wrap items-center gap-1 text-small text-ink-2">
                 {items.map((item) => (
                     <li key={item.href} className="flex items-center gap-1">
-                        <Link className="link touch-target inline-flex items-center justify-center py-2" href={item.href}>
+                        <Link prefetch className="link touch-target inline-flex items-center justify-center py-2" href={item.href}>
                             {item.label}
                         </Link>
                         <Icon name="chevron-right" size={16} />

@@ -11,6 +11,7 @@ use App\Services\JournalService;
 use App\Services\PaymentProofService;
 use App\Services\ProductService;
 use App\Services\WeaverDirectoryService;
+use App\Support\CatalogCache;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Lottery;
 use Illuminate\Support\ServiceProvider;
 use PDO;
 
@@ -63,6 +65,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Clear expired cache rows now and then, after the response has gone out
+        // (see CatalogCache::pruneExpired).
+        $this->app->terminating(static function (): void {
+            Lottery::odds(1, 50)->winner(static fn () => CatalogCache::pruneExpired())->choose();
+        });
+
         // Numeric ids in every route ({id} in admin and weaver URLs).
         Route::pattern('id', '[0-9]+');
 

@@ -33,3 +33,5 @@ Thumbs.db
 /.nova
 .phpactor.json
 _ide_helper.php
+rr
+.rr.yaml

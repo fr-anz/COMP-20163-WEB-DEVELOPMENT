@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Support\Catalog;
+use App\Support\CatalogCache;
 use App\Support\Locale;
 use PDO;
 
@@ -82,6 +83,75 @@ final class ProductService
         $this->locale = Locale::normalize($locale ?? Locale::current());
     }
 
+    /*
+     * Public reads are cached through CatalogCache (keys carry this service's locale);
+     * the uncached queries are the load*() methods below. A text search is not cached:
+     * its keys would be unbounded.
+     */
+
+    /** @see loadList() */
+    public function list(array $filters = []): array
+    {
+        if (trim($this->scalar($filters['q'] ?? '')) !== '') {
+            return $this->loadList($filters);
+        }
+        $key = json_encode([
+            $this->scalar($filters['category'] ?? ''), $this->scalar($filters['fiber'] ?? ''),
+            $this->scalar($filters['region'] ?? ''), $this->scalar($filters['sort'] ?? ''),
+            min($this->positiveInt($filters['page'] ?? 1), 1000), (bool) ($filters['hide_soldout'] ?? false),
+        ]);
+
+        return CatalogCache::remember("products.list.{$this->locale}." . md5((string) $key), fn () => $this->loadList($filters));
+    }
+
+    /** @see loadCategories() */
+    public function categories(): array
+    {
+        return CatalogCache::remember("products.categories.{$this->locale}", fn () => $this->loadCategories());
+    }
+
+    /** @see loadCategoryLabels() */
+    public function categoryLabels(): array
+    {
+        return CatalogCache::remember("products.category-labels.{$this->locale}", fn () => $this->loadCategoryLabels());
+    }
+
+    /** @see loadFibers() */
+    public function fibers(): array
+    {
+        return CatalogCache::remember("products.fibers.{$this->locale}", fn () => $this->loadFibers());
+    }
+
+    /** @see loadRegions() */
+    public function regions(): array
+    {
+        return CatalogCache::remember("products.regions.{$this->locale}", fn () => $this->loadRegions());
+    }
+
+    /** @see loadGetBySlug() */
+    public function getBySlug(string $slug): ?array
+    {
+        return CatalogCache::remember("products.slug.{$this->locale}." . md5($slug), fn () => $this->loadGetBySlug($slug));
+    }
+
+    /** @see loadGet3dConfig() */
+    public function get3dConfig(string $slug): ?array
+    {
+        return CatalogCache::remember('products.3d.' . md5($slug), fn () => $this->loadGet3dConfig($slug));
+    }
+
+    /** @see loadByFiber() */
+    public function byFiber(string $fiber, int $limit = 3): array
+    {
+        return CatalogCache::remember("products.fiber.{$this->locale}." . md5($fiber) . ".{$limit}", fn () => $this->loadByFiber($fiber, $limit));
+    }
+
+    /** @see loadByWeaver() */
+    public function byWeaver(int $weaverId): array
+    {
+        return CatalogCache::remember("products.weaver.{$this->locale}.{$weaverId}", fn () => $this->loadByWeaver($weaverId));
+    }
+
     /**
      * Paginated, filtered catalog listing.
      *
@@ -96,7 +166,7 @@ final class ProductService
      *     region: string, sort: string, hide_soldout: bool
      * }
      */
-    public function list(array $filters = []): array
+    private function loadList(array $filters = []): array
     {
         $q = $this->scalar($filters['q'] ?? '');
         $category = $this->scalar($filters['category'] ?? '');
@@ -156,7 +226,7 @@ final class ProductService
      *
      * @return list<string>
      */
-    public function categories(): array
+    private function loadCategories(): array
     {
         $statement = $this->pdo->prepare(
             "SELECT DISTINCT p.category
@@ -178,7 +248,7 @@ final class ProductService
      *
      * @return array<string, string>
      */
-    public function categoryLabels(): array
+    private function loadCategoryLabels(): array
     {
         $labels = [];
         $rows = $this->pdo->query(
@@ -202,7 +272,7 @@ final class ProductService
      *
      * @return array<string, string>
      */
-    public function fibers(): array
+    private function loadFibers(): array
     {
         $present = $this->pdo->query(
             'SELECT DISTINCT p.fiber FROM products p WHERE ' . self::VISIBLE
@@ -224,7 +294,7 @@ final class ProductService
      *
      * @return list<string>
      */
-    public function regions(): array
+    private function loadRegions(): array
     {
         return array_map('strval', $this->pdo->query(
             'SELECT DISTINCT p.region FROM products p
@@ -241,7 +311,7 @@ final class ProductService
      *
      * @return array<string, mixed>|null
      */
-    public function getBySlug(string $slug): ?array
+    private function loadGetBySlug(string $slug): ?array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . ', p.story, COALESCE(NULLIF(p.story_fil, \'\'), p.story) AS story_fil,
@@ -284,7 +354,7 @@ final class ProductService
      *
      * @return array<string, mixed>|null
      */
-    public function get3dConfig(string $slug): ?array
+    private function loadGet3dConfig(string $slug): ?array
     {
         $statement = $this->pdo->prepare(
             'SELECT p.three_config FROM products p WHERE p.slug = :slug AND ' . self::VISIBLE . ' LIMIT 1'
@@ -316,7 +386,7 @@ final class ProductService
      *
      * @return list<array<string, mixed>>
      */
-    public function byFiber(string $fiber, int $limit = 3): array
+    private function loadByFiber(string $fiber, int $limit = 3): array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . '
@@ -337,7 +407,7 @@ final class ProductService
      *
      * @return list<array<string, mixed>>
      */
-    public function byWeaver(int $weaverId): array
+    private function loadByWeaver(int $weaverId): array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . '

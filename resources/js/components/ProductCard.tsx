@@ -38,7 +38,7 @@ export default function ProductCard({ product, eager = false, index = 0 }: { pro
                     />
                 </div>
                 <h3 className="v3-card__name">
-                    <Link href={`/product/${product.slug}`} className="v3-gradient-text v3-card__link">
+                    <Link prefetch href={`/product/${product.slug}`} className="v3-gradient-text v3-card__link">
                         {product.name}
                     </Link>
                 </h3>

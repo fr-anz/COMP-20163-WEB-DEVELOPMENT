@@ -163,7 +163,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                                 {product.stock === 0 ? (
                                     <>
                                         <p className="font-semibold">{t('product.sold_out_title')}</p>
-                                        <Link className="btn btn--secondary mt-4" href="/products">
+                                        <Link prefetch className="btn btn--secondary mt-4" href="/products">
                                             {t('shell.browse_collection')}
                                         </Link>
                                     </>
@@ -307,7 +307,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             <div className="v3-museum__card">
                                 {product.weaver && (
                                     <div className="v3-museum__maker">
-                                        <img className="v3-museum__portrait" src={weaverPhoto(product.weaver)} alt="" width="112" height="112" loading="lazy" />
+                                        <img className={`v3-museum__portrait${product.weaver.photo_path ? ' is-custom' : ''}`} src={weaverPhoto(product.weaver)} alt="" width="112" height="112" loading="lazy" />
                                         <div>
                                             <p className="v3-museum__label">{t('product.woven_by')}</p>
                                             <p className="v3-museum__name">{product.weaver.display_name}</p>
@@ -342,7 +342,7 @@ export default function Product({ meta, product, primaryImage, shippingRates, fr
                             </h2>
                             {product.story.trim() !== '' && <Paragraphs text={product.story} className="v3-museum__para" />}
                             {product.weaver && (
-                                <Link className="v3-museum__link" href={`/weavers/${encodeURIComponent(product.weaver.slug)}`}>
+                                <Link prefetch className="v3-museum__link" href={`/weavers/${encodeURIComponent(product.weaver.slug)}`}>
                                     {t('product.view_weaver')}
                                 </Link>
                             )}

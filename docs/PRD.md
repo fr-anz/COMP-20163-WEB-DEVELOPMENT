@@ -1,6 +1,6 @@
 # PRD — Habi: A Heritage-Driven E-Commerce Platform Connecting Filipino Native Weavers Directly to Consumers
 
-> **Document status:** Approved requirements baseline, version 2.0. It follows the group's submitted proposal ("Habi: A Heritage-Driven E-Commerce Platform Connecting Filipino Native Weavers Directly to Consumers", Group No. 1 — BSIT 3-1N, submitted 2026-11-14; not stored in the repository). Requirements describe target behavior, not claims about shipped code. Each requirement carries a status tag: **[v1]** is implemented (M0–M8), **[v2-changed]** is implemented in v1 form but must change, **[v2-new]** is not implemented. Current implemented scope is recorded in [README](../README.md) and [BUILD](BUILD.md).
+> **Document status:** Approved requirements baseline, version 2.0. It follows the group's submitted proposal ("Habi: A Heritage-Driven E-Commerce Platform Connecting Filipino Native Weavers Directly to Consumers", Group No. 1 — BSIT 3-1N, submitted 2026-11-14; not stored in the repository). Requirements describe target behavior, not claims about shipped code. Each requirement carries an origin tag: **[v1]** came from the first baseline (M0–M8), **[v2-changed]** was changed by PRD 2.0, **[v2-new]** was added by PRD 2.0. As of 2026-12-05 milestones M0–M14, which build these requirements, are released; checking every R#/N# and the evaluation are open in M15. Current scope is recorded in [README](../README.md) and open work in [BUILD](BUILD.md).
 
 | | |
 |---|---|
@@ -79,7 +79,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **Admin/staff module:** login, dashboard with order and sales summaries, weaver account management and listing approval, product and category management, product availability, order processing and status updates, payment verification, customer order records, content management (Heritage Journal and weaver profiles), stock audit.
 - **Order management module:** reference number generation, automatic price and fee computation, timestamping, weaver item assignment, customer and delivery storage, payment method and status tracking, transaction records.
 - **Inventory:** real SQLite stock for sample goods, decremented atomically when an order is placed (R15).
-- **Web deployment:** Docker on a Google Cloud Compute Engine e2-micro behind Caddy HTTPS (Render alternative); see SDD §12, BUILD M8.
+- **Web deployment:** Docker on a Google Cloud Compute Engine e2-micro behind Caddy HTTPS (Render alternative); see README "Deploy".
 
 ### Out of scope
 
@@ -98,10 +98,10 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 
 ### 5.1 Catalog & discovery (customer module)
 
-- **R1** [v1] Home page is one cinematic, sequential craft story (strand → weave → materials → bag) that ends at the catalog; every scene links forward to real products or the collection (DSD §4, D7). v2 scenes may also link to Meet the Weavers (R30) and the Heritage Journal (R31).
-- **R2** [v2-changed] Catalog page: grid of active products with names, prices, images and icon+text availability. Search; filters by **category** (tote, satchel, sling, clutch, plus admin-managed categories, R41), **material** (primary fiber) and **region** of origin; sort by featured, newest, price ascending and price descending; optional Hide sold-out bags; eight-item pagination. Filters combine and pagination keeps them. Match the published catalog component and responsive card layout (DSD §4). *v1 has search, category, sort, hide sold-out and pagination; material and region filters are new.*
+- **R1** [v1] Home page is one cinematic, sequential craft story (strand → weave → materials → bag) that ends at the catalog; every scene links forward to real products or the collection (D7). v2 scenes may also link to Meet the Weavers (R30) and the Heritage Journal (R31).
+- **R2** [v2-changed] Catalog page: grid of active products with names, prices, images and icon+text availability. Search; filters by **category** (tote, satchel, sling, clutch, plus admin-managed categories, R41), **material** (primary fiber) and **region** of origin; sort by featured, newest, price ascending and price descending; optional Hide sold-out bags; eight-item pagination. Filters combine and pagination keeps them. Match the published catalog component and responsive card layout . *v1 has search, category, sort, hide sold-out and pagination; material and region filters are new.*
 - **R3** [v2-changed] Product detail page: gallery images, name, price (₱), description, materials, place of make (community and region), dimensions, stock indicator, **shipping rates by region** (R12), quantity selector, Add to Cart, the museum-style story (R29) and the 3D viewer (R4). *Shipping rates and story are new.*
-- **R29** [v2-new] **Museum-style product story:** each product page presents the weaver's name (linked to the weaver profile, R30), community, region, fiber used, weaving technique and the story behind the bag, as a distinct "artifact label" section (DSD §4).
+- **R29** [v2-new] **Museum-style product story:** each product page presents the weaver's name (linked to the weaver profile, R30), community, region, fiber used, weaving technique and the story behind the bag, as a distinct "artifact label" section.
 - **R30** [v2-new] **Meet the Weavers:** `/weavers` lists active weaver profiles (photo or illustration, name, community, region, fiber/technique). Each profile page shows the weaver's story, community information and their active products. Deactivated weavers and their profiles are not public.
 - **R31** [v2-new] **Heritage Journal:** `/journal` lists published short articles on the history of the bayong, native fibers and Filipino weaving traditions; each article has its own page (title, cover image, body, sources). Drafts are not public. Articles cite their secondary sources.
 
@@ -109,7 +109,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 
 - **R4** [v2-changed] Products with a 3D config embed a 3D viewer; the bag rotates via drag (orbit controls) with inertia, plus auto-rotate when idle. A product without a 3D config shows its gallery only, with no broken 3D control (proposal limitation: 3D may not exist for every product). All four seeded products keep a 3D config.
 - **R5** [v1] "Peek inside" mode: lid/flap opens where applicable (open totes supported), camera moves inside, interior (lining, pockets) is visible; user can still orbit inside. Toggle back to exterior.
-- **R6** [v1] 3D models are procedural, parameterized per product (shape, dimensions, colors, handle style, lining, pockets, optional pattern) via a per-product JSON config served by the backend. Only admins edit 3D configs. **Supplied images are inspiration and procedural-3D modeling references only; they are NOT publication assets and do not establish Habi ownership or provenance.**
+- **R6** [v1] Each product's 3D model is a per-product JSON config served by the backend: a Blender-built GLB model when one exists (the four sample bags, `public/assets/models/`), otherwise a procedural model parameterized by shape, dimensions, colors, handle style, lining, pockets and optional pattern. Only admins edit 3D configs. **Supplied images are inspiration and procedural-3D modeling references only; they are NOT publication assets and do not establish Habi ownership or provenance.**
 - **R27** [v1] If WebGL is unavailable, the viewer falls back to a static product image with a note.
 
 ### 5.3 Cart
@@ -130,7 +130,7 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
   2. **E-wallet or bank transfer with proof of payment:** shows sample transfer instructions (account name/number and the amount) and requires one proof-of-payment image upload (N11) plus the sender's reference number; payment status starts `for_verification`.
   3. **Card (simulated):** mock card form; card number validated with Luhn, expiry MM/YY future-dated, CVC 3–4 digits; processed per R14; payment status `paid` on approval.
 
-  Per D7 the storefront shows no simulation label; the test cards and sample transfer accounts are documented in README. *v1 implements the card method only.*
+  Per D7 the storefront shows no simulation label; the test cards and sample transfer accounts are documented in README.
 - **R14** [v1] Card method fake gateway: "processing" state (spinner, 1.5–2.5 s), then success or decline. Test cards: `4242 4242 4242 4242` → success; `4000 0000 0000 0002` → card declined; `4000 0000 0000 9995` → insufficient funds. Any other Luhn-valid number → success. **Declined payments do not create orders.**
 - **R15** [v2-changed] On Place (after review, and after an approved simulation for the card method), an order is created with status `pending`, its payment method and payment status, and stock is decremented **atomically** (DB transaction; rollback + friendly error on failure or insufficient stock at that moment). Placement is idempotent. Stock stays reserved until the order is rejected or cancelled (R22). *v1 creates card orders with status `paid`.*
 - **R16** [v2-changed] Confirmation page: order reference number, item summary, totals, shipping address, payment method and payment status, estimated delivery window, and a prompt to keep the reference number for tracking (R32). Failed card payments show the reason and keep the cart intact.
@@ -177,9 +177,9 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **N3** [v2-changed] Payment simulation never calls a real gateway, e-wallet or bank, and never collects money. Transfer instructions use sample accounts. Per D7 the UI shows no simulation disclaimer; this stays a documented backend fact.
 - **N4** [v2-changed] Privacy: store only order-necessary data; card numbers are **never stored** (only last4 + brand); CVC/expiry discarded. Proof-of-payment images are visible only to admins. Weavers see only the order data in R38. Tracking (R32) requires the order's email.
 - **N5** [v1] Browser support: last 2 versions of Chrome, Firefox, Safari, Edge. Requires internet access and a modern browser.
-- **N6** [v1] Runs identically via `php -S localhost:8000 -t public public/index.php` (dev) and in the production Docker image (Google Cloud VM / Render — see SDD §12).
+- **N6** [v1] Runs identically locally (`composer run dev`) and in the production Docker image (Google Cloud VM / Render — see README "Deploy").
 - **N7** [v2-changed] Data: seeded sample catalog of **4 products**, one per category (Tote, Satchel, Sling, Clutch), each **woven from a native fiber** (buri, pandan, tikog or similar) and assigned to a sample weaver; at least **4 sample weaver profiles** from distinct communities; at least **3 Heritage Journal articles** (bayong history, native fibers, weaving traditions) with sources; prices in PHP pesos. Sample content follows §2's truthfulness rule. *v1 seed has 4 products with non-fiber materials (e.g., leather) and no weavers or articles.*
-- **N8** [v1] Code quality: PSR-12, `php -l` clean, Composer autoload (PSR-4), no committed vendor dir.
+- **N8** [v1] Code quality: PSR-12 (Pint clean), TypeScript type-checks, Composer autoload (PSR-4), no committed vendor dir.
 - **N9** [v2-new] Internationalization: all customer-facing UI strings come from English and Filipino translation catalogs; no hard-coded customer-facing strings in templates or JavaScript; missing keys fall back to English and are reported by a test.
 - **N10** [v2-new] Role separation: admin and weaver identities are separate; every weaver route enforces object-level ownership (a weaver can read or change only their own profile, products, stock and order items); attempts on another weaver's resources return 404. Covered by tests.
 - **N11** [v2-new] Proof-of-payment uploads: JPEG/PNG/WebP detected from bytes, ≤ 2 MB, random file name, stored outside the document root, served only to signed-in admins, never public URLs.
@@ -226,11 +226,11 @@ The product focus is woven bags in four categories (tote, satchel, sling, clutch
 - **Sample content sourcing (N7):** weaver profiles, stories and journal articles must be written from the proposal's references (and similar secondary sources) and cite them; pending in BUILD M9/M10.
 - **Filipino translations (R33, N9):** the maintainer writes the Filipino copy; a fluent Filipino reviewer is to be found.
 - **Sample transfer accounts (R13):** fictional e-wallet/bank account names and numbers to be defined in seed configuration and documented in README; they must not be real accounts.
-- **Existing production data:** the deployed database keeps v1 seed rows and `paid` orders until migrated (SDD §15.9) or explicitly reset with `php seed/seed.php --force` (destructive).
-- **Fonts and assets:** resolved — fonts, colors and SVG artwork come from the approved published reference, with sources/licenses in DSD §6. New assets (weaver portraits/illustrations, journal covers) need the same DSD §6 record and review-screen check, and must not depict real people.
-- **Product imagery:** published-reference SVG illustrations are the seed images; procedural exterior/interior models are implemented (M2/M3). **Supplied reference photographs remain inspiration/modeling references only, NOT publication assets or proof of ownership/provenance.**
+- **Existing production data:** the deployed database keeps v1 seed rows and `paid` orders until migrated (`app/Database/SchemaV2Upgrade.php`) or explicitly reset with `php artisan migrate:fresh --seed` (destructive).
+- **Fonts and assets:** resolved — fonts are local with their licenses, colors come from the published reference and the Figma "HABI v3" design; sources are in DSD "Assets and provenance". New assets (weaver portraits/illustrations, journal covers) need the same record and review-screen check, and must not depict real people.
+- **Product imagery:** the four sample bags use product photos and Blender GLB models; other products fall back to the procedural viewer. **Supplied reference photographs remain inspiration/modeling references only, NOT publication assets or proof of ownership/provenance.**
 - **Province list:** v2 keeps the region-level shipping map (R12); a province list stays backlog.
-- **Deployment:** resolved — Google Cloud Compute Engine e2-micro with Caddy HTTPS (SDD §12, decision D6). Hosted acceptance status is recorded in BUILD M8.
+- **Deployment:** resolved — Google Cloud Compute Engine e2-micro with Caddy HTTPS (README "Deploy", decision D6).
 
 ### Prototype vs requirements
 
@@ -239,7 +239,7 @@ The approved visual reference is a design specification, not a requirements sour
 - **Shipping fees:** the reference's sample figures do not replace R12's rates or free-shipping threshold.
 - **Order numbers:** the reference's shortened examples do not replace R10's format.
 - **Stock handling:** R17 requires only that 0-stock or unavailable products cannot be added; R9 clamping and R15 atomic decrement are binding.
-- **Screens the reference lacks** (weaver profiles, journal, tracking, payment method choice, weaver module, new admin screens) are composed from existing published components (DSD §4).
+- **Screens the reference lacks** (weaver profiles, journal, tracking, payment method choice, weaver module, new admin screens) are composed from existing published components (DSD "Judgment calls").
 
 ## 11. Glossary
 
@@ -252,4 +252,4 @@ The approved visual reference is a design specification, not a requirements sour
 - **Simulated payment / fake gateway:** UI flow that mimics payment; no real transaction occurs (R13–R14, N3).
 - **Stock decrement:** atomic reduction of `products.stock` when an order is placed (R15); restored on reject/cancel (R22).
 - **Earnings:** sum of a weaver's delivered-and-paid line totals with no commission (R39).
-- **3D config:** per-product JSON describing the procedural bag model (R6).
+- **3D config:** per-product JSON describing the bag's 3D model: a GLB file or procedural parameters (R6).

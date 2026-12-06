@@ -269,7 +269,7 @@
     "shipping.error.too_long": "Must be :max characters or fewer.",
     "shipping.error.email": "Enter a valid email address.",
     "shipping.error.phone": "Enter a valid contact number.",
-    "shipping.error.postal_code": "Enter a valid postal code.",
+    "shipping.error.postal_code": "Enter a valid 4-digit postal code.",
     "payment.method_legend": "Payment method",
     "method.cod": "Cash on delivery",
     "method.transfer": "E-wallet or bank transfer",

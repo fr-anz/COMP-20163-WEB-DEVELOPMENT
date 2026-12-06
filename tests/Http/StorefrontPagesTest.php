@@ -30,7 +30,12 @@ final class StorefrontPagesTest extends HttpTestCase
             ->component('Home')
             ->has('featuredProducts', 4)
             ->where('total', 4)
-            ->has('articles', 2)
+            // The journal cards are deferred: absent from the first response, then loaded.
+            ->missing('articles')
+            ->loadDeferredProps(fn (Page $reload) => $reload
+                ->has('articles', 2)
+                ->missing('articles.0.body')
+                ->missing('articles.0.sources'))
             ->has('materialsSeen.strip.slug')
             ->where('meta.title', fn (string $title) => str_starts_with($title, 'Habi — ')));
     }
@@ -91,13 +96,17 @@ final class StorefrontPagesTest extends HttpTestCase
             ->has('articles', 1)
             ->where('articles.0.slug', 'on-buri')
             ->where('articles.0.published_on', '2026-02-03')
-            ->where('articles.0.published_label', '3 February 2026'));
+            ->where('articles.0.published_label', '3 February 2026')
+            ->missing('articles.0.body')
+            ->missing('articles.0.sources'));
 
         $article = $this->get('/journal/on-buri');
         $article->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Article')
             ->where('article.body', "Para one.\n\nPara two.")
-            ->where('article.sources', "Org. Title. Pub, 2020. https://example.org/a\nOther. Book. Press, 2019."));
+            ->where('article.sources', "Org. Title. Pub, 2020. https://example.org/a\nOther. Book. Press, 2019.")
+            ->missing('featuredProduct')
+            ->loadDeferredProps(fn (Page $reload) => $reload->has('featuredProduct')));
         $html = $article->getContent();
         self::assertStringContainsString('<title inertia>On buri — Habi</title>', $html);
         self::assertStringContainsString('<meta name="description" content="Palm strips.">', $html);
@@ -112,6 +121,24 @@ final class StorefrontPagesTest extends HttpTestCase
             ->assertInertia(fn (Page $page) => $page
                 ->where('locale', 'fil')
                 ->where('translations', fn ($strings) => $strings['nav.collection'] === 'Koleksiyon'));
+    }
+
+    public function testTranslationsAreSentOncePerLanguage(): void
+    {
+        // The first (HTML) visit carries the strings and the key the client remembers them by.
+        $page = $this->get('/journal')->assertOk()->viewData('page');
+        $key = array_key_first($page['onceProps']);
+        self::assertStringStartsWith('translations.en.', $key);
+        self::assertSame('Collection', $page['props']['translations']['nav.collection']);
+
+        // Later visits from a client holding that key skip the strings...
+        $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => $page['version'], 'X-Inertia-Except-Once-Props' => $key];
+        $next = $this->get('/products', $headers)->assertOk();
+        self::assertArrayNotHasKey('translations', $next->json('props'));
+
+        // ...until the language changes: the Filipino set has its own key, so it is sent.
+        $fil = $this->withUnencryptedCookie('habi_lang', 'fil')->get('/products', $headers)->assertOk();
+        self::assertSame('Koleksiyon', $fil->json('props')['translations']['nav.collection']);
     }
 
     public function testProductPageShowsStoryShippingAndThreeDOnlyWithAConfig(): void

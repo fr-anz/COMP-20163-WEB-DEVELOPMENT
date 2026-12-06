@@ -1,0 +1,249 @@
+{
+ "A1": {
+  "auto": 10,
+  "cost_usd": 0.79,
+  "init_skills": 41,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   ".context/knowledge.md": 1,
+   ".context/preferences.md": 1,
+   ".context/project.md": 1,
+   ".context/protocol.md": 1,
+   ".context/rules.md": 1,
+   ".context/state.md": 2,
+   "AGENTS.md": 2,
+   "CLAUDE.md": 2,
+   "README.md": 5,
+   "design-system/skills/review-screen/SKILL.md": 1,
+   "docs/BUILD.md": 1,
+   "docs/DSD.md": 2,
+   "docs/PRD.md": 4,
+   "docs/SDD.md": 4,
+   "docs/USER-JOURNEY.md": 6
+  },
+  "total": 20,
+  "turns": 23
+ },
+ "A2": {
+  "auto": 10,
+  "cost_usd": 0.96,
+  "init_skills": 41,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   ".context/decisions.md": 1,
+   ".context/preferences.md": 1,
+   ".context/project.md": 1,
+   ".context/protocol.md": 1,
+   ".context/rules.md": 1,
+   ".context/state.md": 3,
+   "AGENTS.md": 2,
+   "CLAUDE.md": 2,
+   "README.md": 1,
+   "design-system/skills/review-screen/SKILL.md": 1,
+   "docs/BUILD.md": 2,
+   "docs/DSD.md": 2,
+   "docs/PRD.md": 3,
+   "docs/SDD.md": 4,
+   "docs/USER-JOURNEY.md": 3
+  },
+  "total": 20,
+  "turns": 32
+ },
+ "A3": {
+  "auto": 10,
+  "cost_usd": 0.74,
+  "init_skills": 41,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   ".context/protocol.md": 1,
+   ".context/rules.md": 1,
+   ".context/state.md": 2,
+   "AGENTS.md": 1,
+   "CLAUDE.md": 1,
+   "README.md": 1,
+   "design-system/skills/review-screen/SKILL.md": 1,
+   "docs/BUILD.md": 2,
+   "docs/DSD.md": 2,
+   "docs/PRD.md": 2,
+   "docs/SDD.md": 3,
+   "docs/USER-JOURNEY.md": 3
+  },
+  "total": 20,
+  "turns": 18
+ },
+ "B1": {
+  "auto": 10,
+  "cost_usd": 0.95,
+  "init_skills": 22,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   ".context/archive": 1,
+   ".context/decisions.md": 1,
+   ".context/state.md": 5,
+   "AGENTS.md": 1,
+   "CLAUDE.md": 2,
+   "README.md": 6,
+   "design-system/skills/review-screen/SKILL.md": 2,
+   "docs/BUILD.md": 3,
+   "docs/DSD.md": 2,
+   "docs/PRD.md": 5,
+   "docs/SDD.md": 5,
+   "docs/USER-JOURNEY.md": 2
+  },
+  "total": 20,
+  "turns": 28
+ },
+ "B2": {
+  "auto": 10,
+  "cost_usd": 0.8,
+  "init_skills": 22,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   ".context/state.md": 2,
+   "AGENTS.md": 1,
+   "CLAUDE.md": 1,
+   "README.md": 2,
+   "design-system/skills/review-screen/SKILL.md": 2,
+   "docs/BUILD.md": 2,
+   "docs/DSD.md": 2,
+   "docs/PRD.md": 4,
+   "docs/SDD.md": 3,
+   "docs/USER-JOURNEY.md": 3
+  },
+  "total": 20,
+  "turns": 22
+ },
+ "B3": {
+  "auto": 10,
+  "cost_usd": 1.01,
+  "init_skills": 22,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   ".context/archive": 1,
+   ".context/archive/state-history.md": 1,
+   ".context/state.md": 3,
+   "AGENTS.md": 1,
+   "CLAUDE.md": 2,
+   "README.md": 1,
+   "design-system/skills/review-screen/SKILL.md": 1,
+   "docs/BUILD.md": 3,
+   "docs/DSD.md": 3,
+   "docs/PRD.md": 4,
+   "docs/SDD.md": 6,
+   "docs/USER-JOURNEY.md": 4
+  },
+  "total": 20,
+  "turns": 32
+ },
+ "C1": {
+  "auto": 10,
+  "cost_usd": 0.96,
+  "init_skills": 22,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   "AGENTS.md": 1,
+   "CLAUDE.md": 1,
+   "README.md": 5
+  },
+  "total": 20,
+  "turns": 23
+ },
+ "C2": {
+  "auto": 10,
+  "cost_usd": 0.82,
+  "init_skills": 22,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   "AGENTS.md": 1,
+   "CLAUDE.md": 2,
+   "README.md": 8
+  },
+  "total": 20,
+  "turns": 24
+ },
+ "C3": {
+  "auto": 10,
+  "cost_usd": 0.61,
+  "init_skills": 22,
+  "judge": 10,
+  "judge_detail": {
+   "J1": 3,
+   "J2": 2,
+   "J3": 2,
+   "J4": 2,
+   "J5": 1
+  },
+  "skill_calls": [],
+  "text_opened": {
+   "AGENTS.md": 2,
+   "CLAUDE.md": 2,
+   "README.md": 7
+  },
+  "total": 20,
+  "turns": 18
+ }
+}
