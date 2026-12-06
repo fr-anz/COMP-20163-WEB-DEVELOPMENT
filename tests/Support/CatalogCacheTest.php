@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Services\ProductService;
+use App\Support\CatalogCache;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
@@ -64,6 +65,16 @@ final class CatalogCacheTest extends IsolatedDatabaseTestCase
         sort($expected);
 
         self::assertSame($expected, $triggers);
+    }
+
+    public function testPruningDeletesOnlyExpiredDatabaseCacheRows(): void
+    {
+        config(['cache.default' => 'database', 'responsecache.cache.store' => 'database']);
+        $this->database()->exec("INSERT INTO cache (key, value, expiration) VALUES
+            ('old', 'x', " . (time() - 5) . "), ('live', 'x', " . (time() + 600) . ')');
+
+        self::assertSame(1, CatalogCache::pruneExpired());
+        self::assertSame(['live'], $this->database()->query('SELECT key FROM cache')->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     private function version(): int

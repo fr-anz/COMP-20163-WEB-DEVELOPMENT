@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Closure;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PDOException;
@@ -39,8 +40,35 @@ final class CatalogCache
         return Cache::remember("catalog.{$version}.{$key}", self::TTL, $callback);
     }
 
+    /**
+     * Deletes expired rows from the database cache store. That store only drops an
+     * expired row when its key is read again, and keys from an older catalog version
+     * never are: without this, every catalog change (each order changes stock) would
+     * leave a set of dead page copies in SQLite for good. Runs after a share of
+     * responses (AppServiceProvider), never while a visitor waits.
+     */
+    public static function pruneExpired(): int
+    {
+        $stores = array_unique([(string) config('cache.default'), (string) config('responsecache.cache.store')]);
+        $deleted = 0;
+        foreach ($stores as $store) {
+            if (config("cache.stores.{$store}.driver") !== 'database') {
+                continue;
+            }
+            try {
+                $deleted += DB::table((string) config("cache.stores.{$store}.table", 'cache'))
+                    ->where('expiration', '<=', time())
+                    ->delete();
+            } catch (QueryException) {
+                // No cache table yet (a fresh database before migrating): nothing to prune.
+            }
+        }
+
+        return $deleted;
+    }
+
     /** The current catalog version, or null (no caching) before the migration has run. */
-    private static function version(): ?int
+    public static function version(): ?int
     {
         try {
             $version = DB::connection()->getPdo()->query('SELECT version FROM catalog_state WHERE id = 1')->fetchColumn();
