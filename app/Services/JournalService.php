@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\CatalogCache;
 use App\Support\Locale;
 use PDO;
 
@@ -29,12 +30,24 @@ final class JournalService
         $this->locale = Locale::normalize($locale ?? Locale::current());
     }
 
+    /** Cached through CatalogCache; @see loadPublished() */
+    public function published(): array
+    {
+        return CatalogCache::remember("journal.published.{$this->locale}", fn () => $this->loadPublished());
+    }
+
+    /** Cached through CatalogCache; @see loadFindPublished() */
+    public function findPublished(string $slug): ?array
+    {
+        return CatalogCache::remember("journal.slug.{$this->locale}." . md5($slug), fn () => $this->loadFindPublished($slug));
+    }
+
     /**
      * Published articles, newest first.
      *
      * @return list<array<string, mixed>>
      */
-    public function published(): array
+    private function loadPublished(): array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . " FROM journal_articles
@@ -51,7 +64,7 @@ final class JournalService
      *
      * @return array<string, mixed>|null
      */
-    public function findPublished(string $slug): ?array
+    private function loadFindPublished(string $slug): ?array
     {
         $statement = $this->pdo->prepare(
             'SELECT ' . self::COLUMNS . " FROM journal_articles
