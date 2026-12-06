@@ -215,6 +215,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         <img className="v3-art" style={at(539, 778, 377, 158)} src={`${IMG}/hero-glow.svg`} alt="" />
                         <img className="v3-art v3-hero__bag" style={at(393, 200, 654, 654)} src={`${IMG}/hero-bag.webp`} alt="" fetchPriority="high" />
                         <img className="v3-art" style={at(0, 639, 1440, 916)} src={`${IMG}/hero-weave-bottom.webp`} alt="" decoding="async" />
+                        <img className="v3-art" style={at(0, 0, 1440, 130)} src={`${IMG}/hero-weave-corners.webp`} alt="" decoding="async" />
                         <img className="v3-art" style={at(0, 0, 1440, 303)} src={`${IMG}/hero-weave-top.webp`} alt="" decoding="async" />
                         <span className="v3-hero__giant">{appName}</span>
                         <img className="v3-art" style={at(-4, 956, 1447, 599)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
