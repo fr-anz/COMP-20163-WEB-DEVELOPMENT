@@ -181,7 +181,12 @@
 
 /* ---------- Home ---------- */
 
-.v3-home { overflow-x: clip; background: #fff; }
+/* Faint bayong checker behind every section below the hero (Figma "BACKGROUNS": the
+   bayongs photo at ~3.5% over white, baked into the webp with a flipped copy below it so
+   the vertical repeat has no seam). The hero keeps plain white. */
+.v3-home { overflow-x: clip; background: #fff url(/assets/img/v3/bayong-checker.webp) center top / calc(2400 * var(--u-art)) auto repeat; }
+/* Plain white over the collage area, fading into the checker so no edge shows. */
+.v3-hero { background: linear-gradient(#fff calc(100% - var(--v3-gap-section)), rgba(255, 255, 255, 0)); }
 
 /* Absolute art placed in design pixels: --x, --y, --w, --h. */
 .v3-art { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u)); }
@@ -241,8 +246,7 @@ img.v3-art { object-fit: cover; }
 .v3-weavers__action { position: relative; display: flex; justify-content: center; }
 
 /* Materials and origin */
-.v3-materials { position: relative; padding: var(--v3-gap-block) 0 var(--v3-gap-section); background: url(/assets/img/v3/footer-weave.webp) center / 1200px auto repeat; }
-.v3-materials::before { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .97); }
+.v3-materials { position: relative; padding: var(--v3-gap-block) 0 var(--v3-gap-section); }
 .v3-materials > * { position: relative; }
 /* Two mirrored strips behind the script word only: same width and inset on both sides, a clear
    gap around "view", and they stop above the ascenders of the main line. */

@@ -235,7 +235,7 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                             </filter>
                         </svg>
                         <span className="v3-hero__giant">{appName}</span>
-                        <img className="v3-art" style={at(-4, 956, 1447, 599)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
+                        <img className="v3-art" style={at(-4, 956, 1447, 603)} src={`${IMG}/hero-white-fade.webp`} alt="" decoding="async" />
                         <span className="v3-hero__logo v3-gradient-text">{appName}</span>
                     </div>
                     <h1 id="hero-h" className="v3-hero__title v3-gradient-text">
