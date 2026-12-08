@@ -49,7 +49,6 @@ export default function Dashboard({ metrics, summary }: Props) {
     const week = summary.sales_week;
     const weekPeak = Math.max(1, ...week.map((day) => day.total_centavos));
     const statuses = Object.entries(summary.by_status);
-    const statusPeak = Math.max(1, ...statuses.map(([, count]) => count));
 
     return (
         <StaffLayout title="Dashboard" activeNav="dashboard">
@@ -152,9 +151,6 @@ export default function Dashboard({ metrics, summary }: Props) {
                                 <li key={status} data-closed={CLOSED.includes(status) || undefined}>
                                     <Link href={`/admin/orders?status=${status}`} className="v3-status__row" data-status={status} aria-label={`${statusLabel(status)}: ${plural(count, 'order', 'orders')}`}>
                                         <StatusChip status={status} />
-                                        <span className="v3-status__track" aria-hidden="true">
-                                            <span className="v3-status__bar" style={{ width: `${count > 0 ? Math.max(3, (count / statusPeak) * 100) : 0}%` }} />
-                                        </span>
                                         <span className="v3-status__count" aria-hidden="true">
                                             {count}
                                         </span>

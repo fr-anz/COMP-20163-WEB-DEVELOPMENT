@@ -52,7 +52,7 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
 
     return (
         <>
-            <Head title={`${title} — Habi ${shellTitle}`} />
+            <Head title={`${title} - Habi ${shellTitle}`} />
             <div inert={dialogOpen || undefined}>
                 <a className="skip-link" href="#main-content">
                     Skip to main content
@@ -126,7 +126,7 @@ export function StaffLogin({ tag, action, email, message, flash, title = 'Sign i
     const weaver = action.startsWith('/weaver');
     return (
         <>
-            <Head title={`${title} — Habi ${shellTitle}`} />
+            <Head title={`${title} - Habi ${shellTitle}`} />
             <a className="skip-link" href="#main-content">
                 Skip to main content
             </a>

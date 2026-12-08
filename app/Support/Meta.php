@@ -11,7 +11,7 @@ namespace App\Support;
 final class Meta
 {
     /**
-     * @param string $title Page name; " — Habi" is appended unless $full is true.
+     * @param string $title Page name; " - Habi" is appended unless $full is true.
      * @return array{title: string, description: string, noindex: bool, ogType: string, image?: string}
      */
     public static function page(
@@ -23,7 +23,7 @@ final class Meta
         bool $full = false,
     ): array {
         $meta = [
-            'title' => $full ? $title : $title . ' — ' . config('app.name'),
+            'title' => $full ? $title : $title . ' - ' . config('app.name'),
             'description' => $description ?? __('meta.description'),
             'noindex' => $noindex,
             'ogType' => $ogType,

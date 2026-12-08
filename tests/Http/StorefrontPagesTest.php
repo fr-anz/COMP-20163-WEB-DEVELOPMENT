@@ -45,7 +45,7 @@ final class StorefrontPagesTest extends HttpTestCase
                 ->missing('articles.0.body')
                 ->missing('articles.0.sources'))
             ->has('materialsSeen.strip.slug')
-            ->where('meta.title', fn (string $title) => str_starts_with($title, 'Habi — ')));
+            ->where('meta.title', fn (string $title) => str_starts_with($title, 'Habi - ')));
     }
 
     public function testWeaverListAndProfileShowOnlyActivePublicWeavers(): void
@@ -62,10 +62,10 @@ final class StorefrontPagesTest extends HttpTestCase
         $list = $this->get('/weavers');
         $list->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Weavers')
-            ->where('meta.title', 'Meet the weavers — Habi')
+            ->where('meta.title', 'Meet the weavers - Habi')
             ->where('weavers', fn ($weavers) => collect($weavers)->pluck('slug')->contains($weaver['slug'])
                 && !collect($weavers)->pluck('slug')->contains(Catalog::PLACEHOLDER_WEAVER_SLUG)));
-        self::assertStringContainsString('<title inertia>Meet the weavers — Habi</title>', $list->getContent());
+        self::assertStringContainsString('<title inertia>Meet the weavers - Habi</title>', $list->getContent());
         self::assertStringNotContainsString('<meta name="robots"', $list->getContent());
 
         $profile = $this->get('/weavers/' . $weaver['slug']);
@@ -116,7 +116,7 @@ final class StorefrontPagesTest extends HttpTestCase
             ->missing('featuredProduct')
             ->loadDeferredProps(fn (Page $reload) => $reload->has('featuredProduct')));
         $html = $article->getContent();
-        self::assertStringContainsString('<title inertia>On buri — Habi</title>', $html);
+        self::assertStringContainsString('<title inertia>On buri - Habi</title>', $html);
         self::assertStringContainsString('<meta name="description" content="Palm strips.">', $html);
         self::assertStringContainsString('<meta property="og:type" content="article">', $html);
 

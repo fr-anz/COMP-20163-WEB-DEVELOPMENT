@@ -928,16 +928,9 @@ a.hx-steps__link { border-radius: 6px; }
 
 .v3-status { display: grid; flex: 1; align-content: start; gap: 2px; min-height: 0; padding: 0 12px 12px; overflow-y: auto; overscroll-behavior: contain; }
 .v3-status li:not([data-closed]) + li[data-closed] { margin-top: 4px; padding-top: 6px; border-top: 1px solid #F1E7D3; }
-.v3-status__row { display: grid; grid-template-columns: 128px minmax(0, 1fr) 28px; align-items: center; gap: 12px; min-height: 36px; padding: 0 8px; border-radius: 8px; transition: background-color 120ms ease; }
+.v3-status__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 8px; border-radius: 8px; transition: background-color 120ms ease; }
 @media (pointer: coarse) { .v3-status__row { min-height: 44px; } }
 @media (hover: hover) and (pointer: fine) { .v3-status__row:hover { background: #FFF9EE; } }
-.v3-status__track { height: 8px; overflow: hidden; border-radius: 4px; background: #F5EEDF; }
-.v3-status__bar { display: block; height: 100%; border-radius: 4px; background: var(--habi-brown-400, #8C7764); }
-[data-status='confirmed'] .v3-status__bar { background: var(--color-status-info); }
-[data-status='packed'] .v3-status__bar { background: #B87000; }
-[data-status='shipped'] .v3-status__bar { background: var(--v3-accent); }
-[data-status='delivered'] .v3-status__bar { background: var(--color-status-success); }
-:is([data-status='rejected'], [data-status='cancelled']) .v3-status__bar { background: var(--color-status-error); }
 .v3-status__count { color: var(--color-text-primary); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
 .v3-orders { width: 100%; border-collapse: collapse; font-size: 14px; }
