@@ -24,8 +24,8 @@ This handoff covers modeling the **4 showcase catalog bags in Blender** and expo
 
 Use the corresponding `.webp` in `public/assets/img/products/` as a Blender **Reference Image** (`Shift+A → Image → Reference`) to match exact proportions, handle drop, pattern scale, and hardware placement.
 
-### 1. Sinag Tote — `sinag-tote.glb`
-- **Reference photo:** `public/assets/img/products/sinag-tote.webp`
+### 1. Lakapati Buslo — `lakapati-buslo.glb`
+- **Reference photo:** `public/assets/img/products/lakapati-buslo.webp`
 - **Catalog dimensions:** `38 cm (W) × 34 cm (H) × 14 cm (D)` (`0.38 × 0.34 × 0.14 m`)
 - **Exterior details to preserve:**
   - Gently tapered trapezoid tote body (slightly wider at the top rim than the base) with soft rounded bottom corners.
@@ -36,8 +36,8 @@ Use the corresponding `.webp` in `public/assets/img/products/` as a Blender **Re
   - Cream cotton lining (`#F3E7D3`) following the inner shell.
   - Interior zip pocket on the back wall + slip pocket on the front wall.
 
-### 2. Lupa Satchel — `lupa-satchel.glb`
-- **Reference photo:** `public/assets/img/products/lupa-satchel.webp`
+### 2. Habagat Tampipi — `habagat-tampipi.glb`
+- **Reference photo:** `public/assets/img/products/habagat-tampipi.webp`
 - **Catalog dimensions:** `28 cm (W) × 22 cm (H) × 11 cm (D)` (`0.28 × 0.22 × 0.11 m`)
 - **Exterior details to preserve:**
   - Structured trapezoid satchel body with a **front-overhanging hinged top flap** with stitched/bound edges.
@@ -49,8 +49,8 @@ Use the corresponding `.webp` in `public/assets/img/products/` as a Blender **Re
   - Hinged flap must open cleanly backward via `FlapPivot` (see §4).
   - Cream cotton lining (`#F3E7D3`) with an interior zip pocket and slim pen/slip pocket.
 
-### 3. Tala Sling — `tala-sling.glb`
-- **Reference photo:** `public/assets/img/products/tala-sling.webp`
+### 3. Tala Kalupi — `tala-kalupi.glb`
+- **Reference photo:** `public/assets/img/products/tala-kalupi.webp`
 - **Catalog dimensions:** `30 cm (W) × 22 cm (H) × 8 cm (D)` — *note: match the photo's tall structured oval/bucket proportion (roughly `22–24 cm W × 24–26 cm H × 14–16 cm D`) rather than squashing it to 8 cm flat.*
 - **Exterior details to preserve:**
   - Upright woven bucket body with **navy blue & cream diagonal/chevron stripes** (tight herringbone rows at the top and bottom, bold wide diagonal stripes across the middle).
@@ -60,9 +60,9 @@ Use the corresponding `.webp` in `public/assets/img/products/` as a Blender **Re
 - **Interior ("Peek inside"):**
   - Leave the top drawstring pouch **partially open** (enough to look down into the bag cavity without clipping) with cream cotton lining and one interior slip pocket visible inside.
 
-### 4. Maya Clutch / Tote — `maya-clutch.glb`
-- **Reference photo:** `public/assets/img/products/maya-clutch.webp`
-- **Important note on photo vs. legacy catalog metadata:** The database slug is still `maya-clutch` (`26 × 16 × 3 cm`), **but the v3 photo is a structured woven tote/handbag**, not a flat envelope clutch. **Model faithfully to `maya-clutch.webp`** (compact structured tote proportions, e.g., ~`30 cm W × 24 cm H × 12 cm D`); we will align the catalog copy/dimensions on the dev side if needed.
+### 4. Mayari Pitaka / Tote — `mayari-pitaka.glb`
+- **Reference photo:** `public/assets/img/products/mayari-pitaka.webp`
+- **Important note on photo vs. legacy catalog metadata:** The database slug is `mayari-pitaka` (`27 × 16 × 3 cm`), **but the v3 photo is a structured woven tote/handbag**, not a flat envelope clutch. **Model faithfully to `mayari-pitaka.webp`** (compact structured tote proportions, e.g., ~`30 cm W × 24 cm H × 12 cm D`); we will align the catalog copy/dimensions on the dev side if needed.
 - **Exterior details to preserve:**
   - Tapered structured tote with wide flat over-under plaiting in **vibrant orange, deep teal, and golden yellow plaid/checker blocks**.
   - **Two black rolled leather handles** with teardrop stitched anchor patches on the front and back.
@@ -99,7 +99,7 @@ Name your top-level objects/empties in Blender **exactly as follows** so the vie
 BagRoot (Empty at 0, 0, 0)
 ├── Body                 # Exterior woven shell, bottom panel, fixed hardware/feet/corner guards/tassel
 ├── Interior             # Empty or Mesh group containing inner lining + interior pockets + zippers
-├── FlapPivot            # (Lupa Satchel only) Empty placed right on the back-top hinge line
+├── FlapPivot            # (Habagat Tampipi only) Empty placed right on the back-top hinge line
 │   └── Flap             # Hinged top flap + leather closure tab + upper clasp part
 ├── HandlePivot_Front    # (Optional, totes) Empty at the front rim attachment line
 │   └── Handle_Front     # Front handle mesh
@@ -109,8 +109,8 @@ BagRoot (Empty at 0, 0, 0)
 ```
 
 ### Pivot rules
-- **`FlapPivot` (Lupa Satchel):** Place the Empty's origin exactly along the **rear top crease** where the flap bends. Keep its local **X-axis running left-to-right** along the hinge so rotating around local **X** folds the flap cleanly backward (`-120°` to `-160°`) without intersecting the tortoiseshell handle or bag body.
-- **`HandlePivot_Front` / `HandlePivot_Back` (Sinag Tote, Maya):** Place each Empty along the **rim/rivet attachment line** (local X-axis left-to-right). In code, front handles fold gently forward (`+X`) and back handles fold gently backward (`-X`) during Peek Inside. If a handle is rigid or shouldn't move (like `lupa-satchel`'s tortoiseshell handle or `tala-sling`'s crossbody strap), keep it under `Body` instead.
+- **`FlapPivot` (Habagat Tampipi):** Place the Empty's origin exactly along the **rear top crease** where the flap bends. Keep its local **X-axis running left-to-right** along the hinge so rotating around local **X** folds the flap cleanly backward (`-120°` to `-160°`) without intersecting the tortoiseshell handle or bag body.
+- **`HandlePivot_Front` / `HandlePivot_Back` (Lakapati Buslo, Mayari Pitaka):** Place each Empty along the **rim/rivet attachment line** (local X-axis left-to-right). In code, front handles fold gently forward (`+X`) and back handles fold gently backward (`-X`) during Peek Inside. If a handle is rigid or shouldn't move (like `habagat-tampipi`'s tortoiseshell handle or `tala-kalupi`'s crossbody strap), keep it under `Body` instead.
 - Keep `Interior` meshes cleanly inset inside `Body` with **no z-fighting** (leave at least `2–4 mm` wall thickness between exterior weave and interior lining).
 
 ---
@@ -144,10 +144,10 @@ Habi's viewer uses `ACESFilmicToneMapping` (exposure `1.05`), a warm three-point
 
 | Surface | Base Color | Roughness | Metalness | Notes |
 |---|---|---|---|---|
-| **Buri / Abaca weave** (`sinag`, `tala`) | Matte natural / dyed weave map | `0.75 – 0.88` | `0.0` | Normal map for crisp strand relief |
-| **Tikog / Pandan weave** (`lupa`, `maya`) | Satin dyed weave map | `0.55 – 0.70` | `0.0` | Slight sheen along strands |
+| **Buri / Abaca weave** (`lakapati`, `mayari`) | Matte natural / dyed weave map | `0.75 – 0.88` | `0.0` | Normal map for crisp strand relief |
+| **Tikog / Pandan weave** (`habagat`, `tala`) | Satin dyed weave map | `0.55 – 0.70` | `0.0` | Slight sheen along strands |
 | **Smooth leather** (handles, tabs, strap, tassel, corners) | Cognac brown or deep black | `0.42 – 0.55` | `0.0` | Subtle fine-grain normal optional |
-| **Tortoiseshell resin** (`lupa` handle) | Warm amber + dark espresso mottled texture | `0.12 – 0.22` | `0.0` | Low roughness catches studio highlights |
+| **Tortoiseshell resin** (`habagat` handle) | Warm amber + dark espresso mottled texture | `0.12 – 0.22` | `0.0` | Low roughness catches studio highlights |
 | **Gold / Brass / Silver hardware** | Warm brass `#D4AF5A` or silver `#D8D8D8` | `0.22 – 0.32` | `0.95 – 1.0` | Keep metallic ≥ 0.9 for crisp reflections |
 | **Cotton lining & drawstring pouch** | Warm cream `#F3E7D3` / `#F5EFE4` | `0.88 – 0.96` | `0.0` | Soft fabric normal optional |
 
@@ -186,7 +186,7 @@ Before dropping the `.glb` files into `public/assets/models/` (or sharing them b
 - [ ] **No lights, cameras, or reference image planes** included in the `.glb`.
 - [ ] **Front of bag faces the camera** on load and sits cleanly on the ground (`y = 0`).
 - [ ] **360° orbit looks complete** — back, sides, bottom, and inside cavity all have proper textures and no stretched UVs or red/missing backfaces.
-- [ ] **Interior lining & pockets** are visible when looking into the bag (and `FlapPivot` opens cleanly on `lupa-satchel`).
+- [ ] **Interior lining & pockets** are visible when looking into the bag (and `FlapPivot` opens cleanly on `habagat-tampipi`).
 - [ ] **Node names match §4** (`Body`, `Interior`, `FlapPivot`, `HandlePivot_*`).
 - [ ] **Colors and patterns match** the `.webp` product photo closely without looking washed out or overly plastic.
 - [ ] **Polycount** is within ~10k–30k tris and **file size** is ≤ 2 MB per `.glb`.
@@ -196,10 +196,10 @@ Before dropping the `.glb` files into `public/assets/models/` (or sharing them b
 ## 9. Deliverables
 
 1. **Final web models** placed in `public/assets/models/`:
-   - `public/assets/models/sinag-tote.glb`
-   - `public/assets/models/lupa-satchel.glb`
-   - `public/assets/models/tala-sling.glb`
-   - `public/assets/models/maya-clutch.glb`
+   - `public/assets/models/lakapati-buslo.glb`
+   - `public/assets/models/habagat-tampipi.glb`
+   - `public/assets/models/tala-kalupi.glb`
+   - `public/assets/models/mayari-pitaka.glb`
 2. **Source `.blend` files + working textures** — keep these **outside `public/`** (share via Drive/zip rather than committing heavy raw `.blend` files to git).
 
 ### Delivered interior pass
@@ -208,9 +208,9 @@ Before dropping the `.glb` files into `public/assets/models/` (or sharing them b
 
 | Bag | Interior construction | Triangles | GLB (decimal MB) |
 |---|---|---:|---:|
-| Sinag | Nickel zip with a leather pull, wide front slip, boxed floor | 26,300 | 1.47 |
-| Lupa | Brass zip, twin pen sleeves, stitched cotton flap reverse | 27,692 | 1.35 |
+| Lakapati | Nickel zip with a leather pull, wide front slip, boxed floor | 26,300 | 1.47 |
+| Habagat | Brass zip, twin pen sleeves, stitched cotton flap reverse | 27,692 | 1.35 |
 | Tala | Opening canvas collar with linked cord eyelets, back slip, oval floor | 29,262 | 1.77 |
-| Maya | Open slip with a teal-bound mouth, gusset seams and boxed floor | 28,998 | 1.15 |
+| Mayari | Open slip with a teal-bound mouth, gusset seams and boxed floor | 28,998 | 1.15 |
 
 Cotton twill, narrow woven bindings and maker labels are baked into the GLBs; camera rigs, studio lights and reference photographs are not. The editable masters and `blender-sources.zip` are in `~/Documents/Habi-3D/`. The `review/` stills are rendered by re-importing the web files in Blender. They show the exported construction, not the storefront lighting.

@@ -17,9 +17,9 @@ final class LocalizationTest extends TestCase
 {
     public function testTranslatesWithNamedPlaceholders(): void
     {
-        self::assertSame('Sinag Tote is sold out and cannot be added to your bag.', __('cart.error.sold_out', ['name' => 'Sinag Tote']));
+        self::assertSame('Lakapati Buslo is sold out and cannot be added to your bag.', __('cart.error.sold_out', ['name' => 'Lakapati Buslo']));
         app()->setLocale('fil');
-        self::assertStringContainsString('Sinag Tote', __('cart.error.sold_out', ['name' => 'Sinag Tote']));
+        self::assertStringContainsString('Lakapati Buslo', __('cart.error.sold_out', ['name' => 'Lakapati Buslo']));
         self::assertNotSame(__('cart.error.sold_out', ['name' => 'X'], 'en'), __('cart.error.sold_out', ['name' => 'X']));
     }
 

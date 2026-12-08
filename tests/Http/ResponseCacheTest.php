@@ -14,7 +14,7 @@ use Tests\TestSupport\HttpTestCase;
  */
 final class ResponseCacheTest extends HttpTestCase
 {
-    private const PAGE = '/product/sinag-tote';
+    private const PAGE = '/product/lakapati-buslo';
 
     protected function setUp(): void
     {
@@ -43,7 +43,7 @@ final class ResponseCacheTest extends HttpTestCase
 
         // A cached copy exists, but this visitor's page shows their bag, so it is built
         // fresh (the lookup is gated, not only the store) and never stored.
-        $productId = (int) DB::table('products')->where('slug', 'sinag-tote')->value('id');
+        $productId = (int) DB::table('products')->where('slug', 'lakapati-buslo')->value('id');
         $this->withSession(['cart' => [$productId => 1]])->get(self::PAGE)
             ->assertHeaderMissing('X-Cache-Status')
             ->assertInertia(fn ($page) => $page->where('cart.count', 1));
@@ -61,9 +61,9 @@ final class ResponseCacheTest extends HttpTestCase
             ->assertHeader('X-Cache-Status', 'MISS')
             ->assertSee('<html lang="fil">', false);
 
-        DB::table('products')->where('slug', 'sinag-tote')->update(['name' => 'Sinag Tote II']);
+        DB::table('products')->where('slug', 'lakapati-buslo')->update(['name' => 'Lakapati Buslo II']);
         $this->flushSession();
-        $this->get(self::PAGE)->assertHeader('X-Cache-Status', 'MISS')->assertSee('Sinag Tote II');
+        $this->get(self::PAGE)->assertHeader('X-Cache-Status', 'MISS')->assertSee('Lakapati Buslo II');
     }
 
     public function testInertiaVisitsSearchesAndPrivatePagesAreNotCached(): void

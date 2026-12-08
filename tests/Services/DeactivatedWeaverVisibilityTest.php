@@ -31,18 +31,18 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
     public function testDeactivatedWeaversBagsAreHiddenEverywhereCustomersSeeThem(): void
     {
         $pdo = $this->database();
-        $lupa = $this->productId('lupa-satchel');
-        $rosa = (int) $pdo->query("SELECT weaver_id FROM products WHERE slug = 'lupa-satchel'")->fetchColumn();
-        $price = (int) $pdo->query("SELECT price_centavos FROM products WHERE slug = 'lupa-satchel'")->fetchColumn();
+        $lupa = $this->productId('habagat-tampipi');
+        $rosa = (int) $pdo->query("SELECT weaver_id FROM products WHERE slug = 'habagat-tampipi'")->fetchColumn();
+        $price = (int) $pdo->query("SELECT price_centavos FROM products WHERE slug = 'habagat-tampipi'")->fetchColumn();
 
         $cart = new CartService($pdo, Sessions::fresh());
         self::assertTrue($cart->add($lupa, 1)['ok'], 'Visible before deactivation.');
 
         $pdo->prepare('UPDATE weavers SET is_active = 0 WHERE id = ?')->execute([$rosa]);
 
-        self::assertNotContains('lupa-satchel', array_column($this->products->list()['products'], 'slug'));
-        self::assertNull($this->products->getBySlug('lupa-satchel'));
-        self::assertNull($this->products->get3dConfig('lupa-satchel'));
+        self::assertNotContains('habagat-tampipi', array_column($this->products->list()['products'], 'slug'));
+        self::assertNull($this->products->getBySlug('habagat-tampipi'));
+        self::assertNull($this->products->get3dConfig('habagat-tampipi'));
         self::assertSame([], $this->products->byWeaver($rosa));
         self::assertSame([], $this->products->byFiber('tikog'));
         self::assertArrayNotHasKey('tikog', $this->products->fibers());
@@ -69,20 +69,20 @@ final class DeactivatedWeaverVisibilityTest extends IsolatedDatabaseTestCase
 
         // Reactivating the weaver restores the bag.
         $pdo->prepare('UPDATE weavers SET is_active = 1 WHERE id = ?')->execute([$rosa]);
-        self::assertNotNull($this->products->getBySlug('lupa-satchel'));
+        self::assertNotNull($this->products->getBySlug('habagat-tampipi'));
     }
 
     public function testPlaceholderOwnedBagsStayBuyable(): void
     {
         $pdo = $this->database();
         $placeholder = Catalog::placeholderWeaverId($pdo);
-        $pdo->prepare("UPDATE products SET weaver_id = ? WHERE slug = 'maya-clutch'")->execute([$placeholder]);
+        $pdo->prepare("UPDATE products SET weaver_id = ? WHERE slug = 'mayari-pitaka'")->execute([$placeholder]);
 
-        self::assertNotNull($this->products->getBySlug('maya-clutch'));
-        self::assertContains('maya-clutch', array_column($this->products->list()['products'], 'slug'));
+        self::assertNotNull($this->products->getBySlug('mayari-pitaka'));
+        self::assertContains('mayari-pitaka', array_column($this->products->list()['products'], 'slug'));
 
         $cart = new CartService($pdo, Sessions::fresh());
-        self::assertTrue($cart->add($this->productId('maya-clutch'), 1)['ok']);
+        self::assertTrue($cart->add($this->productId('mayari-pitaka'), 1)['ok']);
     }
 
     private function productId(string $slug): int

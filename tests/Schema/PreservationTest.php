@@ -20,21 +20,21 @@ final class PreservationTest extends IsolatedDatabaseTestCase
 
         // Simulate a session of local edits: price change, stock change,
         // product removal, administrator rename.
-        $pdo->exec('UPDATE products SET price_centavos = 999999 WHERE slug = \'sinag-tote\'');
-        $pdo->exec('UPDATE products SET stock = 1 WHERE slug = \'sinag-tote\'');
-        $pdo->exec('DELETE FROM products WHERE slug = \'tala-sling\'');
+        $pdo->exec('UPDATE products SET price_centavos = 999999 WHERE slug = \'lakapati-buslo\'');
+        $pdo->exec('UPDATE products SET stock = 1 WHERE slug = \'lakapati-buslo\'');
+        $pdo->exec('DELETE FROM products WHERE slug = \'tala-kalupi\'');
         $pdo->exec('UPDATE admins SET name = \'Renamed administrator\'');
 
         $this->migrateAndSeed();
 
         self::assertSame(
             999999,
-            (int) $this->column($pdo, 'price_centavos', 'sinag-tote'),
+            (int) $this->column($pdo, 'price_centavos', 'lakapati-buslo'),
             'Later boot must not overwrite a changed price.'
         );
         self::assertSame(
             1,
-            (int) $this->column($pdo, 'stock', 'sinag-tote'),
+            (int) $this->column($pdo, 'stock', 'lakapati-buslo'),
             'Later boot must not overwrite changed stock.'
         );
         self::assertSame(
@@ -45,7 +45,7 @@ final class PreservationTest extends IsolatedDatabaseTestCase
         self::assertSame(
             0,
             (int) $pdo->query(
-                "SELECT COUNT(*) FROM products WHERE slug = 'tala-sling'"
+                "SELECT COUNT(*) FROM products WHERE slug = 'tala-kalupi'"
             )->fetchColumn()
         );
         self::assertSame(

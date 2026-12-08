@@ -32,7 +32,7 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         self::assertSame('featured', $first['sort']);
         self::assertSame(
             [
-                'sinag-tote', 'lupa-satchel', 'tala-sling', 'maya-clutch',
+                'lakapati-buslo', 'habagat-tampipi', 'tala-kalupi', 'mayari-pitaka',
                 'fixture-1', 'fixture-2', 'fixture-3', 'fixture-4',
             ],
             array_column($first['products'], 'slug')
@@ -50,13 +50,13 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     public function testNewestSortUsesCreationDate(): void
     {
         $this->database()->prepare('UPDATE products SET created_at = ? WHERE slug = ?')
-            ->execute(['2099-01-01 00:00:00', 'sinag-tote']);
+            ->execute(['2099-01-01 00:00:00', 'lakapati-buslo']);
 
         $result = $this->products->list(['sort' => 'newest']);
 
         self::assertSame('newest', $result['sort']);
         self::assertSame(
-            ['sinag-tote', 'maya-clutch', 'tala-sling', 'lupa-satchel'],
+            ['lakapati-buslo', 'mayari-pitaka', 'tala-kalupi', 'habagat-tampipi'],
             array_column($result['products'], 'slug')
         );
     }
@@ -65,16 +65,16 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     {
         $result = $this->products->list(['q' => 'lining']);
         self::assertEqualsCanonicalizing(
-            ['sinag-tote', 'lupa-satchel', 'tala-sling'],
+            ['lakapati-buslo', 'habagat-tampipi', 'tala-kalupi'],
             array_column($result['products'], 'slug')
         );
 
         $result = $this->products->list(['q' => 'lining', 'category' => 'Satchel']);
         self::assertSame(1, $result['total']);
-        self::assertSame(['lupa-satchel'], array_column($result['products'], 'slug'));
+        self::assertSame(['habagat-tampipi'], array_column($result['products'], 'slug'));
 
         $result = $this->products->list(['q' => 'MARKET']);
-        self::assertSame(['sinag-tote'], array_column($result['products'], 'slug'));
+        self::assertSame(['lakapati-buslo'], array_column($result['products'], 'slug'));
         self::assertSame(['Clutch', 'Satchel', 'Sling', 'Tote'], $this->products->categories());
     }
 
@@ -82,8 +82,8 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     {
         $this->addFixtureBags(6);
         $ascending = [
-            'maya-clutch', 'tala-sling', 'sinag-tote', 'fixture-1', 'fixture-2',
-            'fixture-3', 'fixture-4', 'fixture-5', 'fixture-6', 'lupa-satchel',
+            'mayari-pitaka', 'tala-kalupi', 'lakapati-buslo', 'fixture-1', 'fixture-2',
+            'fixture-3', 'fixture-4', 'fixture-5', 'fixture-6', 'habagat-tampipi',
         ];
 
         foreach (['price_asc' => $ascending, 'price_desc' => array_reverse($ascending)] as $sort => $expected) {
@@ -99,17 +99,17 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     public function testHideSoldOutFlagExcludesSoldOutStockFromListingAndCount(): void
     {
         $this->addFixtureBags(6);
-        $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['maya-clutch']);
+        $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['mayari-pitaka']);
 
         $default = $this->products->list();
         self::assertSame(10, $default['total']);
         self::assertFalse($default['hide_soldout']);
-        self::assertContains('maya-clutch', array_column($default['products'], 'slug'));
+        self::assertContains('mayari-pitaka', array_column($default['products'], 'slug'));
 
         $hidden = $this->products->list(['hide_soldout' => true]);
         self::assertSame(9, $hidden['total']);
         self::assertTrue($hidden['hide_soldout']);
-        self::assertNotContains('maya-clutch', array_column(array_merge(
+        self::assertNotContains('mayari-pitaka', array_column(array_merge(
             $hidden['products'],
             $this->products->list(['hide_soldout' => true, 'page' => 2])['products']
         ), 'slug'));
@@ -121,21 +121,21 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         $combined = $this->products->list(['category' => 'Clutch', 'hide_soldout' => true]);
         self::assertSame([], array_column($combined['products'], 'slug'));
         $combined = $this->products->list(['category' => 'Clutch']);
-        self::assertSame(['maya-clutch'], array_column($combined['products'], 'slug'));
+        self::assertSame(['mayari-pitaka'], array_column($combined['products'], 'slug'));
     }
 
     public function testInactiveProductsAreHiddenButSoldOutProductsStayBrowsable(): void
     {
         $this->database()
             ->prepare("UPDATE products SET listing_status = 'archived' WHERE slug = ?")
-            ->execute(['maya-clutch']);
-        $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['tala-sling']);
+            ->execute(['mayari-pitaka']);
+        $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['tala-kalupi']);
 
         $result = $this->products->list();
-        self::assertSame(['sinag-tote', 'lupa-satchel', 'tala-sling'], array_column($result['products'], 'slug'));
+        self::assertSame(['lakapati-buslo', 'habagat-tampipi', 'tala-kalupi'], array_column($result['products'], 'slug'));
         self::assertSame([], $this->products->list(['category' => 'Clutch'])['products']);
-        self::assertSame(0, $this->products->getBySlug('tala-sling')['stock']);
-        self::assertNull($this->products->getBySlug('maya-clutch'));
+        self::assertSame(0, $this->products->getBySlug('tala-kalupi')['stock']);
+        self::assertNull($this->products->getBySlug('mayari-pitaka'));
         self::assertNull($this->products->getBySlug('missing-bag'));
     }
 
@@ -154,20 +154,20 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     {
         $this->addFixtureBags(2);
         $this->setFiber(
-            ['sinag-tote' => 'buri', 'fixture-1' => 'buri', 'fixture-2' => 'buri', 'maya-clutch' => 'pandan']
+            ['lakapati-buslo' => 'buri', 'fixture-1' => 'buri', 'fixture-2' => 'buri', 'tala-kalupi' => 'pandan']
         );
 
         self::assertSame(
-            ['sinag-tote', 'fixture-1', 'fixture-2'],
+            ['lakapati-buslo', 'fixture-1', 'fixture-2'],
             array_column($this->products->byFiber('buri'), 'slug')
         );
-        self::assertSame(['sinag-tote'], array_column($this->products->byFiber('buri', 1), 'slug'));
+        self::assertSame(['lakapati-buslo'], array_column($this->products->byFiber('buri', 1), 'slug'));
 
         $this->database()
             ->prepare("UPDATE products SET listing_status = 'pending_review' WHERE slug = ?")
-            ->execute(['sinag-tote']);
+            ->execute(['lakapati-buslo']);
         self::assertSame(['fixture-1'], array_column($this->products->byFiber('buri', 1), 'slug'));
-        self::assertSame(['maya-clutch'], array_column($this->products->byFiber('pandan'), 'slug'));
+        self::assertSame(['tala-kalupi'], array_column($this->products->byFiber('pandan'), 'slug'));
         self::assertSame([], $this->products->byFiber('not-a-fiber'));
     }
 
@@ -175,14 +175,14 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
     {
         $this->addFixtureBags(9);
         $this->setFiber(
-            ['sinag-tote' => 'buri', 'lupa-satchel' => 'tikog', 'tala-sling' => 'abaca', 'maya-clutch' => 'pandan']
+            ['lakapati-buslo' => 'buri', 'habagat-tampipi' => 'tikog', 'tala-kalupi' => 'pandan', 'mayari-pitaka' => 'abaca']
         );
         $this->database()
             ->exec("UPDATE products SET fiber = 'buri', region = 'Bicol Region' WHERE slug LIKE 'fixture-%'");
         $region = $this->database()->prepare('UPDATE products SET region = ? WHERE slug = ?');
-        $region->execute(['Bicol Region', 'sinag-tote']);
-        $region->execute(['Central Visayas', 'maya-clutch']);
-        $region->execute(['', 'lupa-satchel']);
+        $region->execute(['Bicol Region', 'lakapati-buslo']);
+        $region->execute(['Central Visayas', 'mayari-pitaka']);
+        $region->execute(['', 'habagat-tampipi']);
         $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['fixture-9']);
 
         $buri = $this->products->list(['fiber' => 'buri']);
@@ -196,13 +196,13 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         self::assertSame(9, $combined['total']);
         self::assertSame(2, $combined['page']);
         self::assertSame('Bicol Region', $combined['region']);
-        self::assertSame(['sinag-tote'], array_column($combined['products'], 'slug'));
+        self::assertSame(['lakapati-buslo'], array_column($combined['products'], 'slug'));
 
         $visayas = $this->products->list(['region' => 'Central Visayas']);
-        self::assertSame(['maya-clutch'], array_column($visayas['products'], 'slug'));
+        self::assertSame(['mayari-pitaka'], array_column($visayas['products'], 'slug'));
         self::assertSame([], $this->products->list(['region' => 'Central Visayas', 'category' => 'Tote'])['products']);
-        $abaca = $this->products->list(['fiber' => 'abaca', 'q' => 'sling']);
-        self::assertSame(['tala-sling'], array_column($abaca['products'], 'slug'));
+        $pandan = $this->products->list(['fiber' => 'pandan', 'q' => 'sling']);
+        self::assertSame(['tala-kalupi'], array_column($pandan['products'], 'slug'));
 
         // Unknown or malformed values are ignored, never passed to SQL as filters.
         foreach (['leather', "buri' OR 1=1 --", ['buri']] as $bad) {
@@ -215,20 +215,20 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         // Options list only what active products carry; empty regions are skipped.
         $this->database()
             ->prepare("UPDATE products SET listing_status = 'archived' WHERE slug = ?")
-            ->execute(['tala-sling']);
-        self::assertSame(['buri' => 'Buri', 'pandan' => 'Pandan', 'tikog' => 'Tikog'], $this->products->fibers());
+            ->execute(['tala-kalupi']);
+        self::assertSame(['buri' => 'Buri', 'tikog' => 'Tikog', 'abaca' => 'Abaca'], $this->products->fibers());
         self::assertSame(['Bicol Region', 'Central Visayas'], $this->products->regions());
-        self::assertSame('', $this->products->list(['fiber' => 'abaca'])['fiber']);
+        self::assertSame('', $this->products->list(['fiber' => 'pandan'])['fiber']);
     }
 
     public function testDetailCarriesTheStoryAndOnlyAnActivePublicWeaver(): void
     {
         $this->database()->prepare(
             "UPDATE products SET fiber = 'abaca', community = 'Virac', region = 'Bicol Region',
-                 technique = 'Loom weaving', story = ? WHERE slug = 'tala-sling'"
+                 technique = 'Loom weaving', story = ? WHERE slug = 'tala-kalupi'"
         )->execute(["First paragraph.\n\nSecond paragraph."]);
 
-        $product = $this->products->getBySlug('tala-sling');
+        $product = $this->products->getBySlug('tala-kalupi');
         self::assertSame('abaca', $product['fiber']);
         self::assertSame('Abaca', $product['fiber_label']);
         self::assertSame('Virac', $product['community']);
@@ -245,32 +245,32 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
 
         // A deactivated weaver's bag leaves the storefront entirely.
         $this->database()->prepare('UPDATE weavers SET is_active = 0 WHERE slug = ?')->execute([$weaverSlug]);
-        self::assertNull($this->products->getBySlug('tala-sling'));
+        self::assertNull($this->products->getBySlug('tala-kalupi'));
         $this->database()->prepare('UPDATE weavers SET is_active = 1 WHERE slug = ?')->execute([$weaverSlug]);
 
         $placeholder = Catalog::placeholderWeaverId($this->database());
         $this->database()->prepare('UPDATE weavers SET is_active = 1 WHERE id = ?')->execute([$placeholder]);
         $this->database()->prepare('UPDATE products SET weaver_id = ? WHERE slug = ?')
-            ->execute([$placeholder, 'tala-sling']);
-        self::assertNull($this->products->getBySlug('tala-sling')['weaver']);
+            ->execute([$placeholder, 'tala-kalupi']);
+        self::assertNull($this->products->getBySlug('tala-kalupi')['weaver']);
     }
 
     public function testProductsWithoutAThreeDConfigHaveNoConfigAndNoViewerFlag(): void
     {
         foreach (["NULL", "''", "'   '"] as $value) {
-            $this->database()->exec("UPDATE products SET three_config = $value WHERE slug = 'maya-clutch'");
-            self::assertNull($this->products->get3dConfig('maya-clutch'));
-            self::assertFalse($this->products->getBySlug('maya-clutch')['has_3d']);
+            $this->database()->exec("UPDATE products SET three_config = $value WHERE slug = 'mayari-pitaka'");
+            self::assertNull($this->products->get3dConfig('mayari-pitaka'));
+            self::assertFalse($this->products->getBySlug('mayari-pitaka')['has_3d']);
         }
-        self::assertTrue($this->products->getBySlug('sinag-tote')['has_3d']);
-        self::assertIsArray($this->products->get3dConfig('sinag-tote'));
+        self::assertTrue($this->products->getBySlug('lakapati-buslo')['has_3d']);
+        self::assertIsArray($this->products->get3dConfig('lakapati-buslo'));
     }
 
     public function testByWeaverListsOnlyThatWeaversActiveProducts(): void
     {
-        $weaverId = (int) $this->database()->query("SELECT weaver_id FROM products WHERE slug = 'sinag-tote'")
+        $weaverId = (int) $this->database()->query("SELECT weaver_id FROM products WHERE slug = 'lakapati-buslo'")
             ->fetchColumn();
-        $other = (int) $this->database()->query("SELECT weaver_id FROM products WHERE slug = 'maya-clutch'")
+        $other = (int) $this->database()->query("SELECT weaver_id FROM products WHERE slug = 'mayari-pitaka'")
             ->fetchColumn();
         self::assertNotSame($weaverId, $other);
         $this->addFixtureBags(2);
@@ -279,28 +279,28 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
         $status = $this->database()->prepare('UPDATE products SET listing_status = ? WHERE slug = ?');
         $status->execute(['pending_review', 'fixture-1']);
 
-        self::assertSame(['sinag-tote', 'fixture-2'], array_column($this->products->byWeaver($weaverId), 'slug'));
+        self::assertSame(['lakapati-buslo', 'fixture-2'], array_column($this->products->byWeaver($weaverId), 'slug'));
         $status->execute(['deactivated', 'fixture-2']);
-        self::assertSame(['sinag-tote'], array_column($this->products->byWeaver($weaverId), 'slug'));
+        self::assertSame(['lakapati-buslo'], array_column($this->products->byWeaver($weaverId), 'slug'));
     }
 
     public function testInspectionConfigRemainsAvailableWhenSoldOutButNotInactive(): void
     {
-        $config = $this->products->get3dConfig('maya-clutch');
+        $config = $this->products->get3dConfig('mayari-pitaka');
         self::assertIsArray($config);
-        self::assertSame('/assets/models/maya-clutch.glb', $config['model']);
-        $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['maya-clutch']);
-        self::assertSame($config, $this->products->get3dConfig('maya-clutch'));
+        self::assertSame('/assets/models/mayari-pitaka.glb', $config['model']);
+        $this->database()->prepare('UPDATE products SET stock = 0 WHERE slug = ?')->execute(['mayari-pitaka']);
+        self::assertSame($config, $this->products->get3dConfig('mayari-pitaka'));
         $this->database()
             ->prepare("UPDATE products SET listing_status = 'archived' WHERE slug = ?")
-            ->execute(['maya-clutch']);
-        self::assertNull($this->products->get3dConfig('maya-clutch'));
+            ->execute(['mayari-pitaka']);
+        self::assertNull($this->products->get3dConfig('mayari-pitaka'));
         self::assertNull($this->products->get3dConfig('missing-bag'));
     }
 
     public function testDetailGalleryUsesPrimaryThenSortOrderWithoutMixingProducts(): void
     {
-        $product = $this->products->getBySlug('sinag-tote');
+        $product = $this->products->getBySlug('lakapati-buslo');
         $insert = $this->database()->prepare(
             'INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES (?, ?, ?, ?)'
         );
@@ -313,7 +313,7 @@ final class ProductServiceTest extends IsolatedDatabaseTestCase
                 ['path' => '/back.svg'],
                 ['path' => '/side.svg'],
             ],
-            $this->products->getBySlug('sinag-tote')['images']
+            $this->products->getBySlug('lakapati-buslo')['images']
         );
     }
 

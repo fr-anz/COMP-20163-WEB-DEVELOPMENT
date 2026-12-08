@@ -154,14 +154,14 @@ final class StorefrontPagesTest extends HttpTestCase
         $pdo = $this->pdo();
         $weaver = $pdo->query(
             "SELECT w.slug, w.display_name FROM weavers w JOIN products p ON p.weaver_id = w.id
-             WHERE p.slug = 'tala-sling'"
+             WHERE p.slug = 'tala-kalupi'"
         )->fetch();
         $pdo->prepare(
             "UPDATE products SET fiber = 'abaca', community = 'Virac', region = 'Bicol Region',
-                 technique = 'Loom weaving', story = ? WHERE slug = 'tala-sling'"
+                 technique = 'Loom weaving', story = ? WHERE slug = 'tala-kalupi'"
         )->execute(["Story one.\n\nStory two."]);
 
-        $response = $this->get('/product/tala-sling');
+        $response = $this->get('/product/tala-kalupi');
         $response->assertOk()->assertInertia(fn (Page $page) => $page
             ->component('Product')
             ->where('product.weaver.slug', $weaver['slug'])
@@ -175,29 +175,29 @@ final class StorefrontPagesTest extends HttpTestCase
                 && collect($rates)->pluck('label')->all() === ['Metro Manila', 'Luzon', 'Visayas', 'Mindanao']));
         self::assertStringContainsString('<meta property="og:type" content="product">', $response->getContent());
 
-        $this->getJson('/api/product/tala-sling/3d')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->getJson('/api/product/tala-kalupi/3d')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $placeholder = Catalog::placeholderWeaverId($pdo);
         $pdo->prepare('UPDATE products SET weaver_id = ?, three_config = NULL WHERE slug = ?')
-            ->execute([$placeholder, 'tala-sling']);
-        $this->get('/product/tala-sling')->assertOk()->assertInertia(fn (Page $page) => $page
+            ->execute([$placeholder, 'tala-kalupi']);
+        $this->get('/product/tala-kalupi')->assertOk()->assertInertia(fn (Page $page) => $page
             ->where('product.weaver', null)
             ->where('product.has_3d', false));
-        $this->getJson('/api/product/tala-sling/3d')->assertNotFound();
+        $this->getJson('/api/product/tala-kalupi/3d')->assertNotFound();
         $this->get('/product/missing')->assertNotFound();
     }
 
     public function testStockEndpoint(): void
     {
-        $this->getJson('/api/product/sinag-tote/stock')->assertOk()
-            ->assertJson(['slug' => 'sinag-tote', 'stock' => 12, 'low_stock_threshold' => 3]);
+        $this->getJson('/api/product/lakapati-buslo/stock')->assertOk()
+            ->assertJson(['slug' => 'lakapati-buslo', 'stock' => 12, 'low_stock_threshold' => 3]);
         $this->getJson('/api/product/missing/stock')->assertNotFound()->assertJson(['error' => 'Product not found']);
     }
 
     public function testCatalogFiltersByMaterialAndRegionWithPages(): void
     {
         $pdo = $this->pdo();
-        $pdo->exec("UPDATE products SET fiber = 'buri', region = 'Bicol Region' WHERE slug = 'sinag-tote'");
+        $pdo->exec("UPDATE products SET fiber = 'buri', region = 'Bicol Region' WHERE slug = 'lakapati-buslo'");
         $insert = $pdo->prepare(
             "INSERT INTO products (sku, slug, name, weaver_id, category_id, category, fiber, region,
                  price_centavos, stock)
