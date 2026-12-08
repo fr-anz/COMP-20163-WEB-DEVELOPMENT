@@ -11,6 +11,9 @@ use Illuminate\Mail\Mailables\Envelope;
 /** A change to an order's status or payment status made by staff. */
 final class OrderUpdated extends Mailable
 {
+    /** @var string */
+    public $theme = 'habi';
+
     /**
      * @param array<string, mixed> $order OrderService::findByNumber() row with items
      * @param 'status'|'payment_status' $field
@@ -33,16 +36,14 @@ final class OrderUpdated extends Mailable
 
     public function content(): Content
     {
-        $noteKey = $this->field === 'payment_status' ? 'mail.note.payment_' . $this->value : 'mail.note.' . $this->value;
+        $key = $this->field === 'payment_status' ? 'payment_' . $this->value : $this->value;
 
-        return new Content(markdown: 'mail.order-updated', with: [
+        return new Content(markdown: 'mail.order', with: [
             'order' => $this->order,
-            'line' => __($this->field === 'status' ? 'mail.updated.status' : 'mail.updated.payment', [
-                'number' => $this->order['order_number'],
-                'status' => __($this->field . '.' . $this->value),
-            ]),
-            'explanation' => __($noteKey),
+            'heading' => __('mail.heading.' . $key),
+            'body' => __('mail.body.' . $key, ['name' => $this->order['customer_name']]),
             'reason' => $this->value === 'rejected' ? $this->note : null,
+            'closed' => $this->field === 'status' && in_array($this->value, ['rejected', 'cancelled'], true),
         ]);
     }
 }

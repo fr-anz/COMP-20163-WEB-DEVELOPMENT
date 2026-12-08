@@ -118,8 +118,15 @@ final class OrderEmailTest extends HttpTestCase
         $placed->assertSeeInHtml('Sinag Tote');
         $placed->assertSeeInHtml(url('/track'));
 
-        $updated = new OrderUpdated($order, 'status', 'rejected', 'Out of delivery area');
-        $updated->assertSeeInHtml('Rejected');
+        $updated = new OrderUpdated(['status' => 'rejected'] + $order, 'status', 'rejected', 'Out of delivery area');
+        $updated->assertSeeInHtml('accept your order');
         $updated->assertSeeInHtml('Out of delivery area');
+        $updated->assertSeeInHtml($number);
+        $updated->assertDontSeeInHtml('Sinag Tote');
+        $updated->assertDontSeeInHtml(url('/track'));
+
+        $shipped = new OrderUpdated(['status' => 'shipped'] + $order, 'status', 'shipped');
+        $shipped->assertSeeInHtml('Sinag Tote');
+        $shipped->assertSeeInHtml(url('/track'));
     }
 }
