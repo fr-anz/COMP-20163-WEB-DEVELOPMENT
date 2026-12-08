@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\AdminProductService;
 use App\Services\Chat\ChatModel;
 use App\Services\Chat\GeminiChatModel;
+use App\Services\Chat\GroqChatModel;
 use App\Services\Chat\KnowledgeBase;
 use App\Services\ImageUploadService;
 use App\Services\JournalService;
@@ -49,21 +50,25 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AdminProductService::class, fn ($app) => new AdminProductService($app[PDO::class], public_path()));
         $this->app->bind(OrderService::class, fn ($app) => new OrderService($app[PDO::class], $app[PaymentProofService::class], $app[OrderMailer::class]));
 
-        // Shop chatbot (R45): grounding from the sheet and catalog, replies from Gemini.
+        // Shop chatbot (R45): grounding from the guide and catalog, replies from Groq or Gemini.
         $this->app->bind(KnowledgeBase::class, fn ($app) => new KnowledgeBase(
             $app->make(ProductService::class),
             $app->make(WeaverDirectoryService::class),
             $app->make(JournalService::class),
-            (string) config('habi.chat.knowledge'),
+            (string) config('habi.chat.guide'),
         ));
-        $this->app->bind(ChatModel::class, fn ($app) => new GeminiChatModel(
-            $app->make(HttpFactory::class),
-            (string) config('services.gemini.key'),
-            (string) config('habi.chat.model'),
-            (int) config('habi.chat.max_tokens'),
-            (float) config('habi.chat.timeout'),
-            (string) config('habi.chat.thinking_level'),
-        ));
+        $this->app->bind(ChatModel::class, function ($app): ChatModel {
+            $model = config('habi.chat.provider') === 'gemini' ? GeminiChatModel::class : GroqChatModel::class;
+
+            return new $model(
+                $app->make(HttpFactory::class),
+                (string) config(config('habi.chat.provider') === 'gemini' ? 'services.gemini.key' : 'services.groq.key'),
+                (string) config('habi.chat.model'),
+                (int) config('habi.chat.max_tokens'),
+                (float) config('habi.chat.timeout'),
+                (string) config('habi.chat.thinking_level'),
+            );
+        });
     }
 
     public function boot(): void

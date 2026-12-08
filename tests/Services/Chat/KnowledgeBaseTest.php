@@ -12,7 +12,7 @@ use App\Services\WeaverDirectoryService;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
- * The chatbot's grounding (R45): the curated sheet plus public catalog text,
+ * The chatbot's grounding (R45): the knowledge-base guide plus public catalog text,
  * read with the storefront's own visibility rules and nothing private.
  */
 final class KnowledgeBaseTest extends IsolatedDatabaseTestCase
@@ -23,7 +23,7 @@ final class KnowledgeBaseTest extends IsolatedDatabaseTestCase
         $this->migrateAndSeed();
     }
 
-    private function knowledge(?string $faq = null, string $locale = 'en'): KnowledgeBase
+    private function knowledge(?string $guide = null, string $locale = 'en'): KnowledgeBase
     {
         $pdo = $this->database();
 
@@ -31,7 +31,7 @@ final class KnowledgeBaseTest extends IsolatedDatabaseTestCase
             new ProductService($pdo, $locale),
             new WeaverDirectoryService($pdo, $locale),
             new JournalService($pdo, $locale),
-            $faq ?? dirname(__DIR__, 3) . '/resources/chatbot/knowledge.csv',
+            $guide ?? dirname(__DIR__, 3) . '/resources/chatbot/guide.md',
         );
     }
 
@@ -44,41 +44,44 @@ final class KnowledgeBaseTest extends IsolatedDatabaseTestCase
         ));
     }
 
-    public function testLoadsEveryRowOfTheCuratedSheet(): void
+    public function testSplitsTheGuideIntoOneDocumentPerSection(): void
     {
-        $faq = $this->knowledge()->faq();
+        $guide = $this->knowledge()->guide();
 
-        self::assertCount(23, $faq);
-        self::assertSame('Hello', $faq[0]->title);
-        self::assertStringContainsString('A: Our bags are handcrafted from authentic native Philippine fibers', $faq[10]->text);
-        self::assertNull($faq[0]->url);
+        self::assertCount(41, $guide);
+        self::assertSame('About Habi and its purpose', $guide[0]->title);
+        self::assertSame('guide-about-habi-and-its-purpose', $guide[0]->id);
+        self::assertStringContainsString('a direct bridge between weavers and buyers', $guide[0]->text);
+        self::assertStringContainsString('direktang tulay ng mga manghahabi', $guide[0]->text, 'The Filipino paragraph stays with its section.');
+        self::assertStringNotContainsString('# Habi Knowledge Base', implode("\n", array_map(static fn (Document $d): string => $d->text, $guide)));
+        self::assertNull($guide[0]->url);
     }
 
-    public function testAMissingSheetLeavesTheCatalogAsGrounding(): void
+    public function testAMissingGuideLeavesTheCatalogAsGrounding(): void
     {
-        $documents = $this->knowledge('/nonexistent/knowledge.csv')->documents();
+        $documents = $this->knowledge('/nonexistent/guide.md')->documents();
 
-        self::assertSame([], self::ids($documents, 'faq'));
+        self::assertSame([], self::ids($documents, 'guide'));
         self::assertNotSame([], self::ids($documents, 'product'));
     }
 
     public function testIncludesOnlyPublicCatalogEntriesWithTheirPages(): void
     {
         $pdo = $this->database();
-        $pdo->exec("UPDATE products SET listing_status = 'pending_review' WHERE slug = 'maya-clutch'");
+        $pdo->exec("UPDATE products SET listing_status = 'pending_review' WHERE slug = 'mayari-pitaka'");
         $pdo->exec("UPDATE journal_articles SET status = 'draft' WHERE id = (SELECT MIN(id) FROM journal_articles)");
         $draft = (string) $pdo->query("SELECT slug FROM journal_articles WHERE status = 'draft'")->fetchColumn();
 
         $documents = $this->knowledge()->documents();
         $products = self::ids($documents, 'product');
 
-        self::assertContains('product-sinag-tote', $products);
-        self::assertNotContains('product-maya-clutch', $products, 'Pending listings are not public.');
+        self::assertContains('product-lakapati-buslo', $products);
+        self::assertNotContains('product-mayari-pitaka', $products, 'Pending listings are not public.');
         self::assertNotContains('article-' . $draft, self::ids($documents, 'article'), 'Drafts are not public.');
         self::assertNotSame([], self::ids($documents, 'weaver'));
 
-        $sinag = array_values(array_filter($documents, static fn (Document $d): bool => $d->id === 'product-sinag-tote'))[0];
-        self::assertSame('/product/sinag-tote', $sinag->url);
+        $sinag = array_values(array_filter($documents, static fn (Document $d): bool => $d->id === 'product-lakapati-buslo'))[0];
+        self::assertSame('/product/lakapati-buslo', $sinag->url);
         self::assertMatchesRegularExpression('/Price: PHP [\d,]+\.\d{2}/', $sinag->text);
     }
 

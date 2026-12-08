@@ -14,10 +14,10 @@ final class RetrieverTest extends TestCase
     private static function documents(): array
     {
         return [
-            new Document('care', 'faq', 'How do I take care of a handwoven bag?', 'Keep your bag in a cool, dry place away from moisture.'),
-            new Document('fibers', 'faq', 'What materials are used in the bags?', 'Buri, pandan and tikog reed grass.'),
-            new Document('sinag', 'product', 'Sinag Tote', 'Bag: Sinag Tote. Fiber: buri. Price: PHP 1,850.00', '/product/sinag-tote'),
-            new Document('fil', 'faq', 'Anong mga materyales ang gamit sa paghabi?', 'Buri, pandan, at tikog.'),
+            new Document('care', 'guide', 'How do I take care of a handwoven bag?', 'Keep your bag in a cool, dry place away from moisture.'),
+            new Document('fibers', 'guide', 'What materials are used in the bags?', 'Buri, pandan and tikog reed grass.'),
+            new Document('lakapati', 'product', 'Lakapati Buslo', 'Bag: Lakapati Buslo. Style: Tote. Fiber: buri. Price: PHP 1,850.00', '/product/lakapati-buslo'),
+            new Document('fil', 'guide', 'Anong mga materyales ang gamit sa paghabi?', 'Buri, pandan, at tikog.'),
         ];
     }
 
@@ -32,7 +32,27 @@ final class RetrieverTest extends TestCase
     {
         $ranked = (new Retriever())->rank('Do you sell totes?', self::documents(), 3);
 
-        self::assertSame('sinag', $ranked[0]['document']->id);
+        self::assertSame('lakapati', $ranked[0]['document']->id);
+    }
+
+    public function testWordEndingsAndSynonymsMatchTheGuidesWording(): void
+    {
+        $documents = [
+            new Document('care', 'guide', 'Caring for your bag, including when it gets wet', 'Keep the bag in a cool, dry place.'),
+            new Document('language', 'guide', 'Switching language', 'Use the EN | FIL toggle to read the website in English or Filipino.'),
+            new Document('paying', 'guide', 'Paying for an order', 'Checkout offers cash on delivery, GCash e-wallet or bank transfer, and card.'),
+            new Document('gift', 'guide', 'Choosing a bag as a gift', 'Kung panregalo, isipin kung ano ang laging dala ng pagbibigyan.'),
+            new Document('bag', 'product', 'Lakapati Buslo', 'A buri bag for the market.'),
+            new Document('finding', 'guide', 'Finding bags on the website', 'The categories are totes, satchels, slings and clutches.'),
+        ];
+        $retriever = new Retriever();
+
+        self::assertSame('care', $retriever->rank('How do I take care of a handwoven bag?', $documents, 1)[0]['document']->id);
+        self::assertSame('language', $retriever->rank('Can I view this site in Tagalog?', $documents, 1)[0]['document']->id);
+        self::assertSame('paying', $retriever->rank('Do you take GCash?', $documents, 1)[0]['document']->id);
+        self::assertSame('gift', $retriever->rank('Anong bag ang bagay pang-regalo?', $documents, 1)[0]['document']->id);
+        self::assertSame('finding', $retriever->rank('What types of bags do you sell?', $documents, 1)[0]['document']->id);
+        self::assertSame(Retriever::tokens('category'), Retriever::tokens('categories'));
     }
 
     public function testMatchesFilipinoQuestions(): void

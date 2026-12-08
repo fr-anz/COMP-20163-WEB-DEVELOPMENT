@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Chat;
 
 /**
- * One piece of grounding text the chatbot may answer from: a row of the
- * curated question-and-answer sheet, or a public catalog entry (product,
- * weaver, journal article). `url` is the storefront page a reply can link to.
+ * One piece of grounding text the chatbot may answer from: a section of the
+ * knowledge-base guide, or a public catalog entry (product, weaver, journal
+ * article). `url` is the storefront page a reply can link to.
  */
 final class Document
 {

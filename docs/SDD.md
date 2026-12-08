@@ -51,7 +51,7 @@ Each line names the tests that hold it. Change the test before changing the rule
 | Card numbers are never stored (last 4 + brand only); no gateway is ever called | N3, N4 | `PaymentSimulatorTest`, `CheckoutFlowTest`, `StylesTest` |
 | Customer-facing text comes from `lang/en.json` and `lang/fil.json`, with identical keys | N9 | `HardcodedStringsTest`, `CatalogParityTest` |
 | A failed form re-renders with status 200 (Inertia shows non-2xx as an error dialog). Plain `/track` loads keep 404/422/429 + `Retry-After` | Inertia constraint | `CheckoutFlowTest`, `FilipinoFlowTest` |
-| The chatbot answers only from `resources/chatbot/knowledge.csv` plus public catalog text, is off without `GEMINI_API_KEY`, and is throttled 6/min per visitor and 30/min site-wide | D13, R45 | `ChatEndpointTest`, `tests/Services/Chat` |
+| The chatbot answers only from `resources/chatbot/guide.md` and public catalog text, is off without the active provider's key (`GROQ_API_KEY` by default), and is throttled 6/min per visitor and 30/min site-wide | D13, R45 | `ChatEndpointTest`, `tests/Services/Chat` |
 
 ## Known gaps
 

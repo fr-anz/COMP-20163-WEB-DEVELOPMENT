@@ -209,7 +209,7 @@ Routes live in `routes/web.php`, `routes/admin.php` and `routes/weaver.php`. Con
 | `/order/{orderNumber}` | Session-owned confirmation with immutable snapshots and delivery estimate |
 | `/track`, `POST /track` | Order status by reference number + checkout email, rate limited |
 | `POST /lang` | EN/FIL switch |
-| `POST /api/chat`, `/api/chat/reset` | Shop chatbot (off without `GEMINI_API_KEY`) |
+| `POST /api/chat`, `/api/chat/reset` | Shop chatbot (off without `GROQ_API_KEY`) |
 | `/uploads/{name}` | Validated administrator product images with their detected MIME type; any other name is 404 |
 | `/admin…` | Admin panel (see [Admin panel](#admin-panel)) |
 | `/weaver…` | Weaver module (see [Weaver module](#weaver-module)) |
@@ -252,27 +252,32 @@ components (`tests/I18n/HardcodedStringsTest`).
 
 PRD R45 (D13): a chat button on every storefront page opens a small assistant that answers
 questions about Habi, its bags, fibers, weavers and journal, in English or Filipino. It is off
-until `GEMINI_API_KEY` is set (a Google AI Studio key; in `.env` locally, in `/srv/habi/habi.env`
-on the VM).
+until `GROQ_API_KEY` is set (a GroqCloud key from console.groq.com/keys; in `.env` locally, in
+`/srv/habi/habi.env` on the VM). `HABI_CHAT_PROVIDER=gemini` with `GEMINI_API_KEY` switches it
+to Google Gemini.
 
 How an answer is made (`app/Services/Chat/`):
-1. `KnowledgeBase` collects the grounding text: the curated question-and-answer sheet in
-   `resources/chatbot/knowledge.csv` (exported from the "bayong_chatbot_dataset" Google Sheet;
-   keep the columns `user_role,intent,user_prompt,bot_response`) and the public catalog,
-   read through the storefront services so hidden products, inactive weavers and drafts stay out.
-   Orders, customers and payments are never read.
+1. `KnowledgeBase` collects the grounding text: the reviewed knowledge base in
+   `resources/chatbot/guide.md` (one document per `## ` section, English and Filipino together)
+   and the public catalog, read through the storefront services so hidden products, inactive
+   weavers and drafts stay out. Orders, customers and payments are never read.
 2. `Retriever` ranks that text against the question (BM25 keyword match) and keeps the top 6.
 3. `ChatService` sends the matches with fixed grounding rules to the model and returns the
    reply with links to the product, weaver or article pages it drew on.
-4. `GeminiChatModel` calls Gemini's REST `generateContent` through Laravel's HTTP client
-   (`gemini-3.5-flash-lite`, thinking level `LOW`; `HABI_CHAT_MODEL` and `HABI_CHAT_THINKING`
-   change them). Tests replace it with a fake or faked HTTP, so they need no key.
+4. `GroqChatModel` calls GroqCloud's OpenAI-compatible chat completions API through Laravel's
+   HTTP client (`openai/gpt-oss-120b`, reasoning effort `low`, reasoning left out of the reply;
+   `HABI_CHAT_MODEL` and `HABI_CHAT_THINKING` change them, and an empty `HABI_CHAT_THINKING` is
+   needed for models without reasoning). `GeminiChatModel` does the same on Gemini's
+   `generateContent` (`gemini-3.5-flash-lite`). Tests replace them with a fake or faked HTTP, so
+   they need no key. Groq's free plan allows `openai/gpt-oss-120b` 30 requests and 8,000 tokens
+   a minute and 200,000 tokens a day, and one question uses a few thousand tokens.
 
 `POST /api/chat` keeps the conversation (last 6 messages) in the session; `POST /api/chat/reset`
 clears it. Limits: 6 questions a minute per visitor and 30 a minute for the whole site, and a
 20-second timeout without retries, because each question holds one PHP server worker until the
 model answers (`HABI_CHAT_PER_VISITOR`, `HABI_CHAT_SITE_PER_MINUTE`, `HABI_CHAT_TIMEOUT`).
-To update the knowledge, re-export the sheet as CSV over `resources/chatbot/knowledge.csv`.
+To update the knowledge, copy the reviewed `docs/additions/habi_dataset_base_updated.md` over
+`resources/chatbot/guide.md`.
 
 ### Exterior and interior viewer
 
@@ -349,14 +354,14 @@ email used at checkout. A wrong email reads exactly like an unknown number; five
 lookups from one client lock it for 60 seconds. Results show status, payment status, the
 event history, items, total and the delivery city/region only.
 
-**Sample transfer accounts (fictional, shown by the transfer method):** defined in
-[`database/seeders/SampleContent.php`](database/seeders/SampleContent.php). The institutions and
-numbers do not exist; never replace them with a real account in this repository.
+**Transfer accounts (shown by the transfer method):** defined in
+[`config/habi.php`](config/habi.php) (`transfer_accounts`). The e-wallet is GCash; the bank and
+both account numbers are placeholders. Never commit a real account number to this repository.
 
 | Method | Provider | Account name | Number |
 |---|---|---|---|
 | Bank transfer | Banco Habi | Habi Crafts | `0000-0000-0000` |
-| E-wallet | HabiPay | Habi Crafts | `0900 000 0000` |
+| E-wallet | GCash | Habi Crafts | `0900 000 0000` |
 
 ### Admin panel
 

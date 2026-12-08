@@ -11,9 +11,9 @@ use App\Services\WeaverDirectoryService;
 /**
  * Everything the chatbot may answer from, in the visitor's language:
  *
- * - the curated question-and-answer sheet (resources/chatbot/knowledge.csv,
- *   exported from the "bayong_chatbot_dataset" Google Sheet; columns
- *   user_role, intent, user_prompt, bot_response), and
+ * - the reviewed knowledge base (resources/chatbot/guide.md, a copy of
+ *   docs/additions/habi_dataset_base_updated.md), one document per "## "
+ *   section with its English and Filipino paragraphs, and
  * - the public catalog, read through the storefront services so the same
  *   visibility rules apply: active products of active weavers, active weaver
  *   profiles and published journal articles.
@@ -32,50 +32,37 @@ final class KnowledgeBase
         private readonly ProductService $products,
         private readonly WeaverDirectoryService $weavers,
         private readonly JournalService $journal,
-        private readonly string $faqPath,
+        private readonly string $guidePath,
     ) {
     }
 
     /** @return list<Document> */
     public function documents(): array
     {
-        return [...$this->faq(), ...$this->catalog(), ...$this->weaverProfiles(), ...$this->articles()];
+        return [...$this->guide(), ...$this->catalog(), ...$this->weaverProfiles(), ...$this->articles()];
     }
 
     /**
-     * The sheet's rows. A missing or unreadable file yields no rows rather than
-     * an error, so the catalog alone still grounds the bot.
+     * The guide's "## " sections; text before the first one (the title) is
+     * dropped. A missing or unreadable file yields no sections rather than an
+     * error, so the catalog alone still grounds the bot.
      *
      * @return list<Document>
      */
-    public function faq(): array
+    public function guide(): array
     {
-        if (!is_readable($this->faqPath)) {
-            return [];
-        }
-        $handle = fopen($this->faqPath, 'r');
-        if ($handle === false) {
-            return [];
-        }
+        $markdown = is_readable($this->guidePath) ? (string) file_get_contents($this->guidePath) : '';
         $documents = [];
-        $header = null;
-        $line = 0;
-        while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
-            $line++;
-            if ($header === null) {
-                $header = array_map(static fn ($cell): string => trim((string) $cell), $row);
+        foreach (array_slice(preg_split('/^## /m', $markdown) ?: [], 1) as $section) {
+            [$title, $body] = array_pad(explode("\n", $section, 2), 2, '');
+            $title = trim($title);
+            $body = trim($body);
+            if ($title === '' || $body === '') {
                 continue;
             }
-            $fields = array_combine($header, array_slice(array_pad($row, count($header), ''), 0, count($header)));
-            $question = trim((string) ($fields['user_prompt'] ?? ''));
-            $answer = trim((string) ($fields['bot_response'] ?? ''));
-            if ($question === '' || $answer === '') {
-                continue;
-            }
-            $intent = trim((string) ($fields['intent'] ?? ''));
-            $documents[] = new Document('faq-' . $line, 'faq', $question, "Q: {$question}\nA: {$answer}" . ($intent !== '' ? "\nTopic: {$intent}" : ''));
+            $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($title)), '-');
+            $documents[] = new Document('guide-' . $slug, 'guide', $title, "{$title}\n{$body}");
         }
-        fclose($handle);
 
         return $documents;
     }
