@@ -8,6 +8,8 @@ use App\Services\Chat\GeminiChatModel;
 use App\Services\Chat\KnowledgeBase;
 use App\Services\ImageUploadService;
 use App\Services\JournalService;
+use App\Services\OrderMailer;
+use App\Services\OrderService;
 use App\Services\PaymentProofService;
 use App\Services\ProductService;
 use App\Services\WeaverDirectoryService;
@@ -45,6 +47,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ImageUploadService::class, fn () => new ImageUploadService(config('habi.data_dir') . '/uploads'));
         $this->app->bind(PaymentProofService::class, fn () => new PaymentProofService(config('habi.data_dir') . '/proofs'));
         $this->app->bind(AdminProductService::class, fn ($app) => new AdminProductService($app[PDO::class], public_path()));
+        $this->app->bind(OrderService::class, fn ($app) => new OrderService($app[PDO::class], $app[PaymentProofService::class], $app[OrderMailer::class]));
 
         // Shop chatbot (R45): grounding from the sheet and catalog, replies from Gemini.
         $this->app->bind(KnowledgeBase::class, fn ($app) => new KnowledgeBase(

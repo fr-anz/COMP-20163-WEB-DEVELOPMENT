@@ -24,6 +24,14 @@ final class StorefrontPagesTest extends HttpTestCase
         return $pdo;
     }
 
+    public function testNotFoundPageKeepsTheStorefrontHeaderAndWovenFooter(): void
+    {
+        $this->get('/no-such-page')->assertNotFound()
+            ->assertSee('v3-header', false)
+            ->assertSee('<img class="v3-footer__weave" src="/assets/img/v3/footer-weave-band.webp"', false)
+            ->assertSee('v3-error-page', false);
+    }
+
     public function testHomeShowsFeaturedBagsMaterialsJournalAndTotal(): void
     {
         $this->get('/')->assertOk()->assertInertia(fn (Page $page) => $page

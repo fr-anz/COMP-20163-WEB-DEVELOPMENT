@@ -60,10 +60,12 @@ export function StaffForm({
                 }
             }}
             onChange={
-                onChangeSubmit
+                onChangeSubmit || method === 'get'
                     ? (event) => {
                           const target = event.target as HTMLElement;
-                          if (target.matches('select, input:not([type="search"]):not([type="text"])')) {
+                          const typed = target instanceof HTMLInputElement && (target.type === 'search' || target.type === 'text');
+                          const cleared = method === 'get' && typed && target.value === '' && new URLSearchParams(window.location.search).get(target.name);
+                          if (cleared || (onChangeSubmit && !typed && target.matches('select, input'))) {
                               send(event.currentTarget);
                           }
                       }

@@ -216,6 +216,30 @@ final class WeaverRoutesTest extends HttpTestCase
         $this->get('/weaver/products/new')->assertOk();
     }
 
+    public function testAnApprovedWeaverBagReachesTheCatalogueAndTheWeaverPage(): void
+    {
+        $this->get('/products')->assertOk();
+        $this->get('/weavers/lita')->assertOk();
+
+        $this->signIn($this->lita);
+        $image = UploadedFile::fake()->createWithContent('tiny.png', (string) file_get_contents(base_path() . '/tests/Fixtures/images/tiny.png'));
+        $this->post('/weaver/products', $this->listingInput(['image' => $image]))->assertStatus(303);
+        $id = (int) DB::table('products')->where('name', 'Weaver New Tote')->value('id');
+
+        $this->flushSession();
+        $this->withSession(['admin_id' => 1, 'admin_email' => 'admin@example.test']);
+        $this->get('/admin')->assertInertia(fn (Page $page) => $page->where('metrics.pending_review', 1));
+        $this->post('/admin/products/' . $id . '/approve');
+        $this->get('/admin')->assertInertia(fn (Page $page) => $page->where('metrics.pending_review', 0));
+        self::assertSame('active', $this->productRow($id)['listing_status']);
+        $this->flushSession();
+
+        $this->get('/products')->assertInertia(fn (Page $page) => $page
+            ->where('products', fn ($products) => collect($products)->contains('name', 'Weaver New Tote')));
+        $this->get('/weavers/lita')->assertInertia(fn (Page $page) => $page
+            ->where('products', fn ($products) => collect($products)->contains('name', 'Weaver New Tote')));
+    }
+
     public function testDeactivatedListingCannotBeChangedOrReactivated(): void
     {
         $this->signIn($this->lita);
