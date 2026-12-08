@@ -36,6 +36,18 @@ final class LocalizationTest extends TestCase
         self::assertSame('3 items', Locale::plural('shell.items', 3));
     }
 
+    public function testFilipinoCountsLinkTheNumberToTheNoun(): void
+    {
+        app()->setLocale('fil');
+        self::assertSame('1 bag', Locale::plural('catalog.count', 1));
+        self::assertSame('4 na bag', Locale::plural('catalog.count', 4));
+        self::assertSame('3 na item', Locale::plural('shell.items', 3));
+        self::assertSame('Bag, 2 na item', Locale::plural('shell.bag_count', 2));
+        self::assertSame('Bag, 2 na item', __('cart.bag_count_other', ['count' => 2]));
+        self::assertStringStartsWith('5 na manlilikha,', Locale::plural('weavers.hands_lead', 5));
+        self::assertStringContainsString('sa 6 na kategorya', __('catalog.description', ['count' => 6]));
+    }
+
     public function testStringsForTheBrowserFollowTheActiveLanguage(): void
     {
         self::assertSame('Collection', Locale::strings()['nav.collection']);

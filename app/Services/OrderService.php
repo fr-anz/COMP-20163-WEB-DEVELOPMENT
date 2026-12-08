@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\Locale;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -68,9 +69,13 @@ final class OrderService
     /** Payment methods (PRD R13) and the payment status each starts with. */
     public const PAYMENT_METHODS = ['cod' => 'unpaid', 'transfer' => 'for_verification', 'card' => 'paid'];
 
+    /** @var list<array{0: int, 1: string, 2: string, 3: ?string}> staff changes to email once committed */
+    private array $outbox = [];
+
     public function __construct(
         private readonly PDO $pdo,
         private readonly ?PaymentProofService $proofs = null,
+        private readonly ?OrderMailer $mailer = null,
     ) {
     }
 
@@ -199,6 +204,7 @@ final class OrderService
             if ($promoted !== null) {
                 $this->requireProofs()->release($payment['proof']);
             }
+            $this->mailer?->placed($order);
 
             return $order;
         } catch (Throwable $exception) {
@@ -550,8 +556,22 @@ final class OrderService
             $this->pdo->exec('COMMIT');
         } catch (Throwable $exception) {
             $this->rollBackQuietly();
+            $this->outbox = [];
 
             throw $exception;
+        }
+        $this->sendUpdates();
+    }
+
+    private function sendUpdates(): void
+    {
+        $updates = $this->outbox;
+        $this->outbox = [];
+        foreach ($updates as [$orderId, $field, $value, $note]) {
+            $order = $this->mailer === null ? null : $this->fetchOrder('id', (string) $orderId);
+            if ($order !== null) {
+                $this->mailer?->updated($order, $field, $value, $note);
+            }
         }
     }
 
@@ -858,6 +878,9 @@ final class OrderService
             'INSERT INTO order_events (order_id, field, old_value, new_value, actor_role, actor_id, note)'
             . ' VALUES (?, ?, ?, ?, ?, ?, ?)'
         )->execute([$orderId, $field, $old, $new, $actorRole, $actorId, $note]);
+        if ($actorRole === 'admin') {
+            $this->outbox[] = [$orderId, $field, $new, $note];
+        }
     }
 
     /**
@@ -938,8 +961,8 @@ final class OrderService
             . ' customer_phone, shipping_address1, shipping_address2, shipping_city,'
             . ' shipping_postal_code, shipping_region, shipping_fee_centavos,'
             . ' subtotal_centavos, total_centavos, payment_last4, payment_brand,'
-            . ' payment_result, idempotency_key, status, payment_method, payment_status)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', ?, ?)'
+            . ' payment_result, idempotency_key, locale, status, payment_method, payment_status)'
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'pending\', ?, ?)'
         );
 
         $insert->execute([
@@ -959,6 +982,7 @@ final class OrderService
             $payment['brand'],
             $payment['result'],
             $key,
+            Locale::current(),
             $payment['method'],
             $payment['status'],
         ]);

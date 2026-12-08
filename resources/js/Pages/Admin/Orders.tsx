@@ -93,6 +93,11 @@ export default function Orders(props: Props) {
                         </label>
                         <input id="filter-to" name="to" type="date" className="input" defaultValue={to} />
                     </div>
+                    {filtered && (
+                        <Link href="/admin/orders" className="btn btn--secondary">
+                            Clear filters
+                        </Link>
+                    )}
                 </StaffForm>
             </div>
             <p className="sr-only" role="status">

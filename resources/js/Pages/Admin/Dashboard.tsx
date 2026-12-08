@@ -10,6 +10,7 @@ type Props = {
         active: number;
         units: number;
         low_or_out: number;
+        pending_review: number;
         thresholds: number[];
         low_stock: { id: number; name: string; stock: number; low_stock_threshold: number }[];
         unassigned: { id: number; name: string }[];
@@ -39,6 +40,17 @@ export default function Dashboard({ metrics, summary, regions }: Props) {
     return (
         <StaffLayout title="Dashboard" activeNav="dashboard">
             <h1 className="text-h2 font-semibold">Dashboard</h1>
+            {metrics.pending_review > 0 && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-line bg-warning-bg px-4 py-3 text-warning" role="status">
+                    <Icon name="history" size={20} className="flex-none" />
+                    <p className="min-w-0 flex-1 text-small font-medium">
+                        {metrics.pending_review === 1 ? '1 weaver bag is' : `${metrics.pending_review} weaver bags are`} waiting for review. They appear in the shop once approved.
+                    </p>
+                    <Link className="btn btn--secondary btn--sm" href="/admin/products?stock=pending">
+                        Review bags
+                    </Link>
+                </div>
+            )}
             <div className="mt-4 grid grid-cols-2 gap-3 @4xl:grid-cols-4">
                 <Link href="/admin/orders?status=pending" className={`${card} hover:bg-inset`}>
                     <p className="text-caption font-medium text-ink-2">Orders to confirm</p>

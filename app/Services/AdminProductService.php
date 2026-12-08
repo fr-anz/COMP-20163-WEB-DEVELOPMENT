@@ -151,6 +151,9 @@ final class AdminProductService
                     COALESCE(SUM(stock <= low_stock_threshold), 0) AS low_or_out
              FROM products WHERE listing_status = 'active'"
         )->fetch();
+        $pending = (int) $this->pdo->query(
+            "SELECT COUNT(*) FROM products WHERE listing_status = 'pending_review'"
+        )->fetchColumn();
         $thresholds = $this->pdo->query(
             "SELECT DISTINCT low_stock_threshold FROM products WHERE listing_status = 'active' ORDER BY 1"
         )->fetchAll(PDO::FETCH_COLUMN);
@@ -168,6 +171,7 @@ final class AdminProductService
             'active' => (int) $totals['active'],
             'units' => (int) $totals['units'],
             'low_or_out' => (int) $totals['low_or_out'],
+            'pending_review' => $pending,
             'thresholds' => array_map('intval', $thresholds),
             'low_stock' => array_map(static fn (array $row): array => [
                 'id' => (int) $row['id'],

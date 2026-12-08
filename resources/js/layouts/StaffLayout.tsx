@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
 import { AlertBox, FlashMessage, PasswordInput, StaffForm, type Flash } from '@/components/admin/ui';
 
@@ -38,6 +38,15 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
     const props = usePage().props as { flash?: Flash; adminEmail?: string; staffEmail?: string };
     const email = props.staffEmail ?? props.adminEmail ?? '';
     const dialogOpen = Boolean(dialog);
+    const navRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        const bar = navRef.current;
+        const current = bar?.querySelector<HTMLElement>('[aria-current="page"]');
+        if (bar && current && bar.scrollWidth > bar.clientWidth) {
+            bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
+        }
+    }, [activeNav]);
 
     return (
         <>
@@ -47,8 +56,8 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
                     Skip to main content
                 </a>
                 <div className="v3 v3-staff grid min-h-dvh bg-page @4xl:grid-cols-[232px_1fr]">
-                    <nav aria-label={tag} className="v3-staff__nav relative flex gap-1 overflow-x-auto border-b border-line p-2 @4xl:h-full @4xl:flex-col @4xl:border-r @4xl:border-b-0 @4xl:p-3">
-                        <div className="v3-staff__brand hidden @4xl:flex">
+                    <nav ref={navRef} aria-label={tag} className="v3-staff__nav relative flex gap-1 overflow-x-auto border-b border-line p-2 @4xl:h-full @4xl:flex-col @4xl:border-r @4xl:border-b-0 @4xl:p-3">
+                        <div className="v3-staff__brand">
                             <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
                             <span>Habi</span>
                             <small>{tag}</small>
