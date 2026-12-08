@@ -211,7 +211,7 @@ final class StockService
             'change' => (int) $row['new_stock'] - (int) $row['old_stock'],
             'reason' => self::describeReason((string) $row['reason']),
             'created_at' => (string) $row['created_at'],
-            'actor' => (string) ($row['admin_email'] ?? $row['weaver_name'] ?? 'system'),
+            'actor' => (string) ($row['admin_email'] ?? $row['weaver_name'] ?? ($row['reason'] === 'order_placed' ? 'Customer checkout' : 'Automatic')),
         ], $statement->fetchAll());
 
         return ['entries' => $entries, 'page' => $page, 'pages' => $pages, 'total' => $total];
@@ -224,17 +224,17 @@ final class StockService
     public static function describeReason(string $reason): string
     {
         if ($reason === 'order_placed') {
-            return 'Order placed';
+            return 'Sold in a customer order';
         }
         if ($reason === 'initial_stock') {
-            return 'Initial stock (new product)';
+            return 'Starting stock for a new product';
         }
         if (str_starts_with($reason, 'order_cancelled')) {
             $number = trim(substr($reason, strlen('order_cancelled')), ': ');
 
             return $number === ''
-                ? 'Order cancelled — stock restored'
-                : 'Order ' . $number . ' cancelled — stock restored';
+                ? 'Order cancelled, items put back'
+                : 'Order ' . $number . ' cancelled, items put back';
         }
 
         return $reason;

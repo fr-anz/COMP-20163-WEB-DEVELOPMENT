@@ -13,12 +13,12 @@ export default function Customers({ customers, q, total, page, pages }: { custom
                 <h1 className="text-h2 font-semibold">Customers</h1>
                 <StaffForm action="/admin/customers" method="get" role="search" className="flex flex-wrap items-end gap-3">
                     <div>
-                        <label htmlFor="filter-q" className="field-label">
-                            Find by email or name
+                        <label htmlFor="filter-q" className="sr-only">
+                            Search customers
                         </label>
                         <div className="relative">
                             <Icon name="search" size={20} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" />
-                            <input id="filter-q" className="input pl-10" type="search" name="q" defaultValue={q} placeholder="e.g. maria@example.com" />
+                            <input id="filter-q" className="input pl-10" type="search" name="q" defaultValue={q} placeholder="Name or email" />
                         </div>
                     </div>
                     <button type="submit" className="btn btn--secondary">

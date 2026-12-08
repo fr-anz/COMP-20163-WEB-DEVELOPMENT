@@ -45,7 +45,7 @@ export default function ArticleForm({ article, values, errors, limits }: Props) 
                             thumbClass="h-12 w-20"
                             showEmptyThumb={false}
                             label="Upload cover"
-                            hint="JPG, PNG or WebP · up to 2 MB · 16:9"
+                            hint="JPG, PNG or WebP, up to 2 MB, 16:9"
                             error={errors.cover}
                         />
                     </div>

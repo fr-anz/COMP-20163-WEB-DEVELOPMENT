@@ -57,7 +57,7 @@ export default function WeaverForm({ weaver, values, errors, limits, min_passwor
                             current={weaver?.photo_path ?? null}
                             currentAlt="Current profile photo"
                             label="Upload photo"
-                            hint="JPG, PNG or WebP · up to 2 MB · 4:5 illustration"
+                            hint="JPG, PNG or WebP, up to 2 MB, 4:5 illustration"
                             error={errors.photo}
                         />
                     </div>

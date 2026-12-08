@@ -22,7 +22,7 @@ final class ShellTest extends HttpTestCase
         $html = $response->getContent();
         self::assertStringContainsString('<html lang="en">', $html);
         self::assertStringContainsString('<meta name="description" content="', $html);
-        self::assertStringContainsString('<meta property="og:title" content="Habi — ', $html);
+        self::assertStringContainsString('<meta property="og:title" content="Habi - ', $html);
         self::assertStringContainsString('<link rel="canonical" href="' . url('/') . '">', $html);
         self::assertStringContainsString('/assets/img/og-habi.png', $html);
         self::assertStringNotContainsString('<meta name="robots"', $html);

@@ -22,7 +22,7 @@ final class NoIndexTest extends HttpTestCase
 
     public function testCatalogPagesAreIndexed(): void
     {
-        foreach (['/', '/products', '/product/sinag-tote'] as $path) {
+        foreach (['/', '/products', '/product/lakapati-buslo'] as $path) {
             $this->assertStringNotContainsString(self::NOINDEX, (string) $this->get($path)->getContent(), $path);
         }
     }

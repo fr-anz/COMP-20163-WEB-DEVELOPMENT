@@ -36,7 +36,7 @@ export default function Order({ order, regions }: Props) {
                     <PaymentChip status={order.payment_status} />
                 </div>
                 <p className="mt-1 text-small text-ink-2">
-                    Placed {order.created_at.slice(0, 16)} UTC · Delivery to {order.shipping_city}
+                    Placed {order.created_at.slice(0, 16)} UTC, delivery to {order.shipping_city}
                     {order.shipping_city && ', '}
                     {regions[order.shipping_region] ?? order.shipping_region}
                 </p>

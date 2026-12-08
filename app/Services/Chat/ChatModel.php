@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Chat;
 
 /**
- * The language model behind the chatbot. The production binding calls Google Gemini;
- * tests bind a fake so they never need an API key or the network.
+ * The language model behind the chatbot. The production binding calls GroqCloud
+ * (or Google Gemini with HABI_CHAT_PROVIDER=gemini); tests bind a fake so they
+ * never need an API key or the network.
  */
 interface ChatModel
 {

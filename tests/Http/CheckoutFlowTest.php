@@ -96,7 +96,7 @@ final class CheckoutFlowTest extends HttpTestCase
             ->where('cart.count', 2)
             ->where('cart.lines.0.product_id', 1)
             ->where('toast.error', false)
-            ->where('toast.text', fn (string $text) => str_contains($text, 'Sinag Tote')));
+            ->where('toast.text', fn (string $text) => str_contains($text, 'Lakapati Buslo')));
 
         $this->visit('POST', '/cart/add', ['product_id' => 999, 'quantity' => 1]);
         $this->visit('GET', '/cart')->assertInertia(fn (Page $page) => $page

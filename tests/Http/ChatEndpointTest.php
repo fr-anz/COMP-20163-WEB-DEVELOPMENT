@@ -24,19 +24,19 @@ final class ChatEndpointTest extends HttpTestCase
 
     public function testAnswersWithSourcesAndKeepsTheConversationInTheSession(): void
     {
-        $response = $this->postJson('/api/chat', ['message' => 'Tell me about the Sinag Tote']);
+        $response = $this->postJson('/api/chat', ['message' => 'Tell me about the Lakapati Buslo']);
 
         $response->assertOk()
-            ->assertJsonPath('answer', 'Sinag is woven from buri.')
-            ->assertJsonFragment(['title' => 'Sinag Tote', 'url' => '/product/sinag-tote']);
+            ->assertJsonPath('answer', 'Lakapati is woven from buri.')
+            ->assertJsonFragment(['title' => 'Lakapati Buslo', 'url' => '/product/lakapati-buslo']);
         $response->assertSessionHas('chat_history', [
-            ['role' => 'user', 'content' => 'Tell me about the Sinag Tote'],
-            ['role' => 'assistant', 'content' => 'Sinag is woven from buri.'],
+            ['role' => 'user', 'content' => 'Tell me about the Lakapati Buslo'],
+            ['role' => 'assistant', 'content' => 'Lakapati is woven from buri.'],
         ]);
 
         $this->postJson('/api/chat', ['message' => 'And the price?'])->assertOk();
         $messages = $this->model->calls[1]['messages'];
-        self::assertSame('Tell me about the Sinag Tote', $messages[0]['content']);
+        self::assertSame('Tell me about the Lakapati Buslo', $messages[0]['content']);
         self::assertSame('assistant', $messages[1]['role']);
 
         $this->postJson('/api/chat/reset')->assertOk()->assertSessionMissing('chat_history');

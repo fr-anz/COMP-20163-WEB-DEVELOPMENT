@@ -363,6 +363,14 @@ final class OrderTransitionTest extends IsolatedDatabaseTestCase
         self::assertSame(3, $summary['by_status']['pending']);
         self::assertSame(1, $summary['by_status']['rejected']);
         self::assertSame(0, $summary['by_status']['delivered']);
+        self::assertCount(7, $summary['sales_week'], 'One entry per day for the last seven days, today last.');
+        self::assertSame(
+            ['date' => gmdate('Y-m-d'), 'orders' => 2, 'total_centavos' => $today],
+            $summary['sales_week'][6],
+            'Today counts sales only, not the rejected order.'
+        );
+        self::assertSame(gmdate('Y-m-d', strtotime('-6 days')), $summary['sales_week'][0]['date']);
+        self::assertSame(0, array_sum(array_column(array_slice($summary['sales_week'], 0, 6), 'orders')), 'The 2020 order is outside the week.');
     }
 
     /**

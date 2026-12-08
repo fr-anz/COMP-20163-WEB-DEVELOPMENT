@@ -8,7 +8,7 @@
     $props = $page['props'] ?? [];
     $meta = is_array($props['meta'] ?? null) ? $props['meta'] : [];
     $appName = config('app.name');
-    $title = $meta['title'] ?? $appName . ' — ' . __('meta.tagline');
+    $title = $meta['title'] ?? $appName . ' - ' . __('meta.tagline');
     $description = $meta['description'] ?? __('meta.description');
     $canonical = url()->current();
     $image = url($meta['image'] ?? '/assets/img/og-habi.png');
@@ -36,7 +36,7 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     @endif
-    <meta property="og:image:alt" content="{{ $appName }} — {{ __('meta.tagline') }}">
+    <meta property="og:image:alt" content="{{ $appName }} - {{ __('meta.tagline') }}">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
     @if ($component === 'Home' && !\Illuminate\Support\Facades\Vite::isRunningHot())

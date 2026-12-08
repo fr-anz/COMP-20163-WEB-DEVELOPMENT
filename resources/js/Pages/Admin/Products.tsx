@@ -161,7 +161,7 @@ function ProductDialog({ dialog, options, listQuery, close }: { dialog: NonNulla
             <Dialog
                 id="product-dialog"
                 title={product ? 'Edit product' : 'Add product'}
-                description={product ? `${product.name} · ${product.sku}` : 'New bag'}
+                description={product ? `${product.name} (${product.sku})` : 'New bag'}
                 closeHref={close}
                 wide
                 form={{ action: `${product ? `/admin/products/${product.id}` : '/admin/products'}${listQuery}` }}

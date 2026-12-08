@@ -19,10 +19,10 @@ final class BagModelsTest extends TestCase
 
     /** Shape-specific pivots the viewer animates when present. */
     private const PIVOTS = [
-        'lupa-satchel' => ['FlapPivot'],
-        'sinag-tote' => ['HandlePivot_Front', 'HandlePivot_Back'],
-        'maya-clutch' => ['HandlePivot_Front', 'HandlePivot_Back'],
-        'tala-sling' => [],
+        'habagat-tampipi' => ['FlapPivot'],
+        'lakapati-buslo' => ['HandlePivot_Front', 'HandlePivot_Back'],
+        'mayari-pitaka' => ['HandlePivot_Front', 'HandlePivot_Back'],
+        'tala-kalupi' => [],
     ];
 
     /** @return array<string, array{string}> */

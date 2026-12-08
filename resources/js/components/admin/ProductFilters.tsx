@@ -16,12 +16,12 @@ export default function ProductFilters({ action, q, stock, count }: { action: st
         <>
             <StaffForm action={action} method="get" role="search" onChangeSubmit className="mb-3 grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_200px] @2xl:items-end">
                 <div>
-                    <label htmlFor="filter-q" className="field-label">
-                        Filter by name
+                    <label htmlFor="filter-q" className="sr-only">
+                        Search products
                     </label>
                     <div className="relative">
                         <Icon name="search" size={20} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" />
-                        <input placeholder="e.g. Sinag or HBI-TOT" id="filter-q" className="input pl-10" type="search" name="q" defaultValue={q} />
+                        <input placeholder="Search by name or SKU" id="filter-q" className="input pl-10" type="search" name="q" defaultValue={q} />
                     </div>
                 </div>
                 <div>

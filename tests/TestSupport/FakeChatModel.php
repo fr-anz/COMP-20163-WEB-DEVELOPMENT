@@ -14,7 +14,7 @@ final class FakeChatModel implements ChatModel
     public array $calls = [];
 
     public function __construct(
-        private readonly string $answer = 'Sinag is woven from buri.',
+        private readonly string $answer = 'Lakapati is woven from buri.',
         private readonly bool $fail = false,
     ) {
     }

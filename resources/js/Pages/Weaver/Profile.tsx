@@ -30,7 +30,7 @@ export default function Profile({ weaver, values, errors, limits }: Props) {
                         <p className="field-label" id="f-photo-title">
                             Photo
                         </p>
-                        <ImagePicker name="photo" current={weaver.photo_path} currentAlt="Current profile photo" label="Upload photo" hint="JPG, PNG or WebP · up to 2 MB · 4:5" error={errors.photo} />
+                        <ImagePicker name="photo" current={weaver.photo_path} currentAlt="Current profile photo" label="Upload photo" hint="JPG, PNG or WebP, up to 2 MB, 4:5" error={errors.photo} />
                     </div>
                 </div>
                 <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-page px-5 py-3">

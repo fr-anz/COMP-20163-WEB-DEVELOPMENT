@@ -128,7 +128,7 @@ export default function OrderDetail({ order, groups, events, proof, actions, exp
                     <PaymentChip status={order.payment_status} />
                 </div>
                 <p className="mt-1 text-small text-ink-2">
-                    Placed {order.created_at.slice(0, 16)} UTC · last updated {order.updated_at.slice(0, 16)} UTC
+                    Placed {order.created_at.slice(0, 16)} UTC, last updated {order.updated_at.slice(0, 16)} UTC
                 </p>
             </div>
 
@@ -208,7 +208,7 @@ export default function OrderDetail({ order, groups, events, proof, actions, exp
                                             {label(event.field, event.new_value)}
                                             <span className="block text-caption text-ink-2">
                                                 {event.actor_role === 'admin' ? event.actor_email || 'Administrator' : event.actor_role === 'customer' ? 'Customer' : 'System'}
-                                                {event.note && ` · ${event.note}`}
+                                                {event.note && `: ${event.note}`}
                                             </span>
                                         </span>
                                     </li>
@@ -278,24 +278,23 @@ export default function OrderDetail({ order, groups, events, proof, actions, exp
                             <>
                                 <p>
                                     E-wallet or bank transfer
-                                    {proof && (
-                                        <>
-                                            {' '}
-                                            · reference <span className="font-mono">{proof.sender_reference}</span>
-                                        </>
-                                    )}
                                 </p>
+                                {proof && (
+                                    <p>
+                                        Reference <span className="font-mono">{proof.sender_reference}</span>
+                                    </p>
+                                )}
                                 {proof && (
                                     <>
                                         <a href={`${detail}/proof`} target="_blank" rel="noopener" className="mt-3 inline-flex overflow-hidden rounded-sm border border-line bg-page">
                                             <img src={`${detail}/proof`} alt={`Proof of payment for order ${order.order_number}`} width="80" height="96" className="block h-24 w-20 object-contain" />
                                         </a>
                                         <p className="mt-1 text-caption text-ink-2">
-                                            Uploaded {proof.uploaded_at.slice(0, 16)} UTC ·{' '}
+                                            Uploaded {proof.uploaded_at.slice(0, 16)} UTC.{' '}
                                             <a className="link" href={`${detail}/proof`} target="_blank" rel="noopener">
                                                 Open full size
                                             </a>
-                                            {proof.reviewed_at && ` · reviewed ${proof.reviewed_at.slice(0, 16)} UTC`}
+                                            {proof.reviewed_at && ` Reviewed ${proof.reviewed_at.slice(0, 16)} UTC.`}
                                         </p>
                                         {proof.review_note && <p className="mt-1 text-caption">Refused: {proof.review_note}</p>}
                                     </>

@@ -115,18 +115,18 @@ final class OrderEmailTest extends HttpTestCase
         $placed = (new OrderPlaced($order))->locale('fil');
         $placed->assertHasSubject(__('mail.placed.subject', ['number' => $number], 'fil'));
         $placed->assertSeeInHtml($number);
-        $placed->assertSeeInHtml('Sinag Tote');
+        $placed->assertSeeInHtml('Lakapati Buslo');
         $placed->assertSeeInHtml(url('/track'));
 
         $updated = new OrderUpdated(['status' => 'rejected'] + $order, 'status', 'rejected', 'Out of delivery area');
         $updated->assertSeeInHtml('accept your order');
         $updated->assertSeeInHtml('Out of delivery area');
         $updated->assertSeeInHtml($number);
-        $updated->assertDontSeeInHtml('Sinag Tote');
+        $updated->assertDontSeeInHtml('Lakapati Buslo');
         $updated->assertDontSeeInHtml(url('/track'));
 
         $shipped = new OrderUpdated(['status' => 'shipped'] + $order, 'status', 'shipped');
-        $shipped->assertSeeInHtml('Sinag Tote');
+        $shipped->assertSeeInHtml('Lakapati Buslo');
         $shipped->assertSeeInHtml(url('/track'));
     }
 }

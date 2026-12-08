@@ -48,7 +48,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     public function testCashOnDeliveryIsPendingUnpaidWithWeaverSnapshotsAndEvents(): void
     {
-        $product = $this->insertProduct('cod-1', 'Sinag Tote', 150000, 4);
+        $product = $this->insertProduct('cod-1', 'Lakapati Buslo', 150000, 4);
         $order = $this->place($product, 2, ['method' => 'cod'], 'key-cod');
 
         self::assertSame(
@@ -76,7 +76,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     public function testTransferStoresTheProofOnlyWithTheCommittedOrder(): void
     {
-        $product = $this->insertProduct('transfer-1', 'Lupa Satchel', 200000, 3);
+        $product = $this->insertProduct('transfer-1', 'Habagat Tampipi', 200000, 3);
         $staged = $this->proofs->stage($this->upload('png'));
         self::assertTrue($this->proofs->isStaged($staged));
         self::assertNull($this->proofs->locate($staged), 'A staged proof is not stored yet.');
@@ -106,7 +106,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     public function testTransferWithoutAStagedProofOrSenderReferencePlacesNothing(): void
     {
-        $product = $this->insertProduct('transfer-2', 'Tala Sling', 90000, 3);
+        $product = $this->insertProduct('transfer-2', 'Tala Kalupi', 90000, 3);
         $staged = $this->proofs->stage($this->upload('jpeg'));
         $attempts = [
             ['method' => 'transfer', 'sender_reference' => 'REF-1'],
@@ -131,7 +131,7 @@ final class PlacementV2Test extends IsolatedDatabaseTestCase
 
     public function testTransferRollbackRemovesTheStoredCopyAndKeepsTheStagedProofForRetry(): void
     {
-        $product = $this->insertProduct('transfer-3', 'Maya Clutch', 50000, 2);
+        $product = $this->insertProduct('transfer-3', 'Mayari Pitaka', 50000, 2);
         $staged = $this->proofs->stage($this->upload('webp'));
         $payment = ['method' => 'transfer', 'proof' => $staged, 'sender_reference' => 'BDO-1'];
         $this->database()->exec(

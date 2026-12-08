@@ -110,7 +110,7 @@ export default function Inventory({ products, q, stock, list_query, reasons, dia
                     <caption className="sr-only">Inventory</caption>
                     <thead>
                         <tr>
-                            {['Product', 'On hand', 'Status'].map((heading) => (
+                            {['Product', 'In stock', 'Low-stock alert', 'Status'].map((heading) => (
                                 <Th key={heading}>{heading}</Th>
                             ))}
                             <Th>
@@ -123,19 +123,8 @@ export default function Inventory({ products, q, stock, list_query, reasons, dia
                             products.map((product) => (
                                 <tr key={product.id} className="hover:bg-page">
                                     <td className={`${td} font-semibold`}>{product.name}</td>
-                                    <td className={td}>
-                                        <div className="flex items-center gap-2">
-                                            <span className="w-6 text-right text-small font-semibold tabular-nums">{product.stock}</span>
-                                            <span className="relative h-1.5 w-16 overflow-hidden rounded-sm bg-inset" aria-hidden="true">
-                                                {product.stock > 0 && (
-                                                    <span
-                                                        className={`absolute inset-y-0 left-0 ${product.stock <= product.low_stock_threshold ? 'bg-warning' : 'bg-success'}`}
-                                                        style={{ width: `${Math.min(100, product.stock * 5)}%` }}
-                                                    />
-                                                )}
-                                            </span>
-                                        </div>
-                                    </td>
+                                    <td className={`${td} font-semibold tabular-nums`}>{product.stock}</td>
+                                    <td className={`${td} text-ink-2 tabular-nums`}>At {product.low_stock_threshold} or fewer</td>
                                     <td className={td}>
                                         <StockChip product={product} />
                                     </td>
@@ -149,7 +138,7 @@ export default function Inventory({ products, q, stock, list_query, reasons, dia
                             ))
                         ) : (
                             <tr>
-                                <td colSpan={4} className="px-3 py-2.5 text-ink-2">
+                                <td colSpan={5} className="px-3 py-2.5 text-ink-2">
                                     No products match these filters.{' '}
                                     <Link className="link" href="/admin/inventory">
                                         Show all products

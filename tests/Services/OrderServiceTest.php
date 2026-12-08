@@ -30,8 +30,8 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
 
     public function testPlacesMultiLinePaidOrderWithSnapshotsFeesAndAudit(): void
     {
-        $tote = $this->createProduct('tote-a', 'Sinag Tote', 150000, 10);
-        $clutch = $this->createProduct('clutch-a', 'Maya Clutch', 25000, 5);
+        $tote = $this->createProduct('tote-a', 'Lakapati Buslo', 150000, 10);
+        $clutch = $this->createProduct('clutch-a', 'Mayari Pitaka', 25000, 5);
 
         $order = $this->orders->placeOrder(
             [
@@ -63,7 +63,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
 
         self::assertCount(2, $order['items']);
         self::assertSame(
-            ['Sinag Tote', 'Maya Clutch'],
+            ['Lakapati Buslo', 'Mayari Pitaka'],
             array_column($order['items'], 'name_snapshot')
         );
         self::assertSame([150000, 25000], array_column($order['items'], 'price_centavos'));
@@ -79,7 +79,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
     public function testRollsBackEveryLineWhenALaterLineFails(): void
     {
         $available = $this->createProduct('tote-b', 'Alon Tote', 100000, 10);
-        $scarce = $this->createProduct('sling-b', 'Tala Sling', 200000, 1);
+        $scarce = $this->createProduct('sling-b', 'Tala Kalupi', 200000, 1);
 
         try {
             $this->orders->placeOrder(
@@ -132,7 +132,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
 
     public function testRejectsAChangedPriceAndPlacesNothing(): void
     {
-        $product = $this->createProduct('tote-c', 'Lupa Satchel', 100000, 10);
+        $product = $this->createProduct('tote-c', 'Habagat Tampipi', 100000, 10);
 
         try {
             $this->orders->placeOrder(
@@ -254,7 +254,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
 
     public function testOrderNumbersUseTheDailyFourDigitSequence(): void
     {
-        $product = $this->createProduct('tote-i', 'Maya Clutch', 100000, 10);
+        $product = $this->createProduct('tote-i', 'Mayari Pitaka', 100000, 10);
         $lines = [['product_id' => $product, 'quantity' => 1, 'price_centavos' => 100000]];
 
         $first = $this->orders->placeOrder($lines, $this->shipping(), $this->payment(), 'key-seq-1');
@@ -267,7 +267,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
 
     public function testLookupsReturnItemSnapshotsAndNullForUnknowns(): void
     {
-        $product = $this->createProduct('tote-j', 'Sinag Tote', 100000, 10);
+        $product = $this->createProduct('tote-j', 'Lakapati Buslo', 100000, 10);
         $order = $this->orders->placeOrder(
             [['product_id' => $product, 'quantity' => 2, 'price_centavos' => 100000]],
             $this->shipping(),
@@ -279,7 +279,7 @@ final class OrderServiceTest extends IsolatedDatabaseTestCase
         self::assertNotNull($byNumber);
         self::assertSame($order['id'], $byNumber['id']);
         self::assertCount(1, $byNumber['items']);
-        self::assertSame('Sinag Tote', $byNumber['items'][0]['name_snapshot']);
+        self::assertSame('Lakapati Buslo', $byNumber['items'][0]['name_snapshot']);
 
         $byKey = $this->orders->findByKey('key-lookup');
         self::assertNotNull($byKey);

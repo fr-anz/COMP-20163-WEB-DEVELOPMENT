@@ -59,7 +59,7 @@ export default function Products({ products, dialog, listing_labels, options }: 
                                                 <span className="font-semibold">
                                                     {product.name}
                                                     <span className="block text-caption font-normal text-ink-2">
-                                                        {product.category} · {options.fibers[product.fiber] ?? product.fiber}
+                                                        {product.category}, {options.fibers[product.fiber] ?? product.fiber}
                                                     </span>
                                                 </span>
                                             </div>
@@ -124,7 +124,7 @@ function BagDialog({ dialog, labels, options }: { dialog: NonNullable<DialogStat
         <Dialog
             id="product-dialog"
             title={locked && product ? product.name : product ? 'Edit bag' : 'Add bag'}
-            description={product ? `${product.name} · ${labels[product.listing_status] ?? product.listing_status}` : 'New bags are reviewed by Habi before they appear in the shop.'}
+            description={product ? `${product.name} (${labels[product.listing_status] ?? product.listing_status})` : 'New bags are reviewed by Habi before they appear in the shop.'}
             closeHref="/weaver/products"
             wide
             form={{ action: product ? `/weaver/products/${product.id}` : '/weaver/products' }}
