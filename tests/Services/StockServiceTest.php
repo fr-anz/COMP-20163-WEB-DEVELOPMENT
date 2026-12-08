@@ -162,13 +162,15 @@ final class StockServiceTest extends IsolatedDatabaseTestCase
         self::assertSame([-2, 5], array_column($onlyFirst['entries'], 'change'));
 
         self::assertSame(
-            'Order H-20260101-0001 cancelled — stock restored',
+            'Order H-20260101-0001 cancelled, items put back',
             StockService::describeReason('order_cancelled: H-20260101-0001')
         );
-        self::assertSame(
-            'Initial stock (new product)',
-            StockService::describeReason('initial_stock')
-        );
+        self::assertSame('Starting stock for a new product', StockService::describeReason('initial_stock'));
+        self::assertSame('Sold in a customer order', StockService::describeReason('order_placed'));
+
+        $this->database()->prepare("INSERT INTO stock_audit (product_id, old_stock, new_stock, reason) VALUES (?, 13, 12, 'order_placed')")
+            ->execute([$first]);
+        self::assertSame('Customer checkout', $this->stock->audit(1, $first)['entries'][0]['actor'], 'Rows without a staff actor come from checkout.');
     }
 
     private function createProduct(string $sku, string $name, int $stock): int

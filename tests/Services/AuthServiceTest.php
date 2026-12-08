@@ -152,7 +152,7 @@ final class AuthServiceTest extends IsolatedDatabaseTestCase
                 ['former@weavers.test', 'tikog-secret'],
                 ['lita@weavers.test', 'wrong'],
                 [self::EMAIL, self::PASSWORD],
-                ['nena-quezon@weavers.invalid', '!'],
+                ['elena-bolinao@weavers.invalid', '!'],
             ] as [$email, $password]
         ) {
             self::assertSame(

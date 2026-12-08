@@ -42,7 +42,7 @@ final class StorefrontController
 
         return Inertia::render('Home', [
             'meta' => Meta::page(
-                config('app.name') . ' — ' . __('home.title'),
+                config('app.name') . ' - ' . __('home.title'),
                 __('home.description'),
                 full: true,
             ),

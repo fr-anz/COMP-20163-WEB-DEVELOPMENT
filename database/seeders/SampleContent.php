@@ -6,8 +6,9 @@ namespace Database\Seeders;
 
 /**
  * Weavers, journal articles and bank-transfer accounts seeded on a fresh
- * install (N7, PRD §2, §8, §10). Every weaver is fictional: an invented first
- * name, no real person's name, photo or likeness. Weavers cannot sign in until
+ * install (N7, PRD §2, §8, §10). Every weaver is fictional: a sample name from
+ * the reviewed dataset (docs/additions/habi_dataset_base_updated.md), not a
+ * verified person, with no real photo or likeness. Weavers cannot sign in until
  * an administrator sets credentials (their password hash is unusable).
  *
  * Stories and article bodies describe real craft traditions and are written
@@ -27,79 +28,81 @@ final class SampleContent
     {
         return [
             [
-                'slug' => 'nena-quezon',
-                'email' => 'nena-quezon@weavers.invalid',
-                'display_name' => 'Nena',
-                'community' => 'Sampaloc, Quezon',
-                'region' => 'CALABARZON (Region IV-A)',
+                'slug' => 'elena-bolinao',
+                'email' => 'elena-bolinao@weavers.invalid',
+                'display_name' => 'Manang Elena Macaraeg',
+                'community' => 'Bolinao, Pangasinan',
+                'region' => 'Ilocos Region (Region I)',
                 'fibers' => 'buri',
                 'techniques' => 'Checker plaiting',
                 'story' => self::prose(<<<'TXT'
-                    Nena weaves buri in Sampaloc, Quezon, a hill town between Lucban and Mauban
-                    where buri, called buli locally, has long been woven into baskets, hats, bags,
-                    wallets and tampipi cases.
+                    Manang Elena weaves buri in Bolinao, Pangasinan. Buri is a large fan palm
+                    found in many parts of the Philippines, and besides strips from its leaves it
+                    gives raffia and buntal, a fine fiber from the leaf stalk used in hats.
 
-                    Most of her work happens before the first row. The leaves are harvested,
-                    stripped, dried in the sun, boiled, dried again and flattened, then cut into
-                    even strips. Colouring takes about half an hour, and a leaf is usually ready
-                    to weave within a week of harvest.
+                    Most of her work happens before the first row. She uses young leaves that have
+                    not yet opened, separates and cleans the leaflets, boils them to lighten them,
+                    washes them and dries them in the sun until they are pale and flexible, then
+                    cuts them into strips of an even width: wider for sturdy bags, narrower for
+                    finer work.
 
-                    Nena plaits in a close checker, crossing strips over and under at right angles
-                    until the body of a tote holds its own shape. A handbag is a full day of
-                    steady paglala.
+                    Manang Elena plaits in a simple over-one, under-one checker, the weave that
+                    gives a buri bag its clean look and lets it hold its own shape.
                     TXT),
             ],
             [
                 'slug' => 'rosa-basey',
                 'email' => 'rosa-basey@weavers.invalid',
-                'display_name' => 'Rosa',
+                'display_name' => 'Aling Rosa Reyes',
                 'community' => 'Basey, Samar',
                 'region' => 'Eastern Visayas (Region VIII)',
                 'fibers' => 'tikog',
                 'techniques' => 'Banig plaiting',
                 'story' => self::prose(<<<'TXT'
-                    Rosa plaits tikog in Basey, Samar, the town known as the banig capital of the
-                    Philippines, where women have long woven this native sedge into sleeping mats.
+                    Aling Rosa plaits tikog in Basey, Samar, the town known as the banig capital of
+                    the Philippines, where women have long woven this native sedge into sleeping
+                    mats.
 
                     Tikog in Basey is grown in the town's own fields and pulled stalk by stalk
                     rather than cut. The stalks are dried in the sun, boiled in dye, dried again
                     and pressed flat before they are fine enough to plait.
 
-                    Rosa works in the banig tradition, building colour into the plait itself. The
-                    same skill that patterns a mat gives a satchel its firm, even walls.
+                    Aling Rosa works in the banig tradition, building colour into the plait itself.
+                    The same skill that patterns a mat gives a satchel its firm, even walls.
                     TXT),
             ],
             [
-                'slug' => 'lorna-catanduanes',
-                'email' => 'lorna-catanduanes@weavers.invalid',
-                'display_name' => 'Lorna',
-                'community' => 'Catanduanes',
+                'slug' => 'lourdes-albay',
+                'email' => 'lourdes-albay@weavers.invalid',
+                'display_name' => 'Nanay Lourdes Abella',
+                'community' => 'Albay',
                 'region' => 'Bicol Region (Region V)',
                 'fibers' => 'abaca',
                 'techniques' => 'Handloom weaving',
                 'story' => self::prose(<<<'TXT'
-                    Lorna weaves abaca on Catanduanes, the island province declared by law the
-                    Abaca Capital of the Philippines as the country's biggest producer of the
-                    fiber.
+                    Nanay Lourdes weaves abaca in Albay, in Bicol, one of the regions known for the
+                    fiber. Abaca is a native relative of the banana, known around the world as
+                    Manila hemp, and the Philippines is its leading producer.
 
-                    Abaca fiber comes from the outer layer of the plant's leafsheath, which is
-                    pulled under a knife to strip the fiber clean and then dried. Good fiber is
-                    long and strong, which suits it to the loom.
+                    The fiber comes from the layered leaf sheaths of the stalk. After a mature
+                    stalk is cut, the outer strip of each sheath is separated, a step called
+                    tuxying, then pulled under a blade to scrape away the pulp and dried. The clean
+                    fiber is sorted by colour, texture and quality.
 
-                    Lorna weaves on a handloom, the craft now taught in the province's new abaca
-                    weaving workshops, setting stripes of colour into the cloth as it grows.
+                    Nanay Lourdes joins the fibers into long threads and weaves them on a handloom,
+                    setting colour into the cloth as it grows.
                     TXT),
             ],
             [
-                'slug' => 'carmen-luisiana',
-                'email' => 'carmen-luisiana@weavers.invalid',
-                'display_name' => 'Carmen',
+                'slug' => 'maricel-luisiana',
+                'email' => 'maricel-luisiana@weavers.invalid',
+                'display_name' => 'Ate Maricel Dizon',
                 'community' => 'Luisiana, Laguna',
                 'region' => 'CALABARZON (Region IV-A)',
                 'fibers' => 'pandan',
                 'techniques' => 'Pattern plaiting',
                 'story' => self::prose(<<<'TXT'
-                    Carmen plaits pandan in Luisiana, Laguna, a town where sun-drying pandan
+                    Ate Maricel plaits pandan in Luisiana, Laguna, a town where sun-drying pandan
                     leaves are a common sight in the streets and where weavers make bayong,
                     banig mats and bags at home.
 
@@ -107,8 +110,9 @@ final class SampleContent
                     dried in the sun before they are plaited, slow preparation that decides how
                     fine the finished weave can be.
 
-                    Carmen works small, patterned pieces, plaiting coloured strips into a motif
-                    as she goes so that the design is part of the weave rather than painted on.
+                    Ate Maricel works small, patterned pieces, plaiting coloured strips into a
+                    motif as she goes so that the design is part of the weave rather than painted
+                    on.
                     TXT),
             ],
         ];

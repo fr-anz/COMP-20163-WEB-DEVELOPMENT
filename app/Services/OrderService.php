@@ -320,12 +320,14 @@ final class OrderService
     }
 
     /**
-     * Dashboard order and sales summaries (R18) and the five most recent
-     * orders. Sales are order totals (items plus shipping) of every order
-     * that is not rejected or cancelled, by UTC placement date.
+     * Dashboard order and sales summaries (R18), daily sales for the last
+     * seven days (oldest first) and the five most recent orders. Sales are
+     * order totals (items plus shipping) of every order that is not rejected
+     * or cancelled, by UTC placement date.
      *
      * @return array{to_fulfil: int, today: int, to_confirm: int, payments_to_verify: int, sales_today: int,
-     *     sales_month: int, sales_total: int, by_status: array<string, int>, recent: list<array<string, mixed>>}
+     *     sales_month: int, sales_total: int, by_status: array<string, int>, recent: list<array<string, mixed>>,
+     *     sales_week: list<array{date: string, orders: int, total_centavos: int}>}
      */
     public function adminSummary(): array
     {
@@ -349,11 +351,24 @@ final class OrderService
             $byStatus[(string) $row['status']] = (int) $row['n'];
         }
         $recent = $this->pdo->query(
-            'SELECT order_number, status, payment_method, payment_status, shipping_region, total_centavos, created_at
+            'SELECT order_number, customer_name, status, payment_method, payment_status, shipping_region, total_centavos, created_at
              FROM orders ORDER BY created_at DESC, id DESC LIMIT 5'
         )->fetchAll();
+        $days = [];
+        foreach ($this->pdo->query(
+            "SELECT date(created_at) AS day, COUNT(*) AS orders, SUM(total_centavos) AS total
+             FROM orders WHERE status NOT IN ('rejected', 'cancelled') AND date(created_at) > date('now', '-7 days')
+             GROUP BY day"
+        )->fetchAll() as $row) {
+            $days[(string) $row['day']] = $row;
+        }
+        $week = [];
+        for ($ago = 6; $ago >= 0; $ago--) {
+            $day = gmdate('Y-m-d', strtotime("-{$ago} days"));
+            $week[] = ['date' => $day, 'orders' => (int) ($days[$day]['orders'] ?? 0), 'total_centavos' => (int) ($days[$day]['total'] ?? 0)];
+        }
 
-        $summary = ['by_status' => $byStatus, 'recent' => $recent];
+        $summary = ['by_status' => $byStatus, 'recent' => $recent, 'sales_week' => $week];
         $keys = ['to_fulfil', 'today', 'to_confirm', 'payments_to_verify', 'sales_today', 'sales_month', 'sales_total'];
         foreach ($keys as $key) {
             $summary[$key] = (int) $counts[$key];

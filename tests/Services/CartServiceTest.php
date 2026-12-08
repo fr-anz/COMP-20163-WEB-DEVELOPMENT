@@ -33,7 +33,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testAddClampsToLiveStockWithIntegerTotals(): void
     {
-        $id = $this->productId('sinag-tote');
+        $id = $this->productId('lakapati-buslo');
         $price = $this->priceOf($id);
         $this->setStock($id, 3);
 
@@ -52,7 +52,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testRepeatedAddCapsExistingPlusRequestedAtStock(): void
     {
-        $id = $this->productId('tala-sling');
+        $id = $this->productId('tala-kalupi');
         $this->setStock($id, 4);
 
         self::assertTrue($this->cart->add($id, 2)['ok']);
@@ -66,7 +66,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testZeroQuantityAddIsRejectedWithoutMutating(): void
     {
-        $id = $this->productId('tala-sling');
+        $id = $this->productId('tala-kalupi');
 
         $result = $this->cart->add($id, 0);
 
@@ -77,7 +77,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testNegativeQuantityAddIsRejected(): void
     {
-        $id = $this->productId('tala-sling');
+        $id = $this->productId('tala-kalupi');
 
         $result = $this->cart->add($id, -2);
 
@@ -88,14 +88,14 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testAddOfUnknownInactiveOrSoldOutProductFails(): void
     {
-        $soldOut = $this->productId('maya-clutch');
+        $soldOut = $this->productId('mayari-pitaka');
         $this->setStock($soldOut, 0);
 
         $soldOutResult = $this->cart->add($soldOut, 1);
         self::assertFalse($soldOutResult['ok']);
         self::assertSame(400, $soldOutResult['status']);
 
-        $inactive = $this->productId('sinag-tote');
+        $inactive = $this->productId('lakapati-buslo');
         $this->setInactive($inactive);
         $inactiveResult = $this->cart->add($inactive, 1);
         self::assertFalse($inactiveResult['ok']);
@@ -110,7 +110,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testHugeRequestedQuantityIsClampedWithoutOverflow(): void
     {
-        $id = $this->productId('tala-sling');
+        $id = $this->productId('tala-kalupi');
         $this->setStock($id, 2);
 
         self::assertTrue($this->cart->add($id, CartService::parseQuantity('999999999'))['ok']);
@@ -120,7 +120,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testUpdateToZeroRemovesTheLine(): void
     {
-        $id = $this->productId('maya-clutch');
+        $id = $this->productId('mayari-pitaka');
         $this->cart->add($id, 2);
 
         $result = $this->cart->update($id, 0);
@@ -133,7 +133,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testUpdateOfMissingLineIsRejected(): void
     {
-        $id = $this->productId('maya-clutch');
+        $id = $this->productId('mayari-pitaka');
 
         $result = $this->cart->update($id, 1);
 
@@ -143,10 +143,10 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testRemoveDropsTheLineAndUnknownRemovalIsRejected(): void
     {
-        $id = $this->productId('lupa-satchel');
+        $id = $this->productId('habagat-tampipi');
         $this->cart->add($id, 1);
 
-        $missing = $this->cart->remove($this->productId('tala-sling'));
+        $missing = $this->cart->remove($this->productId('tala-kalupi'));
         self::assertFalse($missing['ok']);
         self::assertSame(404, $missing['status']);
 
@@ -157,7 +157,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testStockDropClampsQuantityWithPersistentNotice(): void
     {
-        $id = $this->productId('tala-sling');
+        $id = $this->productId('tala-kalupi');
         $this->setStock($id, 5);
         $this->cart->add($id, 4);
 
@@ -176,7 +176,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testOverstockAddLeavesAPersistentClampNotice(): void
     {
-        $id = $this->productId('lupa-satchel');
+        $id = $this->productId('habagat-tampipi');
         $this->setStock($id, 3);
 
         self::assertTrue($this->cart->add($id, 5)['ok']);
@@ -192,10 +192,10 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testSoldOutInactiveAndDeletedProductsAreRemovedWithNotices(): void
     {
-        $soldOut = $this->productId('sinag-tote');
-        $inactive = $this->productId('tala-sling');
-        $deleted = $this->productId('lupa-satchel');
-        $healthy = $this->productId('maya-clutch');
+        $soldOut = $this->productId('lakapati-buslo');
+        $inactive = $this->productId('tala-kalupi');
+        $deleted = $this->productId('habagat-tampipi');
+        $healthy = $this->productId('mayari-pitaka');
         $this->cart->add($soldOut, 1);
         $this->cart->add($inactive, 1);
         $this->cart->add($deleted, 1);
@@ -226,7 +226,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testCartStatePersistsAcrossServiceInstancesOnTheSameSession(): void
     {
-        $id = $this->productId('sinag-tote');
+        $id = $this->productId('lakapati-buslo');
         $this->cart->add($id, 2);
 
         $sameSession = new CartService($this->database(), $this->session);
@@ -238,7 +238,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testCartStateDoesNotLeakIntoAFreshSession(): void
     {
-        $id = $this->productId('sinag-tote');
+        $id = $this->productId('lakapati-buslo');
         $this->cart->add($id, 2);
 
         $fresh = new CartService($this->database(), Sessions::fresh());
@@ -269,7 +269,7 @@ final class CartServiceTest extends IsolatedDatabaseTestCase
 
     public function testTransientMessageIsConsumedExactlyOnce(): void
     {
-        $id = $this->productId('tala-sling');
+        $id = $this->productId('tala-kalupi');
         $result = $this->cart->add($id, 1);
 
         $this->cart->setMessage((string) $result['message']);

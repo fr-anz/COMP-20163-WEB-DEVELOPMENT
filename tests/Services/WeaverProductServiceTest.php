@@ -43,7 +43,7 @@ final class WeaverProductServiceTest extends IsolatedDatabaseTestCase
         ], true);
         self::assertSame([], $result['errors']);
 
-        $id = $this->products->create($this->lita, $result['values'], '/assets/img/products/sinag-tote.svg');
+        $id = $this->products->create($this->lita, $result['values'], '/assets/img/products/lakapati-buslo.svg');
 
         $row = $this->database()->query('SELECT * FROM products WHERE id = ' . $id)->fetch();
         self::assertSame('pending_review', $row['listing_status']);

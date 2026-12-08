@@ -47,7 +47,7 @@ export default function Earnings({ earnings }: { earnings: Earnings }) {
                 <div className={card}>
                     <p className="text-caption font-medium text-ink-2">Your share</p>
                     <p className={big}>{earnings.share_percent}%</p>
-                    <p className="mt-1.5 text-caption text-ink-2">No commission · shipping excluded</p>
+                    <p className="mt-1.5 text-caption text-ink-2">No commission, shipping excluded</p>
                 </div>
             </div>
             <section aria-labelledby="lines-h" className="mt-6 min-w-0">

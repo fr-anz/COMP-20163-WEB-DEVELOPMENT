@@ -25,7 +25,7 @@ export default function ImagePicker({
     thumbClass = 'h-16 w-[52px]',
     showEmptyThumb = true,
     label = 'Upload image',
-    hint = 'JPG, PNG or WebP · up to 2 MB · 4:5, neutral background',
+    hint = 'JPG, PNG or WebP, up to 2 MB, 4:5 on a neutral background',
     error,
 }: Props) {
     const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);

@@ -6,7 +6,7 @@ namespace App\Services\Chat;
 
 /**
  * Keyword retrieval (BM25) over the knowledge base. Habi's grounding text is
- * a few dozen short documents in English and Filipino, so an in-memory index
+ * under a hundred short documents in English and Filipino, so an in-memory index
  * built per request is fast and needs no embedding service or vector store.
  */
 final class Retriever
@@ -21,6 +21,13 @@ final class Retriever
         'in', 'is', 'it', 'me', 'my', 'of', 'on', 'or', 'our', 'so', 'that', 'the', 'this', 'to', 'what', 'when',
         'where', 'which', 'who', 'why', 'with', 'you', 'your', 'ako', 'ang', 'ano', 'ba', 'dito', 'ito', 'ko',
         'mga', 'na', 'ng', 'nga', 'po', 'sa', 'si', 'yung',
+    ];
+
+    /** Words visitors use that the guide spells differently, mapped to the guide's word. */
+    private const SYNONYMS = [
+        'tagalog' => 'filipino', 'paymaya' => 'wallet', 'ewallet' => 'wallet',
+        'panregalo' => 'regalo', 'pangregalo' => 'regalo', 'tindahan' => 'store',
+        'type' => 'category', 'types' => 'category', 'kind' => 'category', 'kinds' => 'category', 'klase' => 'category',
     ];
 
     /**
@@ -74,8 +81,12 @@ final class Retriever
     }
 
     /**
-     * Lower-cased words without stopwords, with a plural "s" dropped so
-     * "totes" matches "tote".
+     * Lower-cased words without stopwords, mapped through SYNONYMS, with
+     * common English endings dropped so "totes" matches "tote" and "caring"
+     * matches "care": a plural "ies" (to "y") or "s", then "ing" or "ed", then
+     * a final "e".
+     * Documents and questions go through the same steps, so a Filipino word
+     * that loses an ending still matches itself.
      *
      * @return list<string>
      */
@@ -87,7 +98,18 @@ final class Retriever
             if (mb_strlen($word) < 2 || in_array($word, self::STOPWORDS, true)) {
                 continue;
             }
-            if (mb_strlen($word) > 3 && str_ends_with($word, 's') && !str_ends_with($word, 'ss')) {
+            $word = self::SYNONYMS[$word] ?? $word;
+            if (mb_strlen($word) > 4 && str_ends_with($word, 'ies')) {
+                $word = mb_substr($word, 0, -3) . 'y';
+            } elseif (mb_strlen($word) > 3 && str_ends_with($word, 's') && !str_ends_with($word, 'ss')) {
+                $word = mb_substr($word, 0, -1);
+            }
+            if (mb_strlen($word) > 5 && str_ends_with($word, 'ing')) {
+                $word = mb_substr($word, 0, -3);
+            } elseif (mb_strlen($word) > 4 && str_ends_with($word, 'ed')) {
+                $word = mb_substr($word, 0, -2);
+            }
+            if (mb_strlen($word) > 3 && str_ends_with($word, 'e')) {
                 $word = mb_substr($word, 0, -1);
             }
             $tokens[] = $word;

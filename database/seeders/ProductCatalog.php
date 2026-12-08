@@ -30,32 +30,33 @@ final class ProductCatalog
         return [
             [
                 'sku' => 'HBI-TOT-001',
-                'slug' => 'sinag-tote',
-                'name' => 'Sinag Tote',
+                'slug' => 'lakapati-buslo',
+                'name' => 'Lakapati Buslo',
                 'category' => 'Tote',
-                'weaver' => 'nena-quezon',
+                'weaver' => 'elena-bolinao',
                 'fiber' => 'buri',
                 'technique' => 'Checker plaiting',
                 'story' => SampleContent::prose(<<<'TXT'
-                    Nena plaits the Sinag Tote in Sampaloc, Quezon, from buri palm leaf that is
-                    stripped, sun-dried, boiled and flattened before it is cut into strips. The
-                    two-tone checker is the over-under plait of the market bayong, with the
-                    coloured mosaic bands worked in as the body rises.
+                    Manang Elena plaits the Lakapati Buslo in Bolinao, Pangasinan, from young buri
+                    leaves gathered before they open. The leaflets are cleaned, boiled to lighten
+                    them, washed and dried in the sun until pale and flexible, then cut into broad
+                    strips of an even width for a sturdy bag.
 
-                    Buri leaves are prized for their strength, and the close checker gives the
-                    tote firm sides for a full morning-market load.
+                    Lakapati is a deity of fertility and farming in old Tagalog belief, and buslo
+                    means a basket. The over-one, under-one checker gives the roomiest bag in the
+                    collection firm sides for a full market load.
                     TXT),
-                'description' => 'A roomy morning-market tote in a two-tone checker of buri strips, '
-                    . 'with mosaic bands of rust, gold, green and blue.',
+                'description' => 'The roomiest bag in the collection: a buri tote in a two-tone checker with '
+                    . 'mosaic bands of rust, gold, green and blue, for market days, errands, school, work and the beach.',
                 'materials' => 'Buri palm strips, cotton lining',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 165000,
                 'stock' => 12,
                 'low_stock_threshold' => 3,
-                'dimensions' => ['width' => 38, 'height' => 34, 'depth' => 14],
+                'dimensions' => ['width' => 33, 'height' => 29, 'depth' => 10],
                 'three_config' => [
                     'shape' => 'tote',
-                    'dimensions' => ['width' => 38, 'height' => 34, 'depth' => 14],
+                    'dimensions' => ['width' => 33, 'height' => 29, 'depth' => 10],
                     'colors' => [
                         'body' => '#C9A877', 'trim' => '#B08F62', 'lining' => '#F3E7D3',
                         'handle' => '#B08F62', 'handle_secondary' => '#C9A877',
@@ -77,29 +78,32 @@ final class ProductCatalog
             ],
             [
                 'sku' => 'HBI-SAT-001',
-                'slug' => 'lupa-satchel',
-                'name' => 'Lupa Satchel',
+                'slug' => 'habagat-tampipi',
+                'name' => 'Habagat Tampipi',
                 'category' => 'Satchel',
                 'weaver' => 'rosa-basey',
                 'fiber' => 'tikog',
                 'technique' => 'Banig plaiting',
                 'story' => SampleContent::prose(<<<'TXT'
-                    Rosa plaits the Lupa Satchel in Basey, Samar, known as the banig capital of
-                    the Philippines, from tikog grown in the town, pulled by hand, dyed and pressed
-                    flat. The fine checker and the green, gold and cream bands come from the same
-                    plaiting tradition as Basey's patterned mats.
+                    Aling Rosa plaits the Habagat Tampipi in Basey, Samar, known as the banig
+                    capital of the Philippines, from tikog stalks that are pulled by hand, dried in
+                    the sun, dyed and pressed flat. The fine checker and the green, gold and cream
+                    bands come from the same plaiting tradition as Basey's patterned mats.
+
+                    Habagat is the southwest monsoon, and a tampipi is a woven case, usually
+                    rectangular, that Filipinos once used as luggage for clothes and belongings.
                     TXT),
-                'description' => 'A structured satchel in a fine tikog checker with a single top handle '
-                    . 'and green, gold and cream mosaic bands.',
+                'description' => 'A structured tikog satchel with a single top handle and green, gold and cream '
+                    . 'mosaic bands, sized for a small tablet, an A5 notebook, a phone and a wallet.',
                 'materials' => 'Tikog grass, brass-style hardware, cotton twill lining',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 285000,
                 'stock' => 6,
                 'low_stock_threshold' => 3,
-                'dimensions' => ['width' => 28, 'height' => 22, 'depth' => 11],
+                'dimensions' => ['width' => 30, 'height' => 22, 'depth' => 10],
                 'three_config' => [
                     'shape' => 'satchel',
-                    'dimensions' => ['width' => 28, 'height' => 22, 'depth' => 11],
+                    'dimensions' => ['width' => 30, 'height' => 22, 'depth' => 10],
                     'colors' => [
                         'body' => '#C9A877', 'trim' => '#B08F62', 'lining' => '#F3E7D3',
                         'handle' => '#B08F62',
@@ -121,35 +125,39 @@ final class ProductCatalog
             ],
             [
                 'sku' => 'HBI-SLI-001',
-                'name' => 'Tala Sling',
-                'slug' => 'tala-sling',
+                'name' => 'Tala Kalupi',
+                'slug' => 'tala-kalupi',
                 'category' => 'Sling',
-                'weaver' => 'lorna-catanduanes',
-                'fiber' => 'abaca',
-                'technique' => 'Handloom weaving',
+                'weaver' => 'maricel-luisiana',
+                'fiber' => 'pandan',
+                'technique' => 'Pattern plaiting',
                 'story' => SampleContent::prose(<<<'TXT'
-                    Lorna weaves the Tala Sling on a handloom in Catanduanes, the Abaca Capital
-                    of the Philippines. The abaca is stripped from the outer layer of the plant's
-                    leafsheath and dried before it reaches the loom, where the dark brown, cream
-                    and indigo stripes are woven into the rust-red cloth.
+                    Ate Maricel plaits the Tala Kalupi in Luisiana, Laguna, where weavers have a
+                    word for each step: pananagpas, gathering the leaves; paghihininik, removing
+                    the thorny edges; paglilinas, cutting the strips; and pagyuyupi, pressing them
+                    flat under a heavy log roller until they are soft. Paglala is the weaving
+                    itself, and the dark brown, cream and indigo stripes are plaited into the
+                    rust-red body strip by strip.
+
+                    Tala means star, and kalupi is a purse or wallet.
                     TXT),
-                'description' => 'A compact crossbody sling in rust-red abaca, woven with stripes '
-                    . 'of dark brown, cream and indigo, on a tan strap.',
-                'materials' => 'Abaca fiber, abaca strap, cotton lining',
+                'description' => 'A compact pandan crossbody sling in rust red with stripes of dark brown, cream '
+                    . 'and indigo, on a tan strap, for commuting, travel and hands-free weekends.',
+                'materials' => 'Pandan leaves, woven strap, cotton lining',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 125000,
                 'stock' => 18,
                 'low_stock_threshold' => 4,
-                'dimensions' => ['width' => 30, 'height' => 22, 'depth' => 8],
+                'dimensions' => ['width' => 26, 'height' => 16, 'depth' => 7],
                 'three_config' => [
                     'shape' => 'sling',
-                    'dimensions' => ['width' => 30, 'height' => 22, 'depth' => 8],
+                    'dimensions' => ['width' => 26, 'height' => 16, 'depth' => 7],
                     'colors' => [
                         'body' => '#A8462C', 'trim' => '#B08F62', 'lining' => '#F7EFD8',
                         'handle' => '#A8462C',
                     ],
                     'handle_style' => 'top_handle',
-                    'material' => 'abaca',
+                    'material' => 'pandan',
                     'lining' => 'cotton',
                     'pockets' => ['interior_slip'],
                     'pattern' => [
@@ -163,34 +171,38 @@ final class ProductCatalog
             ],
             [
                 'sku' => 'HBI-CLU-001',
-                'name' => 'Maya Clutch',
-                'slug' => 'maya-clutch',
+                'name' => 'Mayari Pitaka',
+                'slug' => 'mayari-pitaka',
                 'category' => 'Clutch',
-                'weaver' => 'carmen-luisiana',
-                'fiber' => 'pandan',
-                'technique' => 'Pattern plaiting',
+                'weaver' => 'lourdes-albay',
+                'fiber' => 'abaca',
+                'technique' => 'Handloom weaving',
                 'story' => SampleContent::prose(<<<'TXT'
-                    Carmen plaits the Maya Clutch in Luisiana, Laguna, a town that weaves bayong
-                    and banig from pandan. The leaves are stripped by hand and sun-dried, and the
-                    indigo diamond motif is plaited into the golden body strip by strip rather
-                    than painted on.
+                    Nanay Lourdes weaves the Mayari Pitaka on a handloom in Albay, in Bicol. The
+                    abaca is stripped from the outer layer of each leaf sheath, scraped clean under
+                    a blade and dried, then joined into long threads for the loom, where the indigo
+                    diamond motif is woven into the golden cloth rather than painted on.
+
+                    Mayari is the moon deity in Tagalog mythology, and pitaka means a wallet or
+                    purse. Abaca's strength and natural sheen suit a slim piece for dressier
+                    occasions.
                     TXT),
-                'description' => 'A slim pandan clutch in golden yellow with an indigo diamond motif, '
-                    . 'cream accents and a dark edge binding.',
-                'materials' => 'Pandan leaves, cotton backing, magnetic closure',
+                'description' => 'A slim abaca clutch in golden yellow with an indigo diamond motif, cream accents '
+                    . 'and a dark edge binding, for dinners, parties, weddings and Filipiniana.',
+                'materials' => 'Abaca fiber, cotton backing, magnetic closure',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 98000,
                 'stock' => 22,
                 'low_stock_threshold' => 5,
-                'dimensions' => ['width' => 26, 'height' => 16, 'depth' => 3],
+                'dimensions' => ['width' => 27, 'height' => 16, 'depth' => 3],
                 'three_config' => [
                     'shape' => 'clutch',
-                    'dimensions' => ['width' => 26, 'height' => 16, 'depth' => 3],
+                    'dimensions' => ['width' => 27, 'height' => 16, 'depth' => 3],
                     'colors' => [
                         'body' => '#E8B94D', 'trim' => '#426A94', 'lining' => '#F7EFD8', 'binding' => '#352820',
                     ],
                     'handle_style' => 'none',
-                    'material' => 'pandan',
+                    'material' => 'abaca',
                     'lining' => 'cotton',
                     'pockets' => ['back_slip'],
                     'pattern' => [

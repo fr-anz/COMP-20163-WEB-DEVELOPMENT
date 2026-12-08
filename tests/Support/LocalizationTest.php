@@ -17,9 +17,9 @@ final class LocalizationTest extends TestCase
 {
     public function testTranslatesWithNamedPlaceholders(): void
     {
-        self::assertSame('Sinag Tote is sold out and cannot be added to your bag.', __('cart.error.sold_out', ['name' => 'Sinag Tote']));
+        self::assertSame('Lakapati Buslo is sold out and cannot be added to your bag.', __('cart.error.sold_out', ['name' => 'Lakapati Buslo']));
         app()->setLocale('fil');
-        self::assertStringContainsString('Sinag Tote', __('cart.error.sold_out', ['name' => 'Sinag Tote']));
+        self::assertStringContainsString('Lakapati Buslo', __('cart.error.sold_out', ['name' => 'Lakapati Buslo']));
         self::assertNotSame(__('cart.error.sold_out', ['name' => 'X'], 'en'), __('cart.error.sold_out', ['name' => 'X']));
     }
 
@@ -39,11 +39,11 @@ final class LocalizationTest extends TestCase
     public function testFilipinoCountsLinkTheNumberToTheNoun(): void
     {
         app()->setLocale('fil');
-        self::assertSame('1 bag', Locale::plural('catalog.count', 1));
-        self::assertSame('4 na bag', Locale::plural('catalog.count', 4));
+        self::assertSame('1 bayong', Locale::plural('catalog.count', 1));
+        self::assertSame('4 na bayong', Locale::plural('catalog.count', 4));
         self::assertSame('3 na item', Locale::plural('shell.items', 3));
-        self::assertSame('Bag, 2 na item', Locale::plural('shell.bag_count', 2));
-        self::assertSame('Bag, 2 na item', __('cart.bag_count_other', ['count' => 2]));
+        self::assertSame('Checkout bag, 2 na item', Locale::plural('shell.bag_count', 2));
+        self::assertSame('Checkout bag, 2 na item', __('cart.bag_count_other', ['count' => 2]));
         self::assertStringStartsWith('5 na manlilikha,', Locale::plural('weavers.hands_lead', 5));
         self::assertStringContainsString('sa 6 na kategorya', __('catalog.description', ['count' => 6]));
     }

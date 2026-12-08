@@ -65,7 +65,7 @@ export default function Weavers({ weavers, dialog, min_password }: { weavers: We
                     <caption className="sr-only">Weavers</caption>
                     <thead>
                         <tr>
-                            {['Weaver', 'Sign-in email', 'Community', 'Products', 'Status'].map((heading) => (
+                            {['Weaver', 'Sign-in email', 'Community', 'Region', 'Products', 'Status'].map((heading) => (
                                 <Th key={heading}>{heading}</Th>
                             ))}
                             <Th right>
@@ -82,16 +82,14 @@ export default function Weavers({ weavers, dialog, min_password }: { weavers: We
                                         <span className="block text-caption text-ink-2">{weaver.slug}</span>
                                     </td>
                                     <td className={`${td} break-words`}>{weaver.email}</td>
-                                    <td className={td}>{[weaver.community, weaver.region].filter(Boolean).join(' · ')}</td>
+                                    <td className={td}>{weaver.community}</td>
+                                    <td className={td}>{weaver.region}</td>
                                     <td className={`${td} tabular-nums`}>
                                         {weaver.products}
                                         {weaver.pending > 0 && (
-                                            <>
-                                                {' · '}
-                                                <Link className="link" href="/admin/products?stock=pending">
-                                                    {weaver.pending} pending
-                                                </Link>
-                                            </>
+                                            <Link className="link block whitespace-nowrap" href="/admin/products?stock=pending">
+                                                {weaver.pending} pending
+                                            </Link>
                                         )}
                                     </td>
                                     <td className={td}>
@@ -122,7 +120,7 @@ export default function Weavers({ weavers, dialog, min_password }: { weavers: We
                             ))
                         ) : (
                             <tr>
-                                <td colSpan={6} className="px-3 py-2.5 text-ink-2">
+                                <td colSpan={7} className="px-3 py-2.5 text-ink-2">
                                     No weavers yet.{' '}
                                     <Link className="link" href="/admin/weavers/new">
                                         Add the first weaver

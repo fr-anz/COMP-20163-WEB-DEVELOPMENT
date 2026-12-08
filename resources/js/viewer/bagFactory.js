@@ -1448,7 +1448,7 @@ function addArchedRimBand(group, rings, wall, y0, h, materials, grow = 0.15, arc
 }
 
 /**
- * Tote (Sinag): open-top container tapering slightly wider at the rim,
+ * Tote (Lakapati Buslo): open-top container tapering slightly wider at the rim,
  * tan checker weave with two horizontal multicolor mosaic bands (mid and
  * near the base) plus a thin mosaic rim, and two nested arch handles
  * (outer darker tan at the front, inner lighter tan at the back) with
@@ -1523,7 +1523,7 @@ function buildTote(dims, materials, pockets) {
 }
 
 /**
- * Satchel (Lupa): small boxy open-top bag (no flap) in tan checker weave
+ * Satchel (Habagat Tampipi): small boxy open-top bag (no flap) in tan checker weave
  * with one mid mosaic band plus mosaic rim and base trim, and a single tan
  * arch top handle with tabs and brass rivets.
  */
@@ -1581,7 +1581,7 @@ function buildSatchel(dims, materials, pockets) {
 }
 
 /**
- * Sling (Tala): bucket bag widening toward a rounded tan base panel, body in
+ * Sling (Tala Kalupi): bucket bag widening toward a rounded tan base panel, body in
  * vertical rust/blue/white/near-black stripes with fine horizontal weave
  * lines, curved tan rim band near the top, and a single tall rust arch
  * handle anchored at the rim ends with dark rivets (or a crossbody webbing
@@ -1682,7 +1682,7 @@ function buildSling(dims, materials, pockets) {
 }
 
 /**
- * Clutch (Maya): flat envelope in golden yellow with a blue pixel/diamond
+ * Clutch (Mayari Pitaka): flat envelope in golden yellow with a blue pixel/diamond
  * cross-stitch pattern and white accents, and a hinged envelope flap that
  * sits flush on the body — a thin strip over the top opening plus a V panel
  * down the front face meeting at a centre point with a small blue tab
