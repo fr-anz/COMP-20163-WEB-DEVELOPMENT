@@ -42,7 +42,7 @@
             </nav>
         </div>
     </header>
-    <main id="main-content" tabindex="-1" class="v3 v3-page">
+    <main id="main-content" tabindex="-1" class="v3 v3-page v3-error-page">
         <div class="v3-error">
             <p class="v3-error__code v3-gradient-text" aria-hidden="true">{{ $code }}</p>
             <h1 class="v3-error__title">{{ __('error.' . $code . '.title') }}</h1>
@@ -54,7 +54,7 @@
         </div>
     </main>
     <footer class="v3 v3-footer">
-        <div class="v3-footer__weave" aria-hidden="true"></div>
+        <img class="v3-footer__weave" src="/assets/img/v3/footer-weave-band.webp" alt="" aria-hidden="true" decoding="async">
         <a href="/" class="v3-footer__plaque" aria-label="Habi">
             <img src="/assets/img/v3/brand-mark-lg.svg" width="70" height="70" alt="">
             <span aria-hidden="true">Habi</span>
