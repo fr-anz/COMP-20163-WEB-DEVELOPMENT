@@ -83,7 +83,7 @@ jobs:
           curl -s http://127.0.0.1:8080/uploads/00000000000000000000000000000000.png | grep -q 'Habi'
           wait_ok /
           wait_ok /products
-          wait_ok /product/sinag-tote
+          wait_ok /product/lakapati-buslo
           wait_ok /admin/login
           count() { docker exec habi php -r 'echo (new PDO("sqlite:/app/data/app.sqlite"))->query("SELECT COUNT(*) FROM products")->fetchColumn();'; }
           before=$(count)
