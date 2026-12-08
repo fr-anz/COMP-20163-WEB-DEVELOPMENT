@@ -285,6 +285,7 @@ final class AdminOrderServiceTest extends IsolatedDatabaseTestCase
         self::assertSame(3, $summary['today']);
         self::assertCount(3, $summary['recent']);
         self::assertSame($second['order_number'], $summary['recent'][1]['order_number']);
+        self::assertArrayHasKey('customer_name', $summary['recent'][0], 'Recent orders name the customer.');
     }
 
     public function testAdvanceAndCancelAppendAdminOrderEvents(): void

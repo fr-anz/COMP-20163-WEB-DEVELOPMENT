@@ -1,19 +1,20 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
 import { AlertBox, FlashMessage, PasswordInput, StaffForm, type Flash } from '@/components/admin/ui';
 
-export type NavItem = { key: string; href: string; label: string; icon: IconName };
+/** `group` starts a labelled section in the sidebar (hidden in the narrow nav bar). */
+export type NavItem = { key: string; href: string; label: string; icon: IconName; group?: string };
 
 export const ADMIN_NAV: NavItem[] = [
     { key: 'dashboard', href: '/admin', label: 'Dashboard', icon: 'grid' },
-    { key: 'products', href: '/admin/products', label: 'Products', icon: 'bag' },
+    { key: 'orders', href: '/admin/orders', label: 'Orders', icon: 'orders', group: 'Sales' },
+    { key: 'customers', href: '/admin/customers', label: 'Customers', icon: 'users' },
+    { key: 'products', href: '/admin/products', label: 'Products', icon: 'bag', group: 'Catalog' },
     { key: 'inventory', href: '/admin/inventory', label: 'Inventory', icon: 'box' },
-    { key: 'orders', href: '/admin/orders', label: 'Orders', icon: 'orders' },
     { key: 'audit', href: '/admin/audit', label: 'Stock audit', icon: 'history' },
-    { key: 'weavers', href: '/admin/weavers', label: 'Weavers', icon: 'thread' },
-    { key: 'categories', href: '/admin/categories', label: 'Categories', icon: 'filter' },
-    { key: 'customers', href: '/admin/customers', label: 'Customers', icon: 'search' },
+    { key: 'categories', href: '/admin/categories', label: 'Categories', icon: 'tag' },
+    { key: 'weavers', href: '/admin/weavers', label: 'Weavers', icon: 'thread', group: 'Content' },
     { key: 'journal', href: '/admin/journal', label: 'Journal', icon: 'edit' },
 ];
 
@@ -30,9 +31,10 @@ type Props = {
 };
 
 /**
- * Staff shell (admin and weaver), v3 look: 232px sidebar from the 896px container
- * breakpoint (mark, wordmark, area tag, nav, Log out pinned), a scrolling
- * nav bar below it, and the page with its flash message.
+ * Staff shell (admin and weaver), v3 look: a sticky 240px sidebar from the 896px
+ * container breakpoint (mark, wordmark, area tag, grouped nav, then the shop
+ * link, signed-in account and Log out pinned), a scrolling nav bar below it,
+ * and the page with its flash message.
  */
 export default function StaffLayout({ title, activeNav, dialog, children, nav = ADMIN_NAV, tag = 'Admin', logoutAction = '/admin/logout', shellTitle = 'admin' }: Props) {
     const props = usePage().props as { flash?: Flash; adminEmail?: string; staffEmail?: string };
@@ -55,43 +57,58 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
                 <a className="skip-link" href="#main-content">
                     Skip to main content
                 </a>
-                <div className="v3 v3-staff grid min-h-dvh bg-page @4xl:grid-cols-[232px_1fr]">
-                    <nav ref={navRef} aria-label={tag} className="v3-staff__nav relative flex gap-1 overflow-x-auto border-b border-line p-2 @4xl:h-full @4xl:flex-col @4xl:border-r @4xl:border-b-0 @4xl:p-3">
+                <div className="v3 v3-staff grid min-h-dvh bg-page">
+                    <nav ref={navRef} aria-label={tag} className="v3-staff__nav">
                         <div className="v3-staff__brand">
                             <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
                             <span>Habi</span>
                             <small>{tag}</small>
                         </div>
-                        {nav.map((item) => {
-                            const active = activeNav === item.key;
-                            return (
-                                <Link
-                                    key={item.key}
-                                    href={item.href}
-                                    aria-current={active ? 'page' : undefined}
-                                    className={`touch-target flex h-10 flex-none items-center gap-2.5 rounded-control px-3 text-small font-medium whitespace-nowrap ${active ? 'bg-ink text-inverse' : 'text-ink hover:bg-inset'}`}
-                                >
+                        {nav.map((item) => (
+                            <Fragment key={item.key}>
+                                {item.group && (
+                                    <p className="v3-staff__group" aria-hidden="true">
+                                        {item.group}
+                                    </p>
+                                )}
+                                <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined} className="v3-staff__link touch-target">
                                     <Icon name={item.icon} size={18} />
                                     {item.label}
                                 </Link>
-                            );
-                        })}
-                        <form
-                            method="post"
-                            action={logoutAction}
-                            className="flex flex-none @4xl:mt-auto"
-                            onSubmit={(event) => {
-                                event.preventDefault();
-                                router.post(logoutAction);
-                            }}
-                        >
-                            <button
-                                type="submit"
-                                className="touch-target flex h-10 w-full flex-none items-center gap-2.5 rounded-control px-3 text-small font-medium whitespace-nowrap text-ink-2 hover:bg-inset"
+                            </Fragment>
+                        ))}
+                        <div className="v3-staff__foot">
+                            <a href="/" target="_blank" rel="noopener" className="v3-staff__link v3-staff__link--quiet touch-target">
+                                <Icon name="external" size={18} />
+                                View shop<span className="sr-only"> (opens in a new tab)</span>
+                            </a>
+                            {email && (
+                                <p className="v3-staff__account">
+                                    <span className="v3-staff__avatar" aria-hidden="true">
+                                        {email.charAt(0).toUpperCase()}
+                                    </span>
+                                    <span className="min-w-0">
+                                        <span className="v3-staff__account-label">Signed in as</span>
+                                        <span className="v3-staff__account-email" title={email}>
+                                            {email}
+                                        </span>
+                                    </span>
+                                </p>
+                            )}
+                            <form
+                                method="post"
+                                action={logoutAction}
+                                className="flex flex-none"
+                                onSubmit={(event) => {
+                                    event.preventDefault();
+                                    router.post(logoutAction);
+                                }}
                             >
-                                <Icon name="logout" size={18} /> Log out<span className="sr-only"> {email}</span>
-                            </button>
-                        </form>
+                                <button type="submit" className="v3-staff__link v3-staff__link--quiet touch-target w-full">
+                                    <Icon name="logout" size={18} /> Log out<span className="sr-only"> {email}</span>
+                                </button>
+                            </form>
+                        </div>
                     </nav>
                     <main id="main-content" tabIndex={-1} className="v3-staff__main min-w-0 p-4 @3xl:p-6">
                         {!dialogOpen && <FlashMessage flash={props.flash ?? null} />}
