@@ -28,12 +28,10 @@ export default function Customer({ customer, regions }: { customer: { name: stri
             </Link>
             <div className="mt-2 mb-4">
                 <h1 className="text-h2 font-semibold">{customer.name}</h1>
-                <p className="mt-1 break-words text-small text-ink-2">
-                    {customer.email}
-                    {customer.phone && ` · ${customer.phone}`}
-                </p>
+                <p className="mt-1 break-words text-small text-ink-2">{customer.email}</p>
+                {customer.phone && <p className="text-small text-ink-2">{customer.phone}</p>}
                 <p className="mt-1 text-small">
-                    {count} {count === 1 ? 'order' : 'orders'} · {money(customer.spent)} spent
+                    {count} {count === 1 ? 'order' : 'orders'}, {money(customer.spent)} spent
                 </p>
             </div>
             <div className="relative overflow-x-auto rounded-control border border-line bg-surface">

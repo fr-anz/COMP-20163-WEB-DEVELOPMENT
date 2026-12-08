@@ -9,10 +9,7 @@ export default function Audit({ audit, product_id, products }: { audit: { entrie
     return (
         <StaffLayout title="Stock audit" activeNav="audit">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 className="text-h2 font-semibold">Stock audit</h1>
-                    <p className="mt-1 text-small text-ink-2">Newest first · times in UTC</p>
-                </div>
+                <h1 className="text-h2 font-semibold">Stock audit</h1>
                 <StaffForm action="/admin/audit" method="get" onChangeSubmit className="flex flex-wrap items-end gap-3">
                     <div className="w-52">
                         <label htmlFor="filter-product" className="field-label">
@@ -48,11 +45,11 @@ export default function Audit({ audit, product_id, products }: { audit: { entrie
                                     <span className="sr-only"> {entry.change < 0 ? 'decrease' : 'increase'}</span>
                                 </p>
                                 <p className="text-caption text-ink-2">
-                                    {entry.reason} · by {entry.actor}
+                                    {entry.reason} by {entry.actor}
                                 </p>
                             </div>
                             <time dateTime={`${entry.created_at.replace(' ', 'T')}Z`} className="col-start-2 text-caption text-ink-2 tabular-nums @2xl:col-start-3">
-                                {entry.created_at.slice(0, 16)}
+                                {entry.created_at.slice(0, 16)} UTC
                             </time>
                         </li>
                     ))

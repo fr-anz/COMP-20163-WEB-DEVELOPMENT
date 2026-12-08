@@ -48,7 +48,7 @@ export default function Categories({ categories, dialog, max_name }: { categorie
                     <caption className="sr-only">Categories</caption>
                     <thead>
                         <tr>
-                            {['Category', 'Products', 'Status'].map((heading) => (
+                            {['Category', 'Live products', 'All products', 'Status'].map((heading) => (
                                 <Th key={heading}>{heading}</Th>
                             ))}
                             <Th right>
@@ -63,9 +63,8 @@ export default function Categories({ categories, dialog, max_name }: { categorie
                                     <span className="font-semibold">{category.name}</span>
                                     <span className="block text-caption text-ink-2">{category.slug}</span>
                                 </td>
-                                <td className={`${td} tabular-nums`}>
-                                    {category.live} live · {category.products} total
-                                </td>
+                                <td className={`${td} tabular-nums`}>{category.live}</td>
+                                <td className={`${td} tabular-nums`}>{category.products}</td>
                                 <td className={td}>
                                     <ActiveChip active={category.is_active} />
                                 </td>
@@ -98,9 +97,6 @@ export default function Categories({ categories, dialog, max_name }: { categorie
                     </tbody>
                 </table>
             </div>
-            <p className="mt-2 text-caption text-ink-2">
-                A category with live products cannot be deactivated. Deactivated categories leave the catalog filter and are not offered for new products.
-            </p>
         </StaffLayout>
     );
 }
