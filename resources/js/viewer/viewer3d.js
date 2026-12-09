@@ -28,6 +28,31 @@ const IDLE_DELAY_MS = 3000;
 const AUTO_ROTATE_DEG_PER_SEC = 1.5;
 const MAX_PIXEL_RATIO = 2;
 const FLAP_OPEN_ANGLE = -Math.PI * 0.98;
+const TONE_MAPPING_EXPOSURE = 0.85;
+
+// Khronos PBR Neutral tone mapping, installed as three's CustomToneMapping
+// (r160 predates THREE.NeutralToneMapping). ACES shifts saturated reds toward
+// orange and washes out the dyed strips. This mapper keeps each texture's hue
+// and saturation and compresses only the brightest highlights.
+const CUSTOM_TONE_MAPPING_STUB = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+    CUSTOM_TONE_MAPPING_STUB,
+    `vec3 CustomToneMapping( vec3 color ) {
+        const float startCompression = 0.8 - 0.04;
+        const float desaturation = 0.15;
+        color *= toneMappingExposure;
+        float x = min( color.r, min( color.g, color.b ) );
+        float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+        color -= offset;
+        float peak = max( color.r, max( color.g, color.b ) );
+        if ( peak < startCompression ) return color;
+        float d = 1.0 - startCompression;
+        float newPeak = 1.0 - d * d / ( peak + d - startCompression );
+        color *= newPeak / peak;
+        float g = 1.0 - 1.0 / ( desaturation * ( peak - newPeak ) + 1.0 );
+        return mix( color, vec3( newPeak ), g );
+    }`,
+);
 
 // Published --ease-weave: cubic-bezier(.2, .7, .2, 1).
 function viewEase(progress) {
@@ -106,6 +131,51 @@ function makeEnvironmentCanvas() {
     softbox(width * 0.12, height * 0.35, width * 0.08, 0.6);
     softbox(width * 0.9, height * 0.4, width * 0.08, 0.6);
     return canvas;
+}
+
+/**
+ * Woven band for the podium (original asset): an over-one, under-one plait of
+ * cream and rust strips with gold edge stripes, matching the site's weave motif.
+ * One tile spans the band height. Callers repeat it around the circumference.
+ */
+function makeWovenBandTexture() {
+    // Six 18px cells across and three down keep the tile seamless when it repeats.
+    const cell = 18;
+    const edge = 5;
+    const width = cell * 6;
+    const height = cell * 3 + edge * 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#c8962e';
+    ctx.fillRect(0, 0, width, height);
+    const colors = ['#efe2c8', '#a8462c'];
+    for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 6; col++) {
+            const x = col * cell;
+            const y = edge + row * cell;
+            const horizontal = (row + col) % 2 === 0;
+            ctx.fillStyle = colors[(horizontal ? row : col) % 2];
+            ctx.fillRect(x, y, cell, cell);
+            // Shade the strip across its width so each crossing reads as woven.
+            const shade = horizontal
+                ? ctx.createLinearGradient(x, y, x, y + cell)
+                : ctx.createLinearGradient(x, y, x + cell, y);
+            shade.addColorStop(0, 'rgba(0,0,0,0.16)');
+            shade.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+            shade.addColorStop(1, 'rgba(0,0,0,0.2)');
+            ctx.fillStyle = shade;
+            ctx.fillRect(x, y, cell, cell);
+        }
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillRect(0, edge - 1, width, 1);
+    ctx.fillRect(0, height - edge, width, 1);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    return texture;
 }
 
 export class BagViewer extends THREE.EventDispatcher {
@@ -197,8 +267,8 @@ export class BagViewer extends THREE.EventDispatcher {
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.05;
+        renderer.toneMapping = THREE.CustomToneMapping;
+        renderer.toneMappingExposure = TONE_MAPPING_EXPOSURE;
 
         const canvas = renderer.domElement;
         canvas.setAttribute('role', 'img');
@@ -209,10 +279,9 @@ export class BagViewer extends THREE.EventDispatcher {
         canvas.style.touchAction = 'none'; // OrbitControls handles touch
         container.appendChild(canvas);
 
-        const viewerStyle = getComputedStyle(container);
-        const backdrop = viewerStyle.getPropertyValue('--color-bg-surface').trim();
+        // No scene background: the transparent canvas shows the panel's CSS
+        // studio gradient, which frames the bag better than one flat color.
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(backdrop);
         this._applyEnvironment();
 
         this.camera = new THREE.PerspectiveCamera(35, 1, 0.1, 1000);
@@ -262,8 +331,12 @@ export class BagViewer extends THREE.EventDispatcher {
         const box = new THREE.Box3().setFromObject(this.bag);
         const sphere = box.getBoundingSphere(new THREE.Sphere());
         const radius = Math.max(sphere.radius, 1);
+        this._addPodium(box);
+        // Frame the bag together with its podium.
+        const stage = box.clone().union(this._podiumBox);
+        const stageSphere = stage.getBoundingSphere(new THREE.Sphere());
         this._positionLights(sphere, radius);
-        this._frameBag(box, sphere, radius);
+        this._frameBag(box, stageSphere, Math.max(stageSphere.radius, 1));
 
         this.controls = new OrbitControls(this.camera, canvas);
         this.controls.enableDamping = !this._reducedMotion;
@@ -359,6 +432,63 @@ export class BagViewer extends THREE.EventDispatcher {
         this.scene.add(this._contactShadow);
     }
 
+    /**
+     * Round stone plinth under the bag, sized to its footprint: a softly
+     * rounded top edge, a woven band around the side, and the shadow-catching
+     * floor moved down to its base.
+     */
+    _addPodium(box) {
+        const top = box.min.y;
+        const halfDiagonal = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
+        const radius = Math.max(halfDiagonal * 1.08, 6);
+        const height = radius * 0.3;
+        const bevel = Math.min(radius * 0.06, height * 0.3);
+        const centerX = (box.min.x + box.max.x) / 2;
+        const centerZ = (box.min.z + box.max.z) / 2;
+
+        // Lathe profile from the axis outward, top to bottom.
+        const profile = [new THREE.Vector2(0, 0), new THREE.Vector2(radius - bevel, 0)];
+        for (let i = 1; i <= 6; i++) {
+            const angle = (i / 6) * (Math.PI / 2);
+            profile.push(new THREE.Vector2(
+                radius - bevel + Math.sin(angle) * bevel,
+                -bevel + Math.cos(angle) * bevel,
+            ));
+        }
+        profile.push(new THREE.Vector2(radius, -height), new THREE.Vector2(0, -height));
+        const stone = new THREE.Mesh(
+            new THREE.LatheGeometry(profile, 96),
+            new THREE.MeshStandardMaterial({ color: 0xe4d3b8, roughness: 0.86, metalness: 0 }),
+        );
+
+        const bandHeight = height * 0.46;
+        const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(radius * 1.004, radius * 1.004, bandHeight, 96, 1, true),
+            new THREE.MeshStandardMaterial({ map: makeWovenBandTexture(), roughness: 0.9, metalness: 0 }),
+        );
+        // Square-ish weave cells: one tile per band height around the rim.
+        band.material.map.repeat.x = Math.round((2 * Math.PI * radius) / (bandHeight * (108 / 64)));
+        band.position.y = -height * 0.52;
+
+        const podium = new THREE.Group();
+        podium.add(stone, band);
+        podium.position.set(centerX, top, centerZ);
+        for (const mesh of [stone, band]) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+        }
+        this.scene.add(podium);
+        this._podium = podium;
+        this._podiumRadius = radius;
+        this._podiumBox = new THREE.Box3(
+            new THREE.Vector3(centerX - radius, top - height, centerZ - radius),
+            new THREE.Vector3(centerX + radius, top, centerZ + radius),
+        );
+
+        this.ground.position.y = top - height - 0.05;
+        this._contactShadow.position.y = top + 0.02;
+    }
+
     _frameBag(box, sphere, radius) {
         // Fit by the narrower of vertical/horizontal fov so all shapes frame
         // practically in both the inline panel and the fullscreen dialog.
@@ -400,7 +530,7 @@ export class BagViewer extends THREE.EventDispatcher {
             box.max.z - box.min.z,
             1,
         );
-        this._contactShadow.scale.setScalar(footprint * 1.7);
+        this._contactShadow.scale.setScalar(Math.min(footprint * 1.7, this._podiumRadius * 1.9));
         this._contactShadow.position.x = sphere.center.x;
         this._contactShadow.position.z = sphere.center.z;
     }

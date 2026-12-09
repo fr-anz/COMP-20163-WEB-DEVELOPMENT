@@ -4,7 +4,7 @@
 |---|---|
 | Assignee | Astra |
 | Status | Delivered; merged into `dev` in PR #48 (2026-12-05) |
-| Target runtime | Three.js `0.160.1` (`viewer3d.js`, ACESFilmic + PMREM studio lighting) |
+| Target runtime | Three.js `0.160.1` (`viewer3d.js`, Khronos PBR Neutral tone mapping + PMREM studio lighting) |
 | Deliverable path | `public/assets/models/{slug}.glb` |
 | Related docs | [PRD.md](PRD.md) (R4, R5, R6, N1) · [DSD.md](DSD.md#assets-and-provenance) · tests: `tests/Conventions/BagModelsTest.php` |
 
@@ -129,7 +129,7 @@ Keep models crisp up close while fast to download and render on mobile phones (P
 
 ## 6. Materials & Textures (Preserving the Photo Look)
 
-Habi's viewer uses `ACESFilmicToneMapping` (exposure `1.05`), a warm three-point studio rig, and a **PMREM studio environment map** for reflections.
+Habi's viewer uses Khronos PBR Neutral tone mapping (exposure `0.85`) so base colors render close to their texture values, a near-white three-point studio rig, and a **PMREM studio environment map** for reflections. The bag stands on a procedural sandstone podium with a woven rust, cream and gold band, sized to its footprint. The canvas is transparent, so the panel's CSS backdrop (a warm studio wall with an arch that fades out for the interior view) shows behind it.
 
 ### Rules
 1. **Principled BSDF only:** glTF 2.0 does not export Blender procedural nodes (`Noise`, `Brick`, `ColorRamp`, etc.). If you build procedural weaves or tortoiseshell patterns in Blender Shader Nodes, **bake them** to image textures (`Base Color`, `Normal`, `Roughness`) before exporting.
