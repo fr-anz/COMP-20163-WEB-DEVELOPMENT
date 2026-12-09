@@ -129,16 +129,16 @@
 
 .v3-header { position: sticky; top: 0; z-index: 30; background: rgba(255, 255, 255, .96); backdrop-filter: blur(6px); box-shadow: 0 1px 0 rgba(0, 0, 0, .06); }
 .v3-header__bar { display: flex; align-items: center; gap: 8px; height: 75px; max-width: 1440px; margin: 0 auto; padding: 0 16px; }
-.v3-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; border-radius: 6px; color: var(--v3-accent); }
+.v3-brand { display: inline-flex; flex: none; align-items: center; gap: 10px; min-height: 44px; border-radius: 6px; color: var(--v3-accent); }
 .v3-brand__mark { width: 38px; height: 38px; flex: none; }
 .v3-brand__name { font-family: var(--v3-font-brand); font-size: 26.6px; font-weight: 400; line-height: 1; }
-.v3-nav { display: none; margin-left: auto; }
+.v3-nav { display: none; min-width: 0; margin-left: auto; padding-left: 16px; }
 .v3-nav ul { display: flex; gap: clamp(16px, 2.4vw, 36px); }
 .v3-nav a { position: relative; display: flex; align-items: center; height: 44px; color: var(--color-text-primary, #352820); font-size: clamp(16px, 1.48vw, 21.26px); white-space: nowrap; transition: color var(--duration-fast, 120ms) ease; }
 @media (hover: hover) and (pointer: fine) { .v3-nav a:hover { color: var(--v3-accent-dark); } }
 .v3-nav a[aria-current='page'] { color: var(--v3-accent-dark); }
 .v3-nav a[aria-current='page']::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 2.5px; border-radius: 2px; background: var(--v3-gradient-warm); }
-.v3-header__tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.v3-header__tools { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
 .v3-icon-btn { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: #352820; transition: background-color var(--duration-fast, 120ms) ease, transform var(--duration-fast, 120ms) var(--ease-weave); }
 @media (hover: hover) and (pointer: fine) { .v3-icon-btn:hover { background: rgba(232, 185, 77, .18); } }
 .v3-icon-btn:active { background: rgba(232, 185, 77, .28); transform: scale(.95); }
@@ -150,8 +150,8 @@
 }
 @keyframes v3-bump { 40% { transform: scale(1.3); } }
 
-.v3-lang { display: inline-flex; align-items: center; height: 36px; padding: 0 4px; border: 1px solid #8C7764; border-radius: 18px; font-size: 14px; }
-.v3-lang button { min-height: 34px; padding: 0 8px; border-radius: 14px; color: #352820; transition: color var(--duration-fast, 120ms) ease; }
+.v3-lang { display: inline-flex; flex: none; align-items: center; height: 36px; padding: 0 4px; border: 1px solid #8C7764; border-radius: 18px; font-size: 14px; white-space: nowrap; }
+.v3-lang button { min-height: 34px; padding: 0 8px; border-radius: 14px; color: #352820; white-space: nowrap; transition: color var(--duration-fast, 120ms) ease; }
 .v3-lang button[aria-pressed='true'] { font-weight: 700; color: var(--v3-accent-dark); }
 @media (hover: hover) and (pointer: fine) { .v3-lang button:hover { color: var(--v3-accent-dark); } }
 .v3-lang__sep { color: #8C7764; }
@@ -169,26 +169,27 @@
 .v3-menu li a[aria-current='page'] { background: var(--color-bg-inset); color: var(--v3-accent-dark); font-weight: 700; }
 .v3-menu li a[aria-current='page']::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3.5px; border-radius: 2px; background: var(--v3-orange); }
 
-.v3-footer { position: relative; overflow: hidden; height: clamp(200px, calc(424 * var(--u)), 600px); margin-top: 18px; filter: drop-shadow(0 -18px 14px rgba(0, 0, 0, .32)); }
+.v3-footer { position: relative; overflow: hidden; height: clamp(130px, calc(230 * var(--u)), 260px); margin-top: 18px; filter: drop-shadow(0 -18px 14px rgba(0, 0, 0, .32)); }
 /* An <img loading="lazy"> rather than a CSS background, so the 220 KB weave on every page is
    fetched only as the reader nears the footer (a background would load with the page). */
 .v3-footer__weave { position: absolute; inset: calc(37 * var(--u)) 0 0; width: 100%; height: calc(100% - 37 * var(--u)); object-fit: cover; }
 .v3-footer__plaque {
-  position: absolute; left: 50%; top: 62%; transform: translate(-50%, -50%);
+  /* Centred on the weave, which starts 37 design px below the footer's top edge. */
+  position: absolute; left: 50%; top: calc(50% + 18.5 * var(--u)); transform: translate(-50%, -50%);
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: clamp(200px, calc(290 * var(--u)), 360px); height: clamp(60px, calc(85 * var(--u)), 104px);
+  width: clamp(180px, calc(250 * var(--u)), 290px); height: clamp(56px, calc(74 * var(--u)), 85px);
   border: 6px solid var(--v3-gold); border-radius: 16px; background: #fff;
   box-shadow: inset 1px 11px 21.5px rgba(0, 0, 0, .76);
   color: var(--v3-accent);
 }
 .v3-footer__plaque img { width: auto; height: 82%; }
-.v3-footer__plaque span { font-family: var(--v3-font-brand); font-size: clamp(32px, calc(49.3 * var(--u)), 60px); font-weight: 400; line-height: 1; }
+.v3-footer__plaque span { font-family: var(--v3-font-brand); font-size: clamp(30px, calc(42 * var(--u)), 49.3px); font-weight: 400; line-height: 1; }
 
 @container (width >= 64rem) {
   .v3-nav { display: block; }
   .v3-header__tools { margin-left: clamp(16px, 4vw, 72px); }
   .v3-menu-btn { display: none; }
-  .v3-header__bar { padding: 0 54px; }
+  .v3-header__bar { padding: 0 clamp(24px, calc(8.5vw - 68px), 54px); }
 }
 @container not (width >= 40rem) {
   .v3-header__tools .v3-lang { display: none; }
@@ -224,7 +225,9 @@ img.v3-art { object-fit: cover; }
   -webkit-background-clip: text; background-clip: text; color: transparent;
   text-shadow: -1px -9px 4px rgba(0, 0, 0, .25);
 }
-.v3-hero__bag { transform: rotate(-12.93deg); object-fit: contain !important; }
+.v3-hero__bag { z-index: 2; transform: rotate(-12.93deg); object-fit: contain !important; }
+/* The woven bayong rim over the bottom of the white panel and the photo cards; the bag sits on top of it. */
+img.v3-hero__rim { object-fit: fill; pointer-events: none; }
 .v3-hero__giant {
   position: absolute; left: calc(199 * var(--u)); top: calc(1280 * var(--u));
   font-family: var(--v3-font-brand); font-size: calc(363.5 * var(--u)); font-weight: 400; line-height: 1.2;
@@ -378,6 +381,12 @@ img.v3-art { object-fit: cover; }
   [data-v3-reveal] { animation: habi-fade .8s ease both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
 }
 @keyframes v3-float { 50% { translate: 0 calc(-14 * var(--u)); } }
+/* Meet the weavers parallax: --parallax (-1 entering, 0 centred, 1 leaving; set by useParallax
+   in Home.tsx) moves the orange panels up and each photo down by its --depth, so the layers
+   separate as the collage scrolls past. Every piece is at its design position when centred. */
+.v3-weavers__collage .is-back, .v3-weavers__collage .is-photo { translate: 0 calc(var(--parallax, 0) * var(--drift)); will-change: translate; }
+.v3-weavers__collage .is-back { --drift: calc(-90 * var(--u)); }
+.v3-weavers__collage .is-photo { --drift: calc(70 * var(--depth) * var(--u)); }
 @media (prefers-reduced-motion: no-preference) {
   .v3-band__main, .v3-band__copy.is-active { animation: v3-slide-in 300ms var(--ease-weave) both; }
   .v3-band[data-dir='prev'] .v3-band__main, .v3-band[data-dir='prev'] .v3-band__copy.is-active { animation-name: v3-slide-in-prev; }
@@ -849,18 +858,22 @@ a.hx-steps__link { border-radius: 6px; }
   .v3-weaver__top { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 72px; align-items: start; }
 }
 
-/* Staff areas (admin and weaver portal). */
+/* Staff areas (admin and weaver portal). Phones and tablets get a top bar (menu button and
+   brand) and the nav in a drawer (#staff-menu, see app.css); from 56rem the same nav is
+   a sticky sidebar and the bar goes away. */
 .v3-staff { grid-template-rows: auto 1fr; background: #fff; }
-.v3-staff__nav { position: relative; display: flex; align-items: center; gap: 4px; padding: 8px; overflow-x: auto; background: #FFFCF6; border-bottom: 3px solid transparent; border-image: var(--v3-gradient) 1; scrollbar-width: thin; }
-.v3-staff__brand { display: flex; flex: none; align-items: center; gap: 8px; padding: 0 12px 0 6px; color: var(--v3-accent); font-family: var(--v3-font-brand); font-size: 22px; line-height: 1; text-transform: uppercase; }
-.v3-staff__brand small { margin-left: 4px; padding: 3px 8px; border-radius: 4px; background: var(--v3-gradient-deep); color: #fff; font-family: 'DM Sans', var(--v3-font); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.v3-staff__bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 16px 0 8px; background: #FFFCF6; border-bottom: 3px solid transparent; border-image: var(--v3-gradient) 1; }
+.v3-staff__bar .v3-staff__brand { padding: 0 0 0 4px; }
+.v3-staff__side { display: none; }
+.v3-staff__nav { display: flex; flex-direction: column; gap: 2px; min-height: 100%; padding: 16px 12px 12px; background: #FFFCF6; }
+.v3-staff__brand { display: flex; flex: none; align-items: center; gap: 8px; padding: 4px 8px 12px; color: var(--v3-accent); font-family: var(--v3-font-brand); font-size: 22px; line-height: 1; text-transform: uppercase; }
 .v3-staff__link { display: flex; flex: none; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: var(--radius-control); color: var(--color-text-primary); font-size: 14px; font-weight: 500; white-space: nowrap; transition: background-color 120ms ease, color 120ms ease; }
 .v3-staff__link--quiet { color: var(--color-text-secondary); }
 .v3-staff__link[aria-current='page'] { background: var(--v3-orange); color: #FFFCF6; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .v3-staff__link:not([aria-current]):hover { background: #FFF5E0; color: var(--color-text-primary); } }
-/* The narrow bar is one scrolling row: section labels and the account line only show in the sidebar. */
-.v3-staff__group, .v3-staff__account { display: none; }
-.v3-staff__foot { display: contents; }
+.v3-staff__group { margin: 18px 0 4px; padding: 0 12px; color: var(--color-text-secondary); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.v3-staff__foot { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-border-default); }
+.v3-staff__account { display: flex; align-items: center; gap: 10px; margin: 4px 0; padding: 6px 12px; }
 .v3-staff__avatar { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--v3-gradient-deep); color: #fff; font-size: 13px; font-weight: 700; }
 .v3-staff__account-label { display: block; color: var(--color-text-secondary); font-size: 11.5px; line-height: 1.3; }
 .v3-staff__account-email { display: block; overflow: hidden; color: var(--color-text-primary); font-size: 13px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
@@ -869,12 +882,40 @@ a.hx-steps__link { border-radius: 6px; }
 .v3-staff__main h1 { background-image: var(--v3-gradient-ink-diagonal); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; letter-spacing: -0.03em; }
 @container (width >= 56rem) {
   .v3-staff { grid-template-rows: none; grid-template-columns: 240px minmax(0, 1fr); }
+  .v3-staff__bar { display: none; }
   /* The sidebar stays put while long lists scroll, so Log out and the nav are always in reach. */
-  .v3-staff__nav { position: sticky; top: 0; height: 100dvh; flex-direction: column; align-items: stretch; gap: 2px; padding: 16px 12px 12px; overflow: hidden auto; overscroll-behavior: contain; border-bottom: 0; border-right: 3px solid transparent; border-image: var(--v3-gradient) 1; }
-  .v3-staff__brand { padding: 4px 8px 12px; }
-  .v3-staff__group { display: block; margin: 18px 0 4px; padding: 0 12px; color: var(--color-text-secondary); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-  .v3-staff__foot { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-border-default); }
-  .v3-staff__account { display: flex; align-items: center; gap: 10px; margin: 4px 0; padding: 6px 12px; }
+  .v3-staff__side { position: sticky; top: 0; display: block; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; border-right: 3px solid transparent; border-image: var(--v3-gradient) 1; }
+}
+
+/* Filters everywhere (staff lists and the collection): on small screens a "Filters" button
+   (FilterToggle, with the active count) opens them as a two-column panel. From 56rem the staff
+   filters sit in one row beside the page title; --merge and --catalog panels dissolve into their
+   form's own grid instead (display: contents), from 56rem and 48rem. */
+.v3-filters { display: none; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px; border: 1px solid transparent; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(53, 40, 32, .09), 0 4px 14px -4px rgba(53, 40, 32, .07); }
+.v3-filters.is-open { display: grid; }
+.v3-filters__wide { grid-column: 1 / -1; }
+.v3-filter-count { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--v3-orange); color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* .v3-filterbar puts a search box and the Filters button side by side, with the panel below them;
+   when the panel dissolves (display: contents) its fields join the bar's columns. */
+.v3-filterbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 16px 12px; }
+.v3-filterbar > .v3-filters { grid-column: 1 / -1; }
+@container (width >= 48rem) {
+  .v3-filterbar--catalog { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; }
+  .v3-filterbar--catalog .v3-filter-toggle, .v3-filters__clear { display: none; }
+  .v3-filters.v3-filters--catalog { display: contents; }
+  .v3-filters--catalog > * { grid-column: auto; }
+}
+@container (width >= 64rem) {
+  .v3-filterbar--catalog { grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)); }
+}
+@container (width >= 56rem) {
+  .v3-filter-toggle { display: none; }
+  .v3-filterbar--status { grid-template-columns: minmax(0, 1fr) 200px; }
+  .v3-filters { display: flex; flex-wrap: wrap; align-items: flex-end; width: auto; padding: 0; border: 0; background: none; box-shadow: none; }
+  .v3-filters > div { width: 11rem; }
+  .v3-filters > div.v3-filters__wide { width: 13rem; }
+  .v3-filters.v3-filters--merge, .v3-filters.v3-filters--catalog { display: contents; }
+  .v3-filters.v3-filters--merge > div, .v3-filters.v3-filters--catalog > div { width: auto; grid-column: auto; }
 }
 
 /* Admin dashboard. Surfaces are white on the page with a hairline shadow ring (a transparent

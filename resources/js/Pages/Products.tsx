@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import FilterToggle from '@/components/FilterToggle';
 import Icon from '@/components/Icon';
 import ProductCard from '@/components/ProductCard';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
@@ -86,6 +87,10 @@ export default function Products({ meta, products, total, page, pages, filters, 
         }
     }, []);
 
+    // Dropdown filters that differ from the defaults (the count on the phone Filters button).
+    const activeFilters = [filters.category, filters.fiber, filters.region, filters.sort !== 'featured' ? filters.sort : ''].filter(Boolean).length;
+    const [filtersOpen, setFiltersOpen] = useState(false);
+
     const hasFilters =
         filters.q !== '' || filters.category !== '' || filters.fiber !== '' || filters.region !== '' || filters.sort !== 'featured' || filters.hide_sold_out;
 
@@ -96,7 +101,7 @@ export default function Products({ meta, products, total, page, pages, filters, 
                 <h1 className="v3-catalog__title v3-gradient-text--diagonal">{t('catalog.title')}</h1>
 
                 <form role="search" method="get" action="/products" onSubmit={onSubmit} className="mt-6">
-                    <div className="grid gap-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] @3xl:items-end">
+                    <div className="v3-filterbar v3-filterbar--catalog">
                         <div>
                             <label htmlFor="collection-search" className="field-label">
                                 {t('catalog.search')}
@@ -118,55 +123,70 @@ export default function Products({ meta, products, total, page, pages, filters, 
                                 />
                             </div>
                         </div>
-                        <div>
-                            <label htmlFor="filter-category" className="field-label">
-                                {t('catalog.category')}
-                            </label>
-                            <select id="filter-category" className="input" name="category" value={form.category} onChange={(event) => change('category', event.target.value)}>
-                                <option value="">{t('catalog.all_categories')}</option>
-                                {categories.map((category) => (
-                                    <option key={category.value} value={category.value}>
-                                        {category.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="filter-fiber" className="field-label">
-                                {t('catalog.material')}
-                            </label>
-                            <select id="filter-fiber" className="input" name="fiber" value={form.fiber} onChange={(event) => change('fiber', event.target.value)}>
-                                <option value="">{t('catalog.all_materials')}</option>
-                                {fibers.map((key) => (
-                                    <option key={key} value={key}>
-                                        {t(`fiber.${key}`)}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="filter-region" className="field-label">
-                                {t('catalog.region')}
-                            </label>
-                            <select id="filter-region" className="input" name="region" value={form.region} onChange={(event) => change('region', event.target.value)}>
-                                <option value="">{t('catalog.all_regions')}</option>
-                                {regions.map((name) => (
-                                    <option key={name} value={name}>
-                                        {name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label htmlFor="filter-sort" className="field-label">
-                                {t('catalog.sort')}
-                            </label>
-                            <select id="filter-sort" className="input" name="sort" value={form.sort || 'featured'} onChange={(event) => change('sort', event.target.value)}>
-                                <option value="featured">{t('catalog.sort_featured')}</option>
-                                <option value="newest">{t('catalog.sort_newest')}</option>
-                                <option value="price_asc">{t('catalog.sort_price_asc')}</option>
-                                <option value="price_desc">{t('catalog.sort_price_desc')}</option>
-                            </select>
+                        <FilterToggle
+                            controls="collection-filters"
+                            open={filtersOpen}
+                            onToggle={() => setFiltersOpen(!filtersOpen)}
+                            active={activeFilters}
+                            label={t('catalog.filters')}
+                            activeLabel={t('catalog.filters_active')}
+                        />
+                        <div id="collection-filters" className={`v3-filters v3-filters--catalog${filtersOpen ? ' is-open' : ''}`}>
+                            <div>
+                                <label htmlFor="filter-category" className="field-label">
+                                    {t('catalog.category')}
+                                </label>
+                                <select id="filter-category" className="input" name="category" value={form.category} onChange={(event) => change('category', event.target.value)}>
+                                    <option value="">{t('catalog.all_categories')}</option>
+                                    {categories.map((category) => (
+                                        <option key={category.value} value={category.value}>
+                                            {category.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="filter-fiber" className="field-label">
+                                    {t('catalog.material')}
+                                </label>
+                                <select id="filter-fiber" className="input" name="fiber" value={form.fiber} onChange={(event) => change('fiber', event.target.value)}>
+                                    <option value="">{t('catalog.all_materials')}</option>
+                                    {fibers.map((key) => (
+                                        <option key={key} value={key}>
+                                            {t(`fiber.${key}`)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="filter-region" className="field-label">
+                                    {t('catalog.region')}
+                                </label>
+                                <select id="filter-region" className="input" name="region" value={form.region} onChange={(event) => change('region', event.target.value)}>
+                                    <option value="">{t('catalog.all_regions')}</option>
+                                    {regions.map((name) => (
+                                        <option key={name} value={name}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label htmlFor="filter-sort" className="field-label">
+                                    {t('catalog.sort')}
+                                </label>
+                                <select id="filter-sort" className="input" name="sort" value={form.sort || 'featured'} onChange={(event) => change('sort', event.target.value)}>
+                                    <option value="featured">{t('catalog.sort_featured')}</option>
+                                    <option value="newest">{t('catalog.sort_newest')}</option>
+                                    <option value="price_asc">{t('catalog.sort_price_asc')}</option>
+                                    <option value="price_desc">{t('catalog.sort_price_desc')}</option>
+                                </select>
+                            </div>
+                            {activeFilters > 0 && (
+                                <button type="button" className="btn btn--secondary v3-filters__wide v3-filters__clear inline-flex" onClick={() => apply({ ...form, category: '', fiber: '', region: '', sort: 'featured' })}>
+                                    {t('catalog.clear_filters')}
+                                </button>
+                            )}
                         </div>
                         <button type="submit" className="btn btn--secondary" style={{ display: 'none' }}>
                             {t('catalog.apply')}

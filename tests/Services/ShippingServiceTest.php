@@ -123,6 +123,27 @@ final class ShippingServiceTest extends TestCase
         );
     }
 
+    public function testPhoneMustBeAnElevenDigitPhilippineMobileNumber(): void
+    {
+        $base = [
+            'name' => 'Maria Clara',
+            'email' => 'maria@example.com',
+            'address1' => '12 Katipunan Ave',
+            'address2' => '',
+            'city' => 'Quezon City',
+            'postal_code' => '1108',
+            'region' => 'metro_manila',
+        ];
+
+        foreach (['09171234567', '0917 123 4567', '0917-123-4567', '+63 917 123 4567', '+639171234567', '639171234567'] as $phone) {
+            self::assertSame([], ShippingService::validate($base + ['phone' => $phone])['errors'], $phone);
+        }
+
+        foreach (['0917123456', '091712345678', '00000000000000000000', '+63 917 123 45678', '19171234567', '+1 917 123 4567', '0917 abc 4567'] as $phone) {
+            self::assertArrayHasKey('phone', ShippingService::validate($base + ['phone' => $phone])['errors'], $phone);
+        }
+    }
+
     public function testPostalCodeMustBeExactlyFourDigits(): void
     {
         $base = [

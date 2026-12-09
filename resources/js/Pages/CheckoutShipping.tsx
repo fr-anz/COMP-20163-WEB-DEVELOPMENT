@@ -20,6 +20,17 @@ type Props = {
 // Form order: Contact, then Delivery address.
 const FIELDS: (keyof Shipping)[] = ['email', 'phone', 'name', 'address1', 'address2', 'city', 'postal_code', 'region'];
 
+/**
+ * Keeps the mobile number to what ShippingService accepts: digits, spaces, dashes and brackets
+ * (a + only first), and no digits past 11 (09XX XXX XXXX), or 12 with the 63 country code.
+ */
+const limitPhone = (value: string) => {
+    const cleaned = value.replace(/[^\d\s()+-]/g, '').replace(/(?!^)\+/g, '');
+    const max = /^\+?63/.test(cleaned) ? 12 : 11;
+    let digits = 0;
+    return [...cleaned].filter((char) => !/\d/.test(char) || ++digits <= max).join('');
+};
+
 /** Checkout step 1: contact and delivery address (R12–R13). */
 export default function CheckoutShipping({ meta, checkoutCart, shipping, regions, shippingFeeCentavos, totalCentavos, errors }: Props) {
     const { t } = useT();
@@ -34,7 +45,8 @@ export default function CheckoutShipping({ meta, checkoutCart, shipping, regions
     const error = (field: keyof Shipping) => (edited.has(field) ? undefined : errors[field]);
 
     const set = (field: keyof Shipping) => (event: { target: { value: string } }) => {
-        const value = field === 'postal_code' ? event.target.value.replace(/\D/g, '').slice(0, 4) : event.target.value;
+        const raw = event.target.value;
+        const value = field === 'postal_code' ? raw.replace(/\D/g, '').slice(0, 4) : field === 'phone' ? limitPhone(raw) : raw;
         setForm({ ...form, [field]: value });
         if (errors[field] && !edited.has(field)) {
             setEdited(new Set(edited).add(field));
@@ -86,7 +98,7 @@ export default function CheckoutShipping({ meta, checkoutCart, shipping, regions
                     <legend className="hx-section__title">{t('checkout.section.contact')}</legend>
                     <div className="hx-grid">
                         <div>{input('email', { autoComplete: 'email', type: 'email' })}</div>
-                        <div>{input('phone', { autoComplete: 'tel', type: 'tel', placeholder: t('checkout.phone_placeholder') })}</div>
+                        <div>{input('phone', { autoComplete: 'tel', type: 'tel', inputMode: 'tel', maxLength: 20, placeholder: t('checkout.phone_placeholder') })}</div>
                     </div>
                 </fieldset>
 
