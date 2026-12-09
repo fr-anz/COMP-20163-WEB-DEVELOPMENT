@@ -201,7 +201,7 @@
    bayongs photo at ~3.5% over white, baked into the webp with a flipped copy below it so
    the vertical repeat has no seam; half resolution, 22 KB, as nothing finer shows at 3.5%).
    The hero keeps plain white. */
-.v3-home { overflow-x: clip; background: #fff url(/assets/img/v3/bayong-checker.webp) center top / calc(2400 * var(--u-art)) auto repeat; }
+.v3-home { position: relative; overflow-x: clip; background: #fff url(/assets/img/v3/bayong-checker.webp) center top / calc(2400 * var(--u-art)) auto repeat; }
 /* Plain white over the collage area, fading into the checker so no edge shows. */
 .v3-hero { background: linear-gradient(#fff calc(100% - var(--v3-gap-section)), rgba(255, 255, 255, 0)); }
 
@@ -217,14 +217,26 @@ img.v3-art { object-fit: cover; }
 .v3-hero__collage img.is-flipped { transform: scaleX(-1); }
 .v3-hero__veil { position: absolute; inset: 0; background: rgba(255, 255, 255, .9); }
 .v3-hero__card { border: calc(4 * var(--u)) solid var(--v3-gold); border-radius: calc(30 * var(--u)); box-shadow: 0 1px 24.8px 4px rgba(255, 168, 0, .6); background: #fff; }
+/* Pointer parallax (useHeroParallax in Home.tsx): --px / --py run -1 to 1 across the viewport and
+   each card drifts against the pointer by its --depth, so nearer cards move further. */
+.v3-hero__card { translate: calc(var(--px, 0) * var(--depth) * -36 * var(--u)) calc(var(--py, 0) * var(--depth) * -24 * var(--u)); }
 .v3-hero__card img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(26 * var(--u)); }
+/* White word fading out at the bottom (the fade is a mask so it also covers the highlight). A second
+   background layer, the warm brand gradient, sits at zero width and sweeps across the word when
+   its card is under the pointer, like a highlighter. */
 .v3-hero__card span {
   position: absolute; left: calc(var(--lx) * var(--u)); top: calc(var(--ly) * var(--u));
   font-size: calc(82.3 * var(--u)); font-weight: 700; line-height: 1.2; white-space: nowrap;
-  background-image: linear-gradient(181.6deg, #fff 64.8%, rgba(153, 153, 153, 0) 97.8%);
+  background-image: var(--v3-gradient-warm), linear-gradient(#fff, #fff);
+  background-size: 0% 100%, 100% 100%; background-repeat: no-repeat;
   -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask-image: linear-gradient(181.6deg, #000 64.8%, transparent 97.8%);
+  mask-image: linear-gradient(181.6deg, #000 64.8%, transparent 97.8%);
   text-shadow: -1px -9px 4px rgba(0, 0, 0, .25);
+  transition: background-size .45s var(--ease-weave, ease);
 }
+.v3-hero__card[data-lit] span { background-size: 100% 100%, 100% 100%; }
+@media (prefers-reduced-motion: reduce) { .v3-hero__card span { transition: none; } }
 .v3-hero__bag { z-index: 2; transform: rotate(-12.93deg); object-fit: contain !important; }
 /* The woven bayong rim over the bottom of the white panel and the photo cards; the bag sits on top of it. */
 img.v3-hero__rim { object-fit: fill; pointer-events: none; }
@@ -265,6 +277,14 @@ img.v3-hero__rim { object-fit: fill; pointer-events: none; }
 .v3-weavers__collage img { object-fit: cover; }
 .v3-weavers__action { position: relative; display: flex; justify-content: center; }
 
+/* The glow ribbon (GlowRibbon in Home.tsx): one blurred stroke from the materials band down to the
+   last bag, under the sections' content. Each material has its own lead-in sweep; the active one
+   crossfades in. */
+.v3-ribbon { position: absolute; left: 0; pointer-events: none; overflow: visible; }
+.v3-ribbon__lead { opacity: 0; transition: opacity .5s ease; }
+.v3-ribbon__lead.is-active { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .v3-ribbon__lead { transition: none; } }
+
 /* Materials and origin */
 .v3-materials { position: relative; padding: var(--v3-gap-block) 0 var(--v3-gap-section); }
 .v3-materials > * { position: relative; }
@@ -276,7 +296,6 @@ img.v3-hero__rim { object-fit: fill; pointer-events: none; }
 .v3-materials__strip--right { right: calc(40 * var(--u)); }
 .v3-carousel { --u: min(var(--u-ui), calc((100svh - 110px) / 980)); position: relative; margin-top: clamp(96px, calc(190 * var(--u)), 240px); }
 .v3-band { position: relative; text-align: center; }
-.v3-band__wave { position: absolute; left: 50%; top: calc(380 * var(--u)); width: calc(2180 * var(--u)); height: calc(860 * var(--u)); transform: translateX(-50%) scaleY(-1); pointer-events: none; }
 .v3-band__frame {
   position: relative; height: calc(558 * var(--u)); margin: 0 calc(-20 * var(--u));
   border-block: 5px solid var(--v3-gold);
@@ -307,7 +326,6 @@ img.v3-hero__rim { object-fit: fill; pointer-events: none; }
 
 /* Then a bag */
 .v3-bags { position: relative; padding: var(--v3-gap-section) 16px; }
-.v3-bags__glow { position: absolute; left: calc(-136 * var(--u)); top: calc(-60 * var(--u)); width: calc(2240 * var(--u)); height: calc(1350 * var(--u)); pointer-events: none; }
 .v3-bags__heading { position: relative; padding-bottom: .15em; margin-bottom: -.15em; font-size: max(36px, calc(89.7 * var(--u))); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; text-align: center; }
 .v3-bags__list { position: relative; display: grid; gap: clamp(64px, calc(120 * var(--u)), 160px); max-width: calc(1300 * var(--u)); margin: var(--v3-gap-block) auto 0; }
 .v3-bag { display: grid; align-items: center; justify-items: center; gap: 24px; }
@@ -381,6 +399,28 @@ img.v3-hero__rim { object-fit: fill; pointer-events: none; }
   [data-v3-reveal] { animation: habi-fade .8s ease both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
 }
 @keyframes v3-float { 50% { translate: 0 calc(-14 * var(--u)); } }
+/* Scroll depth (useScrollDepth in Home.tsx). The hero scrolls at three quarters speed
+   (--hero-lag) and Meet the weavers slides over it, then both scroll on together. To keep the hand-over invisible, the
+   weavers section is opaque in exactly the page's own background (white plus the checker, lined
+   up with the page's by --checker-y), and a soft white shadow above its top edge fades out the
+   hero art it covers, so there is no hard line where the hero goes under. The journal paper lags
+   its cards by --bg-shift; it is cut taller than its section so the shift never shows its edge. */
+.is-scroll-fx > .v3-hero { translate: 0 var(--hero-lag, 0); }
+/* Sections fade in and rise 64 px as --reveal goes 0 to 1. The weavers section fades its contents
+   instead of itself: its background has to stay opaque to cover the hero. */
+.is-scroll-fx > section:not(.v3-hero, .v3-weavers),
+.is-scroll-fx > .v3-weavers > * {
+  opacity: var(--reveal, 0); translate: 0 calc((1 - var(--reveal, 0)) * 64px);
+}
+.is-scroll-fx > .v3-weavers {
+  background: #fff url(/assets/img/v3/bayong-checker.webp) center var(--checker-y, 0) / calc(2400 * var(--u-art)) auto repeat;
+  box-shadow: 0 -160px 160px -32px #fff;
+}
+/* Only the journal paper: the weavers glow must stay clear at that section's top edge, and the
+   glow ribbon is one shape across two sections, so it must not move. */
+.is-scroll-fx .v3-journal__texture { translate: 0 var(--bg-shift, 0); }
+.is-scroll-fx .v3-journal { overflow: clip; }
+.is-scroll-fx .v3-journal__texture { inset: -30% 0; height: 160%; }
 /* Meet the weavers parallax: --parallax (-1 entering, 0 centred, 1 leaving; set by useParallax
    in Home.tsx) moves the orange panels up and each photo down by its --depth, so the layers
    separate as the collage scrolls past. Every piece is at its design position when centred. */
