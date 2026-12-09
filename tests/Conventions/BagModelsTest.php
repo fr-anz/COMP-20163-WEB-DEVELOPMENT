@@ -23,6 +23,7 @@ final class BagModelsTest extends TestCase
         'lakapati-buslo' => ['HandlePivot_Front', 'HandlePivot_Back'],
         'mayari-pitaka' => ['HandlePivot_Front', 'HandlePivot_Back'],
         'tala-kalupi' => [],
+        'woven-toggle-clutch' => ['FlapPivot'],
     ];
 
     /** @return array<string, array{string}> */

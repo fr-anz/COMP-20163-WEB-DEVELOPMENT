@@ -4,7 +4,7 @@
 |---|---|
 | Assignee | Astra |
 | Status | Delivered; merged into `dev` in PR #48 (2026-12-05) |
-| Target runtime | Three.js `0.160.1` (`viewer3d.js`, ACESFilmic + PMREM studio lighting) |
+| Target runtime | Three.js `0.160.1` (`viewer3d.js`, Khronos PBR Neutral tone mapping + PMREM studio lighting) |
 | Deliverable path | `public/assets/models/{slug}.glb` |
 | Related docs | [PRD.md](PRD.md) (R4, R5, R6, N1) · [DSD.md](DSD.md#assets-and-provenance) · tests: `tests/Conventions/BagModelsTest.php` |
 
@@ -129,7 +129,7 @@ Keep models crisp up close while fast to download and render on mobile phones (P
 
 ## 6. Materials & Textures (Preserving the Photo Look)
 
-Habi's viewer uses `ACESFilmicToneMapping` (exposure `1.05`), a warm three-point studio rig, and a **PMREM studio environment map** for reflections.
+Habi's viewer uses Khronos PBR Neutral tone mapping (exposure `0.85`) so base colors render close to their texture values, a near-white three-point studio rig, and a **PMREM studio environment map** for reflections. The bag stands on a procedural sandstone podium with a woven rust, cream and gold band, sized to its footprint. The canvas is transparent, so the panel's CSS backdrop (a warm studio wall with an arch that fades out for the interior view) shows behind it.
 
 ### Rules
 1. **Principled BSDF only:** glTF 2.0 does not export Blender procedural nodes (`Noise`, `Brick`, `ColorRamp`, etc.). If you build procedural weaves or tortoiseshell patterns in Blender Shader Nodes, **bake them** to image textures (`Base Color`, `Normal`, `Roughness`) before exporting.
@@ -202,15 +202,21 @@ Before dropping the `.glb` files into `public/assets/models/` (or sharing them b
    - `public/assets/models/mayari-pitaka.glb`
 2. **Source `.blend` files + working textures** — keep these **outside `public/`** (share via Drive/zip rather than committing heavy raw `.blend` files to git).
 
-### Delivered interior pass
+### Shipped models and editable masters
 
-`ProductService` now supplies `config.model` for these four bags. Use **3D → Peek inside** on the product page, or frame **30 / Inside** in a packed Blender master (frame **1 / Exterior** closes it). The interiors are construction studies based on this brief, not scans or verified details of the physical products.
+The four catalog models use a 2048 × 768 exterior color atlas per bag. Tiled normal and roughness maps follow the same reed crossings, so the light rolls across the plait as the bag turns. Each lining has its own jacquard, striped pocket fabric, bound openings and diamond-quilted base. The interior designs are interpretations based on the modeling brief.
 
 | Bag | Interior construction | Triangles | GLB (decimal MB) |
 |---|---|---:|---:|
-| Lakapati | Nickel zip with a leather pull, wide front slip, boxed floor | 26,300 | 1.47 |
-| Habagat | Brass zip, twin pen sleeves, stitched cotton flap reverse | 27,692 | 1.35 |
-| Tala | Opening canvas collar with linked cord eyelets, back slip, oval floor | 29,262 | 1.77 |
-| Mayari | Open slip with a teal-bound mouth, gusset seams and boxed floor | 28,998 | 1.15 |
+| Lakapati Buslo | Diamond jacquard, nickel zipper, striped slip pocket and riveted leather D-ring keeper | 27,950 | 1.60 |
+| Habagat Tampipi | Seed-patterned lining and flap reverse, oxblood accordion divider, brass zipper and twin pen sleeves | 28,790 | 1.35 |
+| Tala Kalupi | Star-patterned lining, indigo back pocket and crescent front slip below the opening drawstring collar | 29,706 | 1.57 |
+| Mayari Pitaka | Teal windowpane lining, wide rear slip and two graduated card slots with thumb cutouts | 29,230 | 1.34 |
 
-Cotton twill, narrow woven bindings and maker labels are baked into the GLBs; camera rigs, studio lights and reference photographs are not. The editable masters and `blender-sources.zip` are in `~/Documents/Habi-3D/`. The `review/` stills are rendered by re-importing the web files in Blender. They show the exported construction, not the storefront lighting.
+On the product page, open **3D → Peek inside**. In the packed Blender masters, frame **1** shows the exterior and frame **30** opens the bag. The current masters, texture bakes and generator sources live in `~/Documents/Habi-3D/atelier/`. The `review/` folder contains studio renders of the re-imported GLBs.
+
+### Separate reference clutch
+
+`public/assets/models/woven-toggle-clutch.glb` is a standalone model of the supplied rose, plum and natural-straw clutch. Its woven surfaces use grain sampled from the reference photograph. The fixed wooden toggle has two cord holes. The braided fastening loop travels with the flap. The cream cotton lining, mulberry slip pocket and slim profile are interpretations of the hidden construction.
+
+The viewer reads the optional `openAngle` on `FlapPivot` in radians. This clutch uses −174° so its deep flap clears the opening. The `Loosen` morph expands the mouth at the same time. Its packed master and re-imported renders live in `~/Documents/Habi-3D/reference-clutch/`.

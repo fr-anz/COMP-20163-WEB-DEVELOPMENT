@@ -261,8 +261,8 @@ export default function ProductViewer({ slug, name, fallbackImage, mode, onPhoto
     const box = (
         <div className="viewer relative" hidden={mode !== '3d'}>
             <div
-                className="relative aspect-[4/5] select-none overflow-hidden rounded-panel border border-line @min-[900px]:aspect-[5/5]"
-                style={{ background: 'radial-gradient(120% 80% at 50% 30%, #FFFCF6 0%, #F3ECDF 60%, #E8DECC 100%)' }}
+                className="viewer__backdrop relative aspect-[4/5] select-none overflow-hidden rounded-panel border border-line @min-[900px]:aspect-[5/5]"
+                data-inside={inside || undefined}
             >
                 <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
                     {inside && ready && <span className="chip bg-info-bg text-info">{t('viewer.interior')}</span>}

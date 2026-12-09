@@ -1601,6 +1601,19 @@ dialog:not([open]) { display: none; }
 #mobile-menu::backdrop, #staff-menu::backdrop { background: color-mix(in srgb, var(--habi-brown-900) 45%, transparent); }
 .object-contain { object-fit: contain; }
 .viewer__stage { position: absolute; inset: 0; }
+.viewer__backdrop {
+  background:
+    radial-gradient(50% 38% at 50% 40%, rgb(255 251 243 / .9), rgb(255 251 243 / 0) 72%),
+    linear-gradient(180deg, #f6eee2 0%, #f0e4d2 55%, #e6d5bc 72%, #ecdcc5 100%);
+}
+/* Warm arch behind the podium. It fades out for the overhead interior view. */
+.viewer__backdrop::before {
+  content: ""; position: absolute; left: 50%; top: 14%; width: min(58%, 380px); height: 58%;
+  transform: translateX(-50%); border-radius: 999px 999px 0 0; pointer-events: none;
+  background: linear-gradient(180deg, #ecd2ab 0%, #e3c193 100%); opacity: .5;
+  transition: opacity var(--duration-viewer) var(--ease-weave);
+}
+.viewer__backdrop[data-inside]::before { opacity: 0; }
 .viewer__holder { position: absolute; inset: 0; }
 .viewer__holder canvas { display: block; width: 100%; height: 100%; }
 .viewer__fallback-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
