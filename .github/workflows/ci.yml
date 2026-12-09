@@ -64,6 +64,12 @@ jobs:
       - name: Build
         run: docker build -t habi:ci .
 
+      - name: Generate a bag model with the image's Blender
+        # Unreadable input falls back to a default tote; the generator prints a JSON summary.
+        run: |
+          docker run --rm --entrypoint sh habi:ci -c \
+            '"$HABI_BLENDER" -b --factory-startup --python-exit-code 1 --python tools/bag-models/generate.py -- /dev/null /tmp/bag.glb | grep -q "\"ok\": true" && test -s /tmp/bag.glb'
+
       - name: Boot on an empty volume and survive a restart
         run: |
           hash=$(docker run --rm --entrypoint php habi:ci -r 'echo password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);')

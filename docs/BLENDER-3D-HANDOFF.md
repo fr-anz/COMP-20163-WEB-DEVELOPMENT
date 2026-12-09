@@ -7,6 +7,7 @@
 | Target runtime | Three.js `0.160.1` (`viewer3d.js`, Khronos PBR Neutral tone mapping + PMREM studio lighting) |
 | Deliverable path | `public/assets/models/{slug}.glb` |
 | Related docs | [PRD.md](PRD.md) (R4, R5, R6, N1) · [DSD.md](DSD.md#assets-and-provenance) · tests: `tests/Conventions/BagModelsTest.php` |
+| New bags | Generated automatically from the product's 3D settings (§10) |
 
 ---
 
@@ -220,3 +221,31 @@ On the product page, open **3D → Peek inside**. In the packed Blender masters,
 `public/assets/models/woven-toggle-clutch.glb` is a standalone model of the supplied rose, plum and natural-straw clutch. Its woven surfaces use grain sampled from the reference photograph. The fixed wooden toggle has two cord holes. The braided fastening loop travels with the flap. The cream cotton lining, mulberry slip pocket and slim profile are interpretations of the hidden construction.
 
 The viewer reads the optional `openAngle` on `FlapPivot` in radians. This clutch uses −174° so its deep flap clears the opening. The `Loosen` morph expands the mouth at the same time. Its packed master and re-imported renders live in `~/Documents/Habi-3D/reference-clutch/`.
+
+---
+
+## 10. Generated Models for New Bags
+
+Bags added after the catalog get a model built from the product's `three_config`: the shape, size, colors, handle style, material, lining, pockets and pattern set in the admin product form. `tools/bag-models/generate.py` runs in headless Blender 4.5 LTS and writes a GLB that follows §3–§7: the node names from §4, a generated woven texture with normal and roughness maps, a lining with pockets, and darker shading toward the interior floor. It needs nothing outside Blender, and a bag builds in about two seconds at 10k–15k triangles and 0.5–0.8 MB.
+
+| Shape | Closure and handles | Viewer pivots |
+|---|---|---|
+| Tote | Double handles with tabs and rivets, or none | `HandlePivot_Front`, `HandlePivot_Back` |
+| Satchel | Hinged flap, leather tongue and push lock; fixed top handle behind the hinge; brass feet | `FlapPivot` (opens −120°) |
+| Sling | Top handle across the opening, or a crossbody strap lying behind the bag | `HandlePivot_Back` (top handle only) |
+| Clutch | Envelope flap with a brass snap | `FlapPivot` (opens −172°) |
+
+### How it runs
+
+- **Automatically:** when Blender can run on the server, saving a product with a 3D view in **Admin → Products** builds the model after the response is sent. The admin never waits, and a failed build is only logged. Turning the 3D view off removes the model.
+- **By hand:** `php artisan bags:model <slug>…`, `--missing` for every 3D product without a model, `--all` to rebuild every generated one, and `--out=file.glb` to write a copy elsewhere for review.
+
+Generated files live in the data directory (`data/models/{slug}.glb`, served at `/models/{slug}.glb`), never in `public/`. A hand-made GLB in `public/assets/models/` always wins, so the generator never replaces the four catalog bags or the reference clutch. A bag with neither file keeps the procedural model from `bagFactory.js`.
+
+### Setup
+
+Set `HABI_BLENDER` in `.env` to the Blender executable when it is not on `PATH`, and `HABI_BAG_MODELS_AUTO=false` to build only with the command.
+
+The production image includes Blender 4.5 LTS at `/opt/blender/blender`, and CI builds a model with it before every deploy. A build peaks at about 370 MB of memory, which an e2-small (2 GB) handles. On an e2-micro (1 GB), add `HABI_BAG_MODELS_AUTO=false` to `/srv/habi/habi.env` and build models locally instead: run `php artisan bags:model <slug> --out=<slug>.glb`, then copy the file to `/srv/habi/data/models/` on the VM. `tests/Conventions/GeneratedBagModelsTest.php` builds every shape in real Blender and checks each GLB against this document. It is skipped where Blender is not installed, such as CI.
+
+A generated model is a good stand-in, not a replica of the photo. For a bag that needs its exact silhouette, hardware or interior, model it by hand as in §2 and place it in `public/assets/models/`. Then add it to `BagModelsTest`.

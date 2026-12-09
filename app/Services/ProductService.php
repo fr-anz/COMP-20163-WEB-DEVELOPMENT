@@ -137,7 +137,34 @@ final class ProductService
     /** @see loadGet3dConfig() */
     public function get3dConfig(string $slug): ?array
     {
-        return CatalogCache::remember('products.3d.' . md5($slug), fn () => $this->loadGet3dConfig($slug));
+        $config = CatalogCache::remember('products.3d.' . md5($slug), fn () => $this->loadGet3dConfig($slug));
+        if ($config === null) {
+            return null;
+        }
+        // Resolved per request, outside the cache: a generated model can appear after the
+        // catalog write that created its product (BagModelService runs after the response).
+        $model = self::modelUrl($slug);
+        if ($model !== null) {
+            $config['model'] = $model;
+        }
+
+        return $config;
+    }
+
+    /**
+     * The hand-made GLB shipped in public/assets/models wins; otherwise a model
+     * generated from the product's three_config (BagModelService), if any.
+     */
+    private static function modelUrl(string $slug): ?string
+    {
+        if (preg_match(BagModelService::SLUG, $slug) !== 1) {
+            return null;
+        }
+        if (is_file(public_path("assets/models/{$slug}.glb"))) {
+            return "/assets/models/{$slug}.glb";
+        }
+
+        return app(BagModelService::class)->url($slug);
     }
 
     /** @see loadByFiber() */
@@ -371,11 +398,8 @@ final class ProductService
             return null;
         }
 
-        // Resolve at read time so previously seeded catalogs pick up shipped models.
-        if (preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)
-            && is_file(public_path("assets/models/{$slug}.glb"))) {
-            $decoded['model'] = "/assets/models/{$slug}.glb";
-        }
+        // The model URL is added by get3dConfig(), never cached here.
+        unset($decoded['model']);
 
         return $decoded;
     }

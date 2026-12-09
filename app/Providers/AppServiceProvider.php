@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Services\AdminProductService;
+use App\Services\BagModelService;
 use App\Services\Chat\ChatModel;
 use App\Services\Chat\GeminiChatModel;
 use App\Services\Chat\GroqChatModel;
@@ -48,6 +49,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ImageUploadService::class, fn () => new ImageUploadService(config('habi.data_dir') . '/uploads'));
         $this->app->bind(PaymentProofService::class, fn () => new PaymentProofService(config('habi.data_dir') . '/proofs'));
         $this->app->bind(AdminProductService::class, fn ($app) => new AdminProductService($app[PDO::class], public_path()));
+        $this->app->bind(BagModelService::class, fn () => new BagModelService(
+            config('habi.data_dir') . '/models',
+            (string) config('habi.bag_models.blender'),
+            base_path('tools/bag-models/generate.py'),
+            (int) config('habi.bag_models.timeout'),
+        ));
         $this->app->bind(OrderService::class, fn ($app) => new OrderService($app[PDO::class], $app[PaymentProofService::class], $app[OrderMailer::class]));
 
         // Shop chatbot (R45): grounding from the guide and catalog, replies from Groq or Gemini.

@@ -31,6 +31,25 @@ RUN curl -fsSL -o /tmp/rr.tgz "https://github.com/roadrunner-server/roadrunner/r
     && mv "/tmp/roadrunner-${RR_VERSION}-linux-amd64/rr" /usr/local/bin/rr \
     && rm -rf /tmp/rr.tgz "/tmp/roadrunner-${RR_VERSION}-linux-amd64"
 
+# Blender for generated 3D bag models (BagModelService, docs/BLENDER-3D-HANDOFF.md
+# §10): the pinned LTS build, checked against blender.org's SHA-256, plus the X11
+# and GL libraries its binary links even in background mode. Its own layer, before
+# the app code, so deploys reuse it. HABI_BAG_MODELS_AUTO=false in the env file
+# stops builds on save (e.g. on a VM with under ~1.5 GB of RAM).
+ARG BLENDER_VERSION=4.5.17
+ARG BLENDER_SHA256=b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends xz-utils libx11-6 libxrender1 libxfixes3 libxi6 \
+        libxkbcommon0 libxext6 libsm6 libice6 libgl1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL -o /tmp/blender.tar.xz \
+        "https://download.blender.org/release/Blender${BLENDER_VERSION%.*}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
+    && echo "${BLENDER_SHA256}  /tmp/blender.tar.xz" | sha256sum -c - \
+    && mkdir /opt/blender \
+    && tar -xJf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 \
+    && rm /tmp/blender.tar.xz
+ENV HABI_BLENDER=/opt/blender/blender
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 
