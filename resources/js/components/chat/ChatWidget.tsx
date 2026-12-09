@@ -18,6 +18,30 @@ function xsrfToken(): string {
     return match ? decodeURIComponent(match[1]) : '';
 }
 
+/** One line of the streamed reply from POST /api/chat (see ChatController). */
+type StreamEvent = { type: 'delta'; text: string } | { type: 'done'; sources: Source[] } | { type: 'error'; message: string };
+
+/** Reads the newline-delimited JSON events of a streamed reply as they arrive. */
+async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamEvent> {
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const lines = buffer.split('\n');
+        buffer = done ? '' : (lines.pop() ?? '');
+        for (const line of lines) {
+            if (line.trim() !== '') {
+                yield JSON.parse(line) as StreamEvent;
+            }
+        }
+        if (done) {
+            return;
+        }
+    }
+}
+
 async function post(url: string, body?: unknown): Promise<Response> {
     return fetch(url, {
         method: 'POST',
@@ -29,8 +53,10 @@ async function post(url: string, body?: unknown): Promise<Response> {
 
 /**
  * Shop chatbot (R45): a launcher button fixed to the bottom corner and a
- * non-modal panel with the conversation, answered by POST /api/chat. Replies
- * link to the catalog pages they drew on. Esc or the close button hides the
+ * non-modal panel with the conversation, answered by POST /api/chat. Each
+ * question carries the current page's path, so "this bag" means the bag on
+ * screen. Replies stream in as the model writes them and link to the catalog
+ * pages they drew on. Esc or the close button hides the
  * panel and returns focus to the launcher.
  */
 export default function ChatWidget() {
@@ -41,6 +67,8 @@ export default function ChatWidget() {
     const [messages, setMessages] = useState<Message[]>(saved.messages);
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
+    // True once the first words of the reply have arrived (hides "thinking").
+    const [streaming, setStreaming] = useState(false);
     const launcher = useRef<HTMLButtonElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const log = useRef<HTMLDivElement>(null);
@@ -78,19 +106,44 @@ export default function ChatWidget() {
         setDraft('');
         setMessages((list) => [...list, { role: 'user', text: question }]);
         setSending(true);
+        const fail = (key: string) => setMessages((list) => [...list, { role: 'assistant', text: t(key), error: true }]);
+        // Updates the reply being streamed, the last message once it exists.
+        const updateReply = (change: (message: Message) => Message) =>
+            setMessages((list) => [...list.slice(0, -1), change(list[list.length - 1])]);
         try {
-            const response = await post('/api/chat', { message: question });
-            const data = (await response.json().catch(() => ({}))) as { answer?: string; sources?: Source[] };
-            if (response.ok && typeof data.answer === 'string') {
-                setMessages((list) => [...list, { role: 'assistant', text: data.answer as string, sources: data.sources ?? [] }]);
-            } else {
-                const key = response.status === 429 ? 'chat.too_many' : response.status === 422 ? 'chat.invalid' : 'chat.unavailable';
-                setMessages((list) => [...list, { role: 'assistant', text: t(key), error: true }]);
+            const response = await post('/api/chat', { message: question, page: window.location.pathname });
+            if (!response.ok || response.body === null) {
+                fail(response.status === 429 ? 'chat.too_many' : response.status === 422 ? 'chat.invalid' : 'chat.unavailable');
+                return;
+            }
+            let started = false;
+            let finished = false;
+            for await (const event of readEvents(response.body)) {
+                if (event.type === 'delta') {
+                    if (!started) {
+                        started = true;
+                        setStreaming(true);
+                        setMessages((list) => [...list, { role: 'assistant', text: event.text }]);
+                    } else {
+                        updateReply((message) => ({ ...message, text: message.text + event.text }));
+                    }
+                } else if (event.type === 'done') {
+                    finished = true;
+                    updateReply((message) => ({ ...message, text: message.text.trim(), sources: event.sources }));
+                } else {
+                    finished = true;
+                    fail('chat.unavailable');
+                }
+            }
+            if (!finished) {
+                // The connection closed part-way through.
+                fail('chat.unavailable');
             }
         } catch {
-            setMessages((list) => [...list, { role: 'assistant', text: t('chat.unavailable'), error: true }]);
+            fail('chat.unavailable');
         } finally {
             setSending(false);
+            setStreaming(false);
             input.current?.focus();
         }
     };
@@ -149,7 +202,7 @@ export default function ChatWidget() {
                                 )}
                             </div>
                         ))}
-                        {sending && <p className="v3-chat__msg v3-chat__msg--bot v3-chat__typing">{t('chat.thinking')}</p>}
+                        {sending && !streaming && <p className="v3-chat__msg v3-chat__msg--bot v3-chat__typing">{t('chat.thinking')}</p>}
                     </div>
                     <form className="v3-chat__form" onSubmit={send}>
                         <label htmlFor={`${panelId}-input`} className="sr-only">

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Http;
 
 use App\Services\Chat\ChatModel;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Page;
 use Tests\TestSupport\FakeChatModel;
 use Tests\TestSupport\HttpTestCase;
@@ -22,24 +23,74 @@ final class ChatEndpointTest extends HttpTestCase
         $this->app->instance(ChatModel::class, $this->model);
     }
 
-    public function testAnswersWithSourcesAndKeepsTheConversationInTheSession(): void
+    /**
+     * The NDJSON events of a streamed reply.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function events(TestResponse $response): array
+    {
+        $response->assertOk()->assertHeader('Content-Type', 'application/x-ndjson; charset=UTF-8');
+        $lines = array_filter(explode("\n", $response->streamedContent()), static fn (string $line): bool => $line !== '');
+
+        return array_values(array_map(static fn (string $line): array => json_decode($line, true, flags: JSON_THROW_ON_ERROR), $lines));
+    }
+
+    public function testStreamsTheAnswerThenItsSourcesAndKeepsTheConversationInTheSession(): void
     {
         $response = $this->postJson('/api/chat', ['message' => 'Tell me about the Lakapati Buslo']);
+        $events = self::events($response);
 
-        $response->assertOk()
-            ->assertJsonPath('answer', 'Lakapati is woven from buri.')
-            ->assertJsonFragment(['title' => 'Lakapati Buslo', 'url' => '/product/lakapati-buslo']);
+        $deltas = array_filter($events, static fn (array $event): bool => $event['type'] === 'delta');
+        self::assertGreaterThan(1, count($deltas), 'The answer arrives in pieces.');
+        self::assertSame('Lakapati is woven from buri.', implode('', array_column($deltas, 'text')));
+        $done = end($events);
+        self::assertSame('done', $done['type']);
+        self::assertContains(['title' => 'Lakapati Buslo', 'url' => '/product/lakapati-buslo'], $done['sources']);
         $response->assertSessionHas('chat_history', [
             ['role' => 'user', 'content' => 'Tell me about the Lakapati Buslo'],
             ['role' => 'assistant', 'content' => 'Lakapati is woven from buri.'],
         ]);
 
-        $this->postJson('/api/chat', ['message' => 'And the price?'])->assertOk();
+        self::events($this->postJson('/api/chat', ['message' => 'And the price?']));
         $messages = $this->model->calls[1]['messages'];
         self::assertSame('Tell me about the Lakapati Buslo', $messages[0]['content']);
         self::assertSame('assistant', $messages[1]['role']);
 
         $this->postJson('/api/chat/reset')->assertOk()->assertSessionMissing('chat_history');
+    }
+
+    public function testAnswersAboutThePageTheVisitorIsOn(): void
+    {
+        $events = self::events($this->postJson('/api/chat', ['message' => 'Who wove this bag?', 'page' => '/product/habagat-tampipi']));
+
+        $turn = $this->model->calls[0]['messages'][0]['content'];
+        self::assertStringContainsString('<doc kind="product" page="/product/habagat-tampipi" current="true">', $turn);
+        self::assertStringContainsString('Woven by: Aling Rosa Reyes', $turn);
+        self::assertStringContainsString('The visitor is viewing the page for "Habagat Tampipi"', $turn);
+        self::assertNotContains('/product/habagat-tampipi', array_column(end($events)['sources'], 'url'), 'The page the visitor is on is not linked.');
+    }
+
+    public function testIgnoresPageContextThatIsNotAStorefrontPath(): void
+    {
+        foreach (['https://evil.example/product/habagat-tampipi', '/cart', ['/product/habagat-tampipi'], str_repeat('/a', 150)] as $page) {
+            self::events($this->postJson('/api/chat', ['message' => 'Who wove this bag?', 'page' => $page]));
+        }
+
+        foreach ($this->model->calls as $call) {
+            self::assertStringNotContainsString('current="true"', $call['messages'][0]['content']);
+        }
+    }
+
+    public function testAFailurePartWayEndsTheStreamWithAnErrorAndKeepsNoHistory(): void
+    {
+        $this->app->instance(ChatModel::class, new FakeChatModel(failMidway: true));
+
+        $events = self::events($this->postJson('/api/chat', ['message' => 'buri']));
+
+        self::assertSame(['type' => 'delta', 'text' => 'Lakapati '], $events[0]);
+        self::assertSame(['type' => 'error', 'message' => __('chat.unavailable')], end($events));
+        self::assertNull(session('chat_history'));
     }
 
     public function testRejectsEmptyAndOverlongQuestions(): void
