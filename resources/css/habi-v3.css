@@ -217,14 +217,26 @@ img.v3-art { object-fit: cover; }
 .v3-hero__collage img.is-flipped { transform: scaleX(-1); }
 .v3-hero__veil { position: absolute; inset: 0; background: rgba(255, 255, 255, .9); }
 .v3-hero__card { border: calc(4 * var(--u)) solid var(--v3-gold); border-radius: calc(30 * var(--u)); box-shadow: 0 1px 24.8px 4px rgba(255, 168, 0, .6); background: #fff; }
+/* Pointer parallax (useHeroParallax in Home.tsx): --px / --py run -1 to 1 across the viewport and
+   each card drifts against the pointer by its --depth, so nearer cards move further. */
+.v3-hero__card { translate: calc(var(--px, 0) * var(--depth) * -36 * var(--u)) calc(var(--py, 0) * var(--depth) * -24 * var(--u)); }
 .v3-hero__card img { width: 100%; height: 100%; object-fit: cover; border-radius: calc(26 * var(--u)); }
+/* White word fading out at the bottom (the fade is a mask so it also covers the highlight). A second
+   background layer, the warm brand gradient, sits at zero width and sweeps across the word when
+   its card is under the pointer, like a highlighter. */
 .v3-hero__card span {
   position: absolute; left: calc(var(--lx) * var(--u)); top: calc(var(--ly) * var(--u));
   font-size: calc(82.3 * var(--u)); font-weight: 700; line-height: 1.2; white-space: nowrap;
-  background-image: linear-gradient(181.6deg, #fff 64.8%, rgba(153, 153, 153, 0) 97.8%);
+  background-image: var(--v3-gradient-warm), linear-gradient(#fff, #fff);
+  background-size: 0% 100%, 100% 100%; background-repeat: no-repeat;
   -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-mask-image: linear-gradient(181.6deg, #000 64.8%, transparent 97.8%);
+  mask-image: linear-gradient(181.6deg, #000 64.8%, transparent 97.8%);
   text-shadow: -1px -9px 4px rgba(0, 0, 0, .25);
+  transition: background-size .45s var(--ease-weave, ease);
 }
+.v3-hero__card[data-lit] span { background-size: 100% 100%, 100% 100%; }
+@media (prefers-reduced-motion: reduce) { .v3-hero__card span { transition: none; } }
 .v3-hero__bag { z-index: 2; transform: rotate(-12.93deg); object-fit: contain !important; }
 /* The woven bayong rim over the bottom of the white panel and the photo cards; the bag sits on top of it. */
 img.v3-hero__rim { object-fit: fill; pointer-events: none; }

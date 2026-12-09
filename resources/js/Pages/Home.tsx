@@ -42,12 +42,13 @@ const COLLAGE: { src: string; box: [number, number, number, number]; flip?: bool
     { src: 'hero-collage-9', box: [772, 0, 141, 176] },
 ];
 
-// The four framed words around the bag: card box and label offset.
-const CARDS: { key: string; box: [number, number, number, number]; label: [number, number] }[] = [
-    { key: 'fiber', box: [81, 162, 350, 262], label: [11, 171] },
-    { key: 'local', box: [913, 162, 354, 217], label: [160, 125] },
-    { key: 'craft', box: [207, 548, 215, 251], label: [28, 0] },
-    { key: 'artist', box: [1032, 455, 317, 398], label: [22, -3] },
+// The four framed words around the bag: card box, label offset and parallax depth
+// (how far the card drifts against the pointer; see useHeroParallax).
+const CARDS: { key: string; box: [number, number, number, number]; label: [number, number]; depth: number }[] = [
+    { key: 'fiber', box: [81, 162, 350, 262], label: [11, 171], depth: 0.8 },
+    { key: 'local', box: [913, 162, 354, 217], label: [160, 125], depth: 0.55 },
+    { key: 'craft', box: [207, 548, 215, 251], label: [28, 0], depth: 1 },
+    { key: 'artist', box: [1032, 455, 317, 398], label: [22, -3], depth: 0.7 },
 ];
 
 // Meet the weavers: an orange textured panel behind each offset photo. `depth` sets how far
@@ -229,6 +230,77 @@ function useParallax<T extends HTMLElement>() {
 }
 
 /**
+ * Hero card parallax, after apple.com/go/iwd2020: the pointer's place in the viewport (-1 to 1
+ * on each axis) eases into --px / --py on the canvas, and each card drifts against it by its
+ * --depth. The card under the pointer gets data-lit, which lights its word. Hit-testing by
+ * card box rather than :hover, because the bag and the weave art lie over parts of the cards.
+ * Mouse only; reduced motion keeps the light but not the drift.
+ */
+function useHeroParallax<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    useEffect(() => {
+        const root = ref.current;
+        if (!root) {
+            return;
+        }
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const cards = [...root.querySelectorAll<HTMLElement>('.v3-hero__card')];
+        const target = { x: 0, y: 0 };
+        const current = { x: 0, y: 0 };
+        let frame = 0;
+        let lit: HTMLElement | null = null;
+        const draw = () => {
+            current.x += (target.x - current.x) * 0.08;
+            current.y += (target.y - current.y) * 0.08;
+            root.style.setProperty('--px', current.x.toFixed(4));
+            root.style.setProperty('--py', current.y.toFixed(4));
+            const settled = Math.abs(target.x - current.x) < 0.001 && Math.abs(target.y - current.y) < 0.001;
+            frame = settled ? 0 : requestAnimationFrame(draw);
+        };
+        const light = (card: HTMLElement | null) => {
+            if (card === lit) {
+                return;
+            }
+            lit?.removeAttribute('data-lit');
+            card?.setAttribute('data-lit', '');
+            lit = card;
+        };
+        const move = (event: globalThis.PointerEvent) => {
+            if (event.pointerType !== 'mouse') {
+                return;
+            }
+            const { clientX: x, clientY: y } = event;
+            light(
+                cards.find((card) => {
+                    const box = card.getBoundingClientRect();
+                    return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+                }) ?? null,
+            );
+            target.x = (x / innerWidth) * 2 - 1;
+            target.y = (y / innerHeight) * 2 - 1;
+            if (!still) {
+                frame ||= requestAnimationFrame(draw);
+            }
+        };
+        const leave = () => {
+            light(null);
+            target.x = target.y = 0;
+            if (!still) {
+                frame ||= requestAnimationFrame(draw);
+            }
+        };
+        root.addEventListener('pointermove', move);
+        root.addEventListener('pointerleave', leave);
+        return () => {
+            root.removeEventListener('pointermove', move);
+            root.removeEventListener('pointerleave', leave);
+            cancelAnimationFrame(frame);
+        };
+    }, []);
+    return ref;
+}
+
+/**
  * Habi home (R1), Figma HABI v3: hero, meet the weavers, materials and
  * origin, the bags, the Heritage Journal and the closing call to the
  * collection. Copy and products come from the catalog; artwork is static.
@@ -237,19 +309,20 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
     const { t } = useT();
     const { appName } = usePage<SharedProps>().props;
     const weaversCollage = useParallax<HTMLDivElement>();
+    const heroCanvas = useHeroParallax<HTMLDivElement>();
 
     return (
         <StorefrontLayout meta={meta} activeNav="discover">
             <div className="v3 v3-home">
                 <section className="v3-hero" aria-labelledby="hero-h">
-                    <div className="v3-hero__canvas" aria-hidden="true">
+                    <div ref={heroCanvas} className="v3-hero__canvas" aria-hidden="true">
                         <div className="v3-hero__collage">
                             {COLLAGE.map((item, index) => (
                                 <img key={index} className={`v3-art${item.flip ? ' is-flipped' : ''}`} style={at(...item.box)} src={`${IMG}/${item.src}.webp`} alt="" decoding="async" />
                             ))}
                             <div className="v3-hero__veil" />
                             {CARDS.map((card) => (
-                                <div key={card.key} className="v3-art v3-hero__card" style={at(...card.box, { lx: card.label[0], ly: card.label[1] })}>
+                                <div key={card.key} className="v3-art v3-hero__card" style={at(...card.box, { lx: card.label[0], ly: card.label[1], depth: card.depth })}>
                                     <img src={`${IMG}/hero-card-${card.key}.webp`} alt="" decoding="async" />
                                     <span>{t(`home.card.${card.key}`)}</span>
                                 </div>
