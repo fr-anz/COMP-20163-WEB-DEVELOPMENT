@@ -298,7 +298,7 @@ final class WeaverProductService
 
     /**
      * Updates the weaver's own listing except stock, status, SKU and 3D
-     * config; an optional new image becomes primary.
+     * config; an optional new image replaces the listing's photo.
      *
      * @param array<string, mixed> $values validate()['values'] without errors
      *
@@ -324,12 +324,10 @@ final class WeaverProductService
                 throw $this->refusal($weaverId, $id);
             }
             if ($newImagePath !== null) {
-                $this->pdo->prepare('UPDATE product_images SET is_primary = 0 WHERE product_id = ?')->execute([$id]);
+                $this->pdo->prepare('DELETE FROM product_images WHERE product_id = ?')->execute([$id]);
                 $this->pdo->prepare(
-                    'INSERT INTO product_images (product_id, path, sort_order, is_primary)
-                     VALUES (?, ?, (SELECT COALESCE(MAX(sort_order), -1) + 1
-                                    FROM product_images WHERE product_id = ?), 1)'
-                )->execute([$id, $newImagePath, $id]);
+                    'INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES (?, ?, 0, 1)'
+                )->execute([$id, $newImagePath]);
             }
         });
     }
