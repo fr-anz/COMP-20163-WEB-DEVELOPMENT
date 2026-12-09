@@ -1,4 +1,6 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import FilterToggle from '@/components/FilterToggle';
 import { money, StaffForm, td, Th } from '@/components/admin/ui';
 import WeaverShell, { BucketChip } from '@/components/weaver/WeaverShell';
 
@@ -10,23 +12,31 @@ export default function Earnings({ earnings }: { earnings: Earnings }) {
     const card = 'rounded-control border border-line bg-surface p-4';
     const big = 'mt-1 text-[26px] leading-none font-semibold tabular-nums';
     const count = earnings.items.length;
+    const active = [earnings.from, earnings.to].filter(Boolean).length;
+    const [filtersOpen, setFiltersOpen] = useState(false);
     return (
         <WeaverShell title="Earnings" activeNav="earnings">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 @4xl:items-end">
                 <h1 className="text-h2 font-semibold">Earnings</h1>
-                <StaffForm action="/weaver/earnings" method="get" onChangeSubmit className="flex flex-wrap items-end gap-3">
-                    <div className="w-44">
+                <FilterToggle controls="earnings-filters" open={filtersOpen} onToggle={() => setFiltersOpen(!filtersOpen)} active={active} />
+                <StaffForm id="earnings-filters" action="/weaver/earnings" method="get" onChangeSubmit className={`v3-filters${filtersOpen ? ' is-open' : ''}`}>
+                    <div>
                         <label htmlFor="filter-from" className="field-label">
                             From
                         </label>
                         <input id="filter-from" name="from" type="date" className="input" defaultValue={earnings.from ?? ''} />
                     </div>
-                    <div className="w-44">
+                    <div>
                         <label htmlFor="filter-to" className="field-label">
                             To
                         </label>
                         <input id="filter-to" name="to" type="date" className="input" defaultValue={earnings.to ?? ''} />
                     </div>
+                    {active > 0 && (
+                        <Link href="/weaver/earnings" className="btn btn--secondary v3-filters__wide inline-flex">
+                            Clear dates
+                        </Link>
+                    )}
                 </StaffForm>
             </div>
             <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">

@@ -20,7 +20,7 @@ final class SampleBagRenameTest extends IsolatedDatabaseTestCase
     {
         $pdo = $this->database();
         $this->migrateAndSeed();
-        Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]);
+        Artisan::call('migrate:rollback', ['--path' => 'database/migrations/2026_12_09_000000_rename_sample_bags.php', '--force' => true]);
 
         self::assertSame(
             ['sinag-tote' => 'Sinag Tote', 'lupa-satchel' => 'Lupa Satchel', 'tala-sling' => 'Tala Sling', 'maya-clutch' => 'Maya Clutch'],

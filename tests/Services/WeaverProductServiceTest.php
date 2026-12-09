@@ -119,6 +119,7 @@ final class WeaverProductServiceTest extends IsolatedDatabaseTestCase
     {
         $id = $this->insertWeaverProduct($this->lita, 'LITA-2', 4);
         $values = $this->products->validate($this->validInput(['name' => 'Renamed Tote']), false)['values'];
+        $this->database()->exec("INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES ({$id}, '/uploads/old.png', 0, 1)");
 
         $this->products->update($this->lita, $id, $values, '/uploads/' . str_repeat('a', 32) . '.png');
 
@@ -131,6 +132,11 @@ final class WeaverProductServiceTest extends IsolatedDatabaseTestCase
             'SELECT path FROM product_images WHERE is_primary = 1 AND product_id = ' . $id
         )->fetchAll();
         self::assertCount(1, $primary);
+        self::assertSame(
+            ['/uploads/' . str_repeat('a', 32) . '.png'],
+            $this->database()->query('SELECT path FROM product_images WHERE product_id = ' . $id)->fetchAll(\PDO::FETCH_COLUMN),
+            'A new photo replaces the old one.'
+        );
     }
 
     public function testArchiveAndAvailabilityAffectTheStorefront(): void

@@ -116,4 +116,5 @@ final class GeminiChatModelTest extends TestCase
             self::assertStringContainsString('403', $exception->getMessage());
         }
     }
+
 }

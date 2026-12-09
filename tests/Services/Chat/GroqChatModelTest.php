@@ -110,4 +110,59 @@ final class GroqChatModelTest extends TestCase
             self::assertSame('Groq returned HTTP 401 (invalid_api_key).', $exception->getMessage());
         }
     }
+
+    /** A streamed completion body: one server-sent event per piece, then [DONE]. */
+    private static function events(array $pieces, string $finish = 'stop'): string
+    {
+        $lines = [];
+        foreach ($pieces as $piece) {
+            $lines[] = 'data: ' . json_encode(['choices' => [['index' => 0, 'delta' => ['content' => $piece], 'finish_reason' => null]]]);
+        }
+        $lines[] = 'data: ' . json_encode(['choices' => [['index' => 0, 'delta' => (object) [], 'finish_reason' => $finish]], 'x_groq' => ['usage' => []]]);
+        $lines[] = 'data: [DONE]';
+
+        return implode("\n\n", $lines) . "\n\n";
+    }
+
+    public function testStreamsTheReplyPieceByPiece(): void
+    {
+        Http::fake([self::URL => Http::response(self::events(['', '  Buri', ' is a', ' palm fiber.']), 200, ['Content-Type' => 'text/event-stream'])]);
+
+        $pieces = iterator_to_array($this->model()->stream('Rules', [['role' => 'user', 'content' => 'What is buri?']]), false);
+
+        self::assertSame(['Buri', ' is a', ' palm fiber.'], $pieces);
+        Http::assertSent(fn (Request $request): bool => $request['stream'] === true
+            && $request['reasoning_effort'] === 'low'
+            && $request['messages'][0] === ['role' => 'system', 'content' => 'Rules']);
+    }
+
+    public function testNothingIsSentUntilTheFirstPieceIsRead(): void
+    {
+        Http::fake([self::URL => Http::response(self::events(['Hi']))]);
+
+        $stream = $this->model()->stream('Rules', [['role' => 'user', 'content' => 'Hi']]);
+        Http::assertNothingSent();
+
+        self::assertSame('Hi', $stream->current());
+        Http::assertSentCount(1);
+    }
+
+    /** @return iterable<string, array{string, int}> */
+    public static function streamFailures(): iterable
+    {
+        yield 'rate limited' => [(string) json_encode(['error' => ['code' => 'rate_limit_exceeded']]), 429];
+        yield 'filtered reply' => [self::events([], 'content_filter'), 200];
+        yield 'no text' => [self::events(['  '], 'length'), 200];
+        yield 'error event' => ['data: ' . json_encode(['error' => ['type' => 'internal_server_error']]) . "\n\n", 200];
+    }
+
+    #[DataProvider('streamFailures')]
+    public function testUnusableStreamsBecomeChatUnavailable(string $body, int $status): void
+    {
+        Http::fake([self::URL => Http::response($body, $status)]);
+
+        $this->expectException(ChatUnavailableException::class);
+        iterator_to_array($this->model()->stream('Rules', [['role' => 'user', 'content' => 'Hi']]));
+    }
+
 }

@@ -55,7 +55,7 @@ final class ShippingService
     private const FIELD_LIMITS = [
         'name' => 100,
         'email' => 200,
-        'phone' => 30,
+        'phone' => 20,
         'address1' => 200,
         'address2' => 200,
         'city' => 100,
@@ -158,15 +158,19 @@ final class ShippingService
         };
     }
 
+    /**
+     * A Philippine mobile number: 11 digits starting 09 (0917 123 4567), or the same number
+     * with the +63 country code in place of the 0. Spaces, dashes and brackets are allowed.
+     */
     private static function isValidPhone(string $value): bool
     {
-        if (preg_match('/^\+?[0-9()\-\s]{7,30}$/', $value) !== 1) {
+        if (preg_match('/^\+?[0-9()\-\s]+$/', $value) !== 1) {
             return false;
         }
 
-        $digits = preg_match_all('/\d/', $value);
+        $digits = preg_replace('/\D/', '', $value);
 
-        return $digits >= 7 && $digits <= 15;
+        return preg_match('/^(?:0|63)9\d{9}$/', $digits) === 1;
     }
 
     private static function requiredMessage(string $field): string

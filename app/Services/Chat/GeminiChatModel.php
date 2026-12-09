@@ -93,4 +93,10 @@ final class GeminiChatModel implements ChatModel
 
         return $text;
     }
+
+    /** Gemini replies arrive whole: the stream is the full reply as one piece. */
+    public function stream(string $system, array $messages): \Generator
+    {
+        yield $this->reply($system, $messages);
+    }
 }
