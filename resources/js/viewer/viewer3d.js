@@ -134,13 +134,14 @@ export class BagViewer extends THREE.EventDispatcher {
                 const index = node.morphTargetDictionary?.Loosen;
                 if (index !== undefined) drawstring.push({ mesh: node, index });
             });
+            const flap = bag.getObjectByName('FlapPivot') ?? bag.getObjectByName('TabPivot');
             bag.userData = {
                 bodyDimensions: { width: size.x, height: size.y, depth: size.z },
                 inspectionTarget: target,
                 openingWidth: size.x,
                 handles,
-                flap: bag.getObjectByName('FlapPivot') ?? bag.getObjectByName('TabPivot'),
-                flapAngle: -Math.PI * 2 / 3,
+                flap,
+                flapAngle: flap?.userData.openAngle ?? -Math.PI * 2 / 3,
                 drawstring,
             };
             return new BagViewer(container, config, labels, bag);
@@ -302,10 +303,10 @@ export class BagViewer extends THREE.EventDispatcher {
     }
 
     _addStudioLights() {
-        this.scene.add(new THREE.HemisphereLight(0xfff3e0, 0x8a7355, 0.55));
-        this.scene.add(new THREE.AmbientLight(0xfff2e0, 0.22));
+        this.scene.add(new THREE.HemisphereLight(0xfffaf2, 0x857a70, 0.65));
+        this.scene.add(new THREE.AmbientLight(0xfffaf2, 0.16));
 
-        const key = new THREE.DirectionalLight(0xffe9c9, 2.4);
+        const key = new THREE.DirectionalLight(0xfff5e6, 2.25);
         key.castShadow = true;
         key.shadow.mapSize.set(2048, 2048);
         key.shadow.bias = -0.0004;
@@ -313,7 +314,7 @@ export class BagViewer extends THREE.EventDispatcher {
         this.scene.add(key);
         this._keyLight = key;
 
-        const rim = new THREE.DirectionalLight(0xffd9a0, 1.1);
+        const rim = new THREE.DirectionalLight(0xffe6c5, 1.1);
         this.scene.add(rim);
         this._rimLight = rim;
 
@@ -324,7 +325,7 @@ export class BagViewer extends THREE.EventDispatcher {
 
     _positionLights(sphere, radius) {
         this._keyLight.position.copy(sphere.center).add(
-            new THREE.Vector3(radius * 1.2, radius * 1.8, radius * 1.3),
+            new THREE.Vector3(radius * 1.6, radius * 1.8, radius * 0.95),
         );
         this._rimLight.position.copy(sphere.center).add(
             new THREE.Vector3(-radius * 1.4, radius * 1.1, -radius * 1.7),
@@ -536,7 +537,7 @@ export class BagViewer extends THREE.EventDispatcher {
 
     _insidePosition() {
         return new THREE.Vector3().setFromSphericalCoords(
-            this._insideDistance(), this.bag.userData.inspectionTarget ? 0.38 : 0.55, 0.12,
+            this._insideDistance(), this.bag.userData.inspectionTarget ? 0.24 : 0.55, 0.12,
         ).add(this._inspectionTarget);
     }
 
