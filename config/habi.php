@@ -11,6 +11,19 @@ return [
     'data_dir' => env('HABI_DATA_DIR', base_path('data')),
 
     /*
+     * Generated 3D models (BagModelService, docs/BLENDER-3D-HANDOFF.md §10).
+     * HABI_BLENDER is the Blender executable: a name on PATH or a full path.
+     * When it can run, saving a product with a 3D view and no hand-made GLB
+     * builds data_dir/models/{slug}.glb after the response; set
+     * HABI_BAG_MODELS_AUTO=false to build only with `php artisan bags:model`.
+     */
+    'bag_models' => [
+        'blender' => (string) env('HABI_BLENDER', 'blender'),
+        'auto' => (bool) env('HABI_BAG_MODELS_AUTO', true),
+        'timeout' => (int) env('HABI_BAG_MODELS_TIMEOUT', 180),
+    ],
+
+    /*
      * First administrator, created by `php artisan db:seed` on an empty
      * database. The password must be a password_hash() value, never plaintext.
      */

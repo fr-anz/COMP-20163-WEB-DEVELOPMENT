@@ -15,6 +15,8 @@ public/hot
 !resources/
 !routes/
 !storage/
+# The Blender script for generated bag models (BagModelService).
+!tools/bag-models/
 storage/logs/*.log
 storage/framework/cache/data/
 storage/framework/sessions/*

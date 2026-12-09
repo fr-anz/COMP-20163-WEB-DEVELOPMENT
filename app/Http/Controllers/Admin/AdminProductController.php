@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Jobs\GenerateBagModel;
 use App\Services\AdminActionException;
 use App\Services\AdminProductService;
 use App\Services\ImageUploadService;
@@ -71,7 +72,7 @@ final class AdminProductController extends AdminScreen
 
         $path = $image === null ? $values['demo_image'] : $this->uploads->store($image);
         try {
-            $this->products->create($values, $path, $this->adminId());
+            $productId = $this->products->create($values, $path, $this->adminId());
         } catch (Throwable $failure) {
             if ($image !== null) {
                 $this->uploads->discard($path);
@@ -83,6 +84,7 @@ final class AdminProductController extends AdminScreen
 
             return $this->redirect($form);
         }
+        GenerateBagModel::afterSave($productId);
         $this->flash('success', sprintf(
             '%s was added with %d in stock.',
             $values['name'],
@@ -140,6 +142,7 @@ final class AdminProductController extends AdminScreen
 
             return $this->redirect($form);
         }
+        GenerateBagModel::afterSave($product['id']);
         $this->flash('success', sprintf('%s was saved.', $values['name']));
 
         return $this->redirect('/admin/products' . $this->query($request));

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BagModelController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CheckoutController;
@@ -27,6 +28,7 @@ Route::middleware(CacheResponse::class)->group(function (): void {
 });
 Route::get('/api/product/{slug}/stock', [StorefrontController::class, 'stock']);
 Route::get('/api/product/{slug}/3d', [StorefrontController::class, 'config3d']);
+Route::get('/models/{slug}.glb', BagModelController::class)->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
 Route::get('/uploads/{name}', UploadController::class)->where('name', '[A-Za-z0-9._-]+');
 
 // Cart, checkout, order and tracking (R7–R16)
