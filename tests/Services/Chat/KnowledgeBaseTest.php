@@ -96,4 +96,33 @@ final class KnowledgeBaseTest extends IsolatedDatabaseTestCase
         self::assertStringNotContainsString('secret.buyer@example.test', $all);
         self::assertStringNotContainsString('HB-SECRET-1', $all);
     }
+
+    public function testDescribesThePageTheVisitorIsOn(): void
+    {
+        $knowledge = $this->knowledge();
+        $bag = $knowledge->page('/product/habagat-tampipi');
+
+        self::assertNotNull($bag);
+        self::assertSame('/product/habagat-tampipi', $bag->url);
+        self::assertStringContainsString('Woven by: Aling Rosa Reyes', $bag->text);
+        self::assertStringContainsString('Size: 30 × 22 × 10 cm', $bag->text);
+        self::assertStringContainsString('Story: ', $bag->text);
+
+        $weaver = (string) $this->database()->query('SELECT slug FROM weavers WHERE is_active = 1 ORDER BY id LIMIT 1')->fetchColumn();
+        self::assertSame('weaver-' . $weaver, $knowledge->page('/weavers/' . $weaver)?->id);
+        $article = (string) $this->database()->query("SELECT slug FROM journal_articles WHERE status = 'published' ORDER BY id LIMIT 1")->fetchColumn();
+        self::assertSame('article-' . $article, $knowledge->page('/journal/' . $article)?->id);
+    }
+
+    public function testOtherAndHiddenPagesHaveNoPageContext(): void
+    {
+        $this->database()->exec("UPDATE products SET listing_status = 'pending_review' WHERE slug = 'mayari-pitaka'");
+        $knowledge = $this->knowledge();
+
+        self::assertNull($knowledge->page('/product/mayari-pitaka'), 'Pending listings are not public.');
+        self::assertNull($knowledge->page('/product/no-such-bag'));
+        self::assertNull($knowledge->page('/cart'));
+        self::assertNull($knowledge->page('/weavers/no-such-weaver'));
+        self::assertNull($knowledge->page('/admin/products'));
+    }
 }

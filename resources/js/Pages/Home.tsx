@@ -1,5 +1,5 @@
 import { Deferred, Link, usePage } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 import StorefrontLayout from '@/layouts/StorefrontLayout';
 import { money } from '@/lib/format';
@@ -50,13 +50,14 @@ const CARDS: { key: string; box: [number, number, number, number]; label: [numbe
     { key: 'artist', box: [1032, 455, 317, 398], label: [22, -3] },
 ];
 
-// Meet the weavers: an orange textured panel behind each offset photo.
-const WEAVER_PHOTOS: { back: string; backBox: [number, number, number, number]; photo: string; box: [number, number, number, number]; focus?: string }[] = [
-    { back: 'texture-orange-5', backBox: [63, 143, 474, 266], photo: 'weavers-photo-2', box: [104, 51, 466, 309] },
-    { back: 'texture-orange-4', backBox: [664, 0, 267, 401], photo: 'weavers-photo-1', box: [619, 45, 267, 401] },
-    { back: 'texture-orange-3', backBox: [980, 88, 371, 281], photo: 'weavers-photo-3', box: [1016, 42, 371, 281] },
-    { back: 'texture-orange-2', backBox: [300, 446, 283, 356], photo: 'weavers-photo-4', box: [262, 486, 283, 356] },
-    { back: 'texture-orange-1', backBox: [619, 528, 507, 314], photo: 'weavers-photo-5', box: [664, 486, 507, 314], focus: '50% 17%' },
+// Meet the weavers: an orange textured panel behind each offset photo. `depth` sets how far
+// the photo drifts against its panel on scroll (see .v3-weavers__collage in habi-v3.css).
+const WEAVER_PHOTOS: { back: string; backBox: [number, number, number, number]; photo: string; box: [number, number, number, number]; depth: number; focus?: string }[] = [
+    { back: 'texture-orange-5', backBox: [63, 143, 474, 266], photo: 'weavers-photo-2', box: [104, 51, 466, 309], depth: 0.5 },
+    { back: 'texture-orange-4', backBox: [664, 0, 267, 401], photo: 'weavers-photo-1', box: [619, 45, 267, 401], depth: 0.3 },
+    { back: 'texture-orange-3', backBox: [980, 88, 371, 281], photo: 'weavers-photo-3', box: [1016, 42, 371, 281], depth: 0.6 },
+    { back: 'texture-orange-2', backBox: [300, 446, 283, 356], photo: 'weavers-photo-4', box: [262, 486, 283, 356], depth: 0.35 },
+    { back: 'texture-orange-1', backBox: [619, 528, 507, 314], photo: 'weavers-photo-5', box: [664, 486, 507, 314], depth: 0.45, focus: '50% 17%' },
 ];
 
 // Materials and origin carousel: artwork id (as in StorefrontController::MATERIAL_FIBERS),
@@ -194,6 +195,40 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
 }
 
 /**
+ * Scroll progress of an element through the viewport as --parallax on it: -1 as it enters at
+ * the bottom, 0 when centred, 1 as it leaves at the top. A scroll listener rather than CSS
+ * scroll-driven animations, which Firefox does not support. Off for reduced motion.
+ */
+function useParallax<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+    useEffect(() => {
+        const element = ref.current;
+        if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            const box = element.getBoundingClientRect();
+            const progress = ((innerHeight - box.top) / (innerHeight + box.height)) * 2 - 1;
+            element.style.setProperty('--parallax', Math.max(-1, Math.min(1, progress)).toFixed(3));
+        };
+        const schedule = () => {
+            frame ||= requestAnimationFrame(update);
+        };
+        update();
+        addEventListener('scroll', schedule, { passive: true });
+        addEventListener('resize', schedule);
+        return () => {
+            removeEventListener('scroll', schedule);
+            removeEventListener('resize', schedule);
+            cancelAnimationFrame(frame);
+        };
+    }, []);
+    return ref;
+}
+
+/**
  * Habi home (R1), Figma HABI v3: hero, meet the weavers, materials and
  * origin, the bags, the Heritage Journal and the closing call to the
  * collection. Copy and products come from the catalog; artwork is static.
@@ -201,6 +236,7 @@ function MaterialsCarousel({ materialsSeen }: { materialsSeen: Props['materialsS
 export default function Home({ meta, featuredProducts, materialsSeen, articles }: Props) {
     const { t } = useT();
     const { appName } = usePage<SharedProps>().props;
+    const weaversCollage = useParallax<HTMLDivElement>();
 
     return (
         <StorefrontLayout meta={meta} activeNav="discover">
@@ -238,6 +274,15 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                             alt=""
                             decoding="async"
                         />
+                        <img
+                            className="v3-art v3-hero__rim"
+                            style={at(0, 418, 1440, 803)}
+                            src={`${IMG}/hero-bayong-edge.webp`}
+                            srcSet={`${IMG}/hero-bayong-edge-800w.webp 800w, ${IMG}/hero-bayong-edge.webp 1440w`}
+                            sizes={artSizes(1440)}
+                            alt=""
+                            decoding="async"
+                        />
                         <img className="v3-art" style={at(0, 0, 1440, 130)} src={`${IMG}/hero-weave-corners.webp`} alt="" decoding="async" />
                         <img className="v3-art" style={at(0, 0, 1440, 303)} src={`${IMG}/hero-weave-top.webp`} alt="" decoding="async" />
                         <svg className="v3-hero__defs" width="0" height="0" focusable="false">
@@ -271,10 +316,10 @@ export default function Home({ meta, featuredProducts, materialsSeen, articles }
                         <span className="v3-heading__script v3-gradient-text">{t('home.weavers_script')}</span>
                         <span className="v3-heading__main v3-gradient-text">{t('home.weavers_heading')}</span>
                     </h2>
-                    <div className="v3-weavers__collage">
+                    <div ref={weaversCollage} className="v3-weavers__collage">
                         {WEAVER_PHOTOS.flatMap((item, index) => [
                             <img key={`b${index}`} className="v3-art is-back" style={at(...item.backBox)} src={`${IMG}/${item.back}.webp`} alt="" loading="lazy" decoding="async" />,
-                            <img key={`p${index}`} className="v3-art" style={{ ...at(...item.box), objectPosition: item.focus }} src={`${IMG}/${item.photo}.webp`} alt="" loading="lazy" decoding="async" />,
+                            <img key={`p${index}`} className="v3-art is-photo" style={{ ...at(...item.box, { depth: item.depth }), objectPosition: item.focus }} src={`${IMG}/${item.photo}.webp`} alt="" loading="lazy" decoding="async" />,
                         ])}
                     </div>
                     <div className="v3-weavers__action">

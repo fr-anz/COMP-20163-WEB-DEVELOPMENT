@@ -142,6 +142,10 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
         );
         $primary->execute([$id]);
         self::assertSame('/uploads/after.png', (string) $primary->fetchColumn());
+
+        $all = $this->database()->prepare('SELECT path FROM product_images WHERE product_id = ?');
+        $all->execute([$id]);
+        self::assertSame(['/uploads/after.png'], $all->fetchAll(\PDO::FETCH_COLUMN), 'A new photo replaces the old one.');
     }
 
     public function testUpdateKeepsConfigKeysTheFormDoesNotEdit(): void

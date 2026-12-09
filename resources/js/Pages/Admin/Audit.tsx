@@ -1,3 +1,6 @@
+import { Link } from '@inertiajs/react';
+import { useState } from 'react';
+import FilterToggle from '@/components/FilterToggle';
 import { Pagination, StaffForm, td, Th } from '@/components/admin/ui';
 import StaffLayout from '@/layouts/StaffLayout';
 
@@ -9,22 +12,31 @@ const when = (stamp: string) =>
 
 /** Stock audit (R21): every stock change, newest first, one row per change. */
 export default function Audit({ audit, product_id, products }: { audit: { entries: Entry[]; total: number; page: number; pages: number }; product_id: number | null; products: { id: number; name: string }[] }) {
+    const [filtersOpen, setFiltersOpen] = useState(false);
     return (
         <StaffLayout title="Stock audit" activeNav="audit">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 @4xl:items-end">
                 <h1 className="text-h2 font-semibold">Stock audit</h1>
-                <StaffForm action="/admin/audit" method="get" onChangeSubmit>
-                    <label htmlFor="filter-product" className="sr-only">
-                        Product
-                    </label>
-                    <select id="filter-product" name="product" className="input w-52" defaultValue={product_id ?? ''}>
-                        <option value="">All products</option>
-                        {products.map((product) => (
-                            <option key={product.id} value={product.id}>
-                                {product.name}
-                            </option>
-                        ))}
-                    </select>
+                <FilterToggle controls="audit-filters" open={filtersOpen} onToggle={() => setFiltersOpen(!filtersOpen)} active={product_id ? 1 : 0} />
+                <StaffForm id="audit-filters" action="/admin/audit" method="get" onChangeSubmit className={`v3-filters${filtersOpen ? ' is-open' : ''}`}>
+                    <div className="v3-filters__wide">
+                        <label htmlFor="filter-product" className="field-label">
+                            Product
+                        </label>
+                        <select id="filter-product" name="product" className="input" defaultValue={product_id ?? ''}>
+                            <option value="">All products</option>
+                            {products.map((product) => (
+                                <option key={product.id} value={product.id}>
+                                    {product.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                    {product_id && (
+                        <Link href="/admin/audit" className="btn btn--secondary v3-filters__wide inline-flex">
+                            Clear filter
+                        </Link>
+                    )}
                 </StaffForm>
             </div>
             <p className="sr-only" role="status">

@@ -1,9 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
 import { AlertBox, FlashMessage, PasswordInput, StaffForm, type Flash } from '@/components/admin/ui';
 
-/** `group` starts a labelled section in the sidebar (hidden in the narrow nav bar). */
+/** `group` starts a labelled section in the sidebar. */
 export type NavItem = { key: string; href: string; label: string; icon: IconName; group?: string };
 
 export const ADMIN_NAV: NavItem[] = [
@@ -30,25 +30,90 @@ type Props = {
     shellTitle?: string;
 };
 
+type NavProps = Required<Pick<Props, 'nav' | 'tag' | 'logoutAction'>> & { activeNav?: string; email: string; onClose?: () => void };
+
+/** Mark and wordmark; grouped links; then the shop link, signed-in account and Log out. */
+function StaffNav({ nav, tag, logoutAction, activeNav, email, onClose }: NavProps) {
+    return (
+        <nav aria-label={tag} className="v3-staff__nav">
+            <div className="v3-staff__brand">
+                <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
+                <span>Habi</span>
+                {onClose && (
+                    <button type="button" aria-label="Close menu" title="Close menu" onClick={onClose} className="v3-icon-btn ml-auto -mr-2">
+                        <Icon name="close" />
+                    </button>
+                )}
+            </div>
+            {nav.map((item) => (
+                <Fragment key={item.key}>
+                    {item.group && (
+                        <p className="v3-staff__group" aria-hidden="true">
+                            {item.group}
+                        </p>
+                    )}
+                    <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined} className="v3-staff__link touch-target">
+                        <Icon name={item.icon} size={18} />
+                        {item.label}
+                    </Link>
+                </Fragment>
+            ))}
+            <div className="v3-staff__foot">
+                <a href="/" target="_blank" rel="noopener" className="v3-staff__link v3-staff__link--quiet touch-target">
+                    <Icon name="external" size={18} />
+                    View shop<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+                {email && (
+                    <p className="v3-staff__account">
+                        <span className="v3-staff__avatar" aria-hidden="true">
+                            {email.charAt(0).toUpperCase()}
+                        </span>
+                        <span className="min-w-0">
+                            <span className="v3-staff__account-label">Signed in as</span>
+                            <span className="v3-staff__account-email" title={email}>
+                                {email}
+                            </span>
+                        </span>
+                    </p>
+                )}
+                <form
+                    method="post"
+                    action={logoutAction}
+                    className="flex flex-none"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        router.post(logoutAction);
+                    }}
+                >
+                    <button type="submit" className="v3-staff__link v3-staff__link--quiet touch-target w-full">
+                        <Icon name="logout" size={18} /> Log out<span className="sr-only"> {email}</span>
+                    </button>
+                </form>
+            </div>
+        </nav>
+    );
+}
+
 /**
- * Staff shell (admin and weaver), v3 look: a sticky 240px sidebar from the 896px
- * container breakpoint (mark, wordmark, area tag, grouped nav, then the shop
- * link, signed-in account and Log out pinned), a scrolling nav bar below it,
- * and the page with its flash message.
+ * Staff shell (admin and weaver), v3 look: from the 896px container breakpoint a sticky
+ * 240px sidebar; below it a top bar (menu button and brand) whose button opens the same nav as a drawer
+ * (a native <dialog>, like the storefront menu). Then the page with its flash message.
  */
 export default function StaffLayout({ title, activeNav, dialog, children, nav = ADMIN_NAV, tag = 'Admin', logoutAction = '/admin/logout', shellTitle = 'admin' }: Props) {
     const props = usePage().props as { flash?: Flash; adminEmail?: string; staffEmail?: string };
     const email = props.staffEmail ?? props.adminEmail ?? '';
     const dialogOpen = Boolean(dialog);
-    const navRef = useRef<HTMLElement>(null);
+    const menu = useRef<HTMLDialogElement>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const navProps = { nav, tag, logoutAction, activeNav, email };
+    const closeMenu = () => menu.current?.close();
 
     useEffect(() => {
-        const bar = navRef.current;
-        const current = bar?.querySelector<HTMLElement>('[aria-current="page"]');
-        if (bar && current && bar.scrollWidth > bar.clientWidth) {
-            bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2;
-        }
-    }, [activeNav]);
+        const dialog = menu.current;
+        const onClose = () => setMenuOpen(false);
+        dialog?.addEventListener('close', onClose);
+        return () => dialog?.removeEventListener('close', onClose);
+    }, []);
 
     return (
         <>
@@ -58,63 +123,48 @@ export default function StaffLayout({ title, activeNav, dialog, children, nav = 
                     Skip to main content
                 </a>
                 <div className="v3 v3-staff grid min-h-dvh bg-page">
-                    <nav ref={navRef} aria-label={tag} className="v3-staff__nav">
+                    <header className="v3-staff__bar">
+                        <button
+                            type="button"
+                            aria-label="Open menu"
+                            title="Open menu"
+                            aria-expanded={menuOpen}
+                            aria-controls="staff-menu"
+                            onClick={() => {
+                                menu.current?.showModal();
+                                setMenuOpen(true);
+                            }}
+                            className="v3-icon-btn -ml-1"
+                        >
+                            <Icon name="menu" />
+                        </button>
                         <div className="v3-staff__brand">
                             <img src="/assets/img/v3/brand-mark.svg" width="28" height="28" alt="" />
                             <span>Habi</span>
-                            <small>{tag}</small>
                         </div>
-                        {nav.map((item) => (
-                            <Fragment key={item.key}>
-                                {item.group && (
-                                    <p className="v3-staff__group" aria-hidden="true">
-                                        {item.group}
-                                    </p>
-                                )}
-                                <Link href={item.href} aria-current={activeNav === item.key ? 'page' : undefined} className="v3-staff__link touch-target">
-                                    <Icon name={item.icon} size={18} />
-                                    {item.label}
-                                </Link>
-                            </Fragment>
-                        ))}
-                        <div className="v3-staff__foot">
-                            <a href="/" target="_blank" rel="noopener" className="v3-staff__link v3-staff__link--quiet touch-target">
-                                <Icon name="external" size={18} />
-                                View shop<span className="sr-only"> (opens in a new tab)</span>
-                            </a>
-                            {email && (
-                                <p className="v3-staff__account">
-                                    <span className="v3-staff__avatar" aria-hidden="true">
-                                        {email.charAt(0).toUpperCase()}
-                                    </span>
-                                    <span className="min-w-0">
-                                        <span className="v3-staff__account-label">Signed in as</span>
-                                        <span className="v3-staff__account-email" title={email}>
-                                            {email}
-                                        </span>
-                                    </span>
-                                </p>
-                            )}
-                            <form
-                                method="post"
-                                action={logoutAction}
-                                className="flex flex-none"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    router.post(logoutAction);
-                                }}
-                            >
-                                <button type="submit" className="v3-staff__link v3-staff__link--quiet touch-target w-full">
-                                    <Icon name="logout" size={18} /> Log out<span className="sr-only"> {email}</span>
-                                </button>
-                            </form>
-                        </div>
-                    </nav>
+                    </header>
+                    <div className="v3-staff__side">
+                        <StaffNav {...navProps} />
+                    </div>
                     <main id="main-content" tabIndex={-1} className="v3-staff__main min-w-0 p-4 @3xl:p-6">
                         {!dialogOpen && <FlashMessage flash={props.flash ?? null} />}
                         <div className="anim-fade">{children}</div>
                     </main>
                 </div>
+                <dialog
+                    ref={menu}
+                    id="staff-menu"
+                    aria-label={`${tag} menu`}
+                    className="v3 shadow-overlay"
+                    onClick={(event) => {
+                        const target = event.target as HTMLElement;
+                        if (target === menu.current || target.closest('a[href]')) {
+                            closeMenu();
+                        }
+                    }}
+                >
+                    <StaffNav {...navProps} onClose={closeMenu} />
+                </dialog>
             </div>
             {dialog}
         </>

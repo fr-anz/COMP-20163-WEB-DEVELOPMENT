@@ -43,6 +43,31 @@ final class KnowledgeBase
     }
 
     /**
+     * The storefront page at `$path` (a bag, weaver or journal article), so
+     * the chatbot can tell what "this bag" means. A bag gets more detail than
+     * its catalog entry: who wove it, materials, size and its story. Null for
+     * any other page, and for entries that are not public.
+     */
+    public function page(string $path): ?Document
+    {
+        if (preg_match('#^/product/([^/]+)/?$#', $path, $match) === 1) {
+            $product = $this->products->getBySlug(rawurldecode($match[1]));
+
+            return $product === null ? null : $this->productDocument($product, true);
+        }
+        if (preg_match('#^/(weavers|journal)/([^/]+)/?$#', $path, $match) === 1) {
+            $url = '/' . $match[1] . '/' . rawurlencode(rawurldecode($match[2]));
+            foreach ($match[1] === 'weavers' ? $this->weaverProfiles() : $this->articles() as $document) {
+                if ($document->url === $url) {
+                    return $document;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The guide's "## " sections; text before the first one (the title) is
      * dropped. A missing or unreadable file yields no sections rather than an
      * error, so the catalog alone still grounds the bot.
@@ -74,26 +99,7 @@ final class KnowledgeBase
         for ($page = 1; $page <= self::MAX_PRODUCT_PAGES; $page++) {
             $listing = $this->products->list(['page' => $page]);
             foreach ($listing['products'] as $product) {
-                $price = 'PHP ' . number_format(((int) $product['price_centavos']) / 100, 2);
-                $availability = (int) $product['stock'] > 0 ? 'In stock' : 'Sold out';
-                $place = implode(', ', array_filter([(string) $product['community'], (string) $product['region']]));
-                $documents[] = new Document(
-                    'product-' . $product['slug'],
-                    'product',
-                    (string) $product['name'],
-                    sprintf(
-                        "Bag: %s\nStyle: %s\nFiber: %s\nMade in: %s\nTechnique: %s\nPrice: %s\nAvailability: %s\n%s",
-                        $product['name'],
-                        $product['category_label'],
-                        $product['fiber_label'],
-                        $place,
-                        $product['technique'],
-                        $price,
-                        $availability,
-                        $this->excerpt((string) $product['description']),
-                    ),
-                    '/product/' . rawurlencode((string) $product['slug']),
-                );
+                $documents[] = $this->productDocument($product, false);
             }
             if ($page >= (int) $listing['pages']) {
                 break;
@@ -101,6 +107,48 @@ final class KnowledgeBase
         }
 
         return $documents;
+    }
+
+    /**
+     * A bag's entry. `$detailed` adds what only the product page loads (the
+     * weaver, materials, size and story); `$product` then comes from getBySlug().
+     *
+     * @param array<string, mixed> $product
+     */
+    private function productDocument(array $product, bool $detailed): Document
+    {
+        $place = implode(', ', array_filter([(string) $product['community'], (string) $product['region']]));
+        $lines = [
+            'Bag: ' . $product['name'],
+            'Style: ' . $product['category_label'],
+            'Fiber: ' . $product['fiber_label'],
+            'Made in: ' . $place,
+            'Technique: ' . $product['technique'],
+            'Price: PHP ' . number_format(((int) $product['price_centavos']) / 100, 2),
+            'Availability: ' . ((int) $product['stock'] > 0 ? 'In stock' : 'Sold out'),
+        ];
+        if ($detailed) {
+            $weaver = $product['weaver'] ?? null;
+            $lines = [
+                ...$lines,
+                'Woven by: ' . (is_array($weaver) ? $weaver['display_name'] : ''),
+                'Materials: ' . ($product['materials'] ?? ''),
+                'Size: ' . $this->size($product['dimensions'] ?? null),
+            ];
+        }
+        $lines = array_filter($lines, static fn (string $line): bool => !str_ends_with(rtrim($line), ':'));
+        $lines[] = $this->excerpt((string) $product['description']);
+        if ($detailed && trim((string) ($product['story'] ?? '')) !== '') {
+            $lines[] = 'Story: ' . $this->excerpt((string) $product['story']);
+        }
+
+        return new Document(
+            'product-' . $product['slug'],
+            'product',
+            (string) $product['name'],
+            implode("\n", $lines),
+            '/product/' . rawurlencode((string) $product['slug']),
+        );
     }
 
     /** @return list<Document> */
@@ -137,6 +185,22 @@ final class KnowledgeBase
             ),
             '/journal/' . rawurlencode((string) $article['slug']),
         ), $this->journal->published());
+    }
+
+    /** "30 × 22 × 10 cm (width × height × depth)", or '' when unknown. */
+    private function size(mixed $dimensions): string
+    {
+        if (!is_array($dimensions)) {
+            return '';
+        }
+        $sides = [];
+        foreach (['width', 'height', 'depth'] as $side) {
+            if ((float) ($dimensions[$side] ?? 0) > 0) {
+                $sides[$side] = (float) $dimensions[$side];
+            }
+        }
+
+        return $sides === [] ? '' : implode(' × ', $sides) . ' cm (' . implode(' × ', array_keys($sides)) . ')';
     }
 
     private function excerpt(string $text): string
