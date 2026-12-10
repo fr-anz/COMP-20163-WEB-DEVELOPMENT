@@ -148,6 +148,10 @@ Open <http://localhost:8080>. The shop's data lives in the `habi-data` volume, s
 
 Production runs the same image on a Google Cloud VM behind Caddy for HTTPS, and every merge to `main` deploys automatically. The setup script is [`deploy/gce/setup.sh`](deploy/gce/setup.sh).
 
+## Codebase guide
+
+Read the [codebase guide](docs/CODEBASE.md) or [download the PDF](docs/Habi-Codebase-Guide.pdf) for the stack rationale, route and file maps, database schema, and walkthroughs of the storefront and staff workflows.
+
 <br>
 
 <p align="center">
