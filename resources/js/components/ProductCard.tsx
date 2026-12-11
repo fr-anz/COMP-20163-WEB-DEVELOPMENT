@@ -49,11 +49,11 @@ export default function ProductCard({ product, eager = false, index = 0 }: { pro
                     </span>
                     <StockChip stock={product.stock} threshold={product.low_stock_threshold} />
                 </div>
-                <div className="relative z-10 mt-3">
+                <div className="relative z-10 mt-auto pt-3">
                     {product.stock > 0 ? (
                         <button
                             type="button"
-                            className="btn btn--secondary w-full"
+                            className="btn btn--secondary v3-card__add w-full"
                             aria-busy={adding || undefined}
                             aria-disabled={busy || undefined}
                             onClick={() => {
@@ -68,7 +68,7 @@ export default function ProductCard({ product, eager = false, index = 0 }: { pro
                             <span>{t('product.add_to_bag')}</span>
                         </button>
                     ) : (
-                        <button type="button" className="btn btn--secondary w-full" disabled>
+                        <button type="button" className="btn btn--secondary v3-card__add w-full" disabled>
                             <span>{t('product.sold_out')}</span>
                             <span className="sr-only"> — {t('product.sold_out_hint')}</span>
                         </button>

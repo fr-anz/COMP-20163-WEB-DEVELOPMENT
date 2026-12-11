@@ -251,9 +251,6 @@ export default function StorefrontLayout({ children, meta, activeNav, overlays, 
                                 </Link>
                             </li>
                         </ul>
-                        <div className="mx-5 mt-4">
-                            <LanguageSwitch />
-                        </div>
                     </nav>
                 </div>
             </dialog>

@@ -22,7 +22,7 @@ final class SampleContent
 {
     /**
      * @return list<array{slug: string, email: string, display_name: string, community: string,
-     *     region: string, fibers: string, techniques: string, story: string}>
+     *     region: string, fibers: string, techniques: string, story: string, story_fil: string}>
      */
     public static function weavers(): array
     {
@@ -49,6 +49,22 @@ final class SampleContent
                     Manang Elena plaits in a simple over-one, under-one checker, the weave that
                     gives a buri bag its clean look and lets it hold its own shape.
                     TXT),
+                'story_fil' => self::prose(<<<'TXT'
+                    Naghahabi ng buri si Manang Elena sa Bolinao, Pangasinan. Ang buri ay malaking
+                    palmang hugis-pamaypay ang dahon na matatagpuan sa maraming bahagi ng
+                    Pilipinas. Bukod sa hibla mula sa dahon nito, nagbibigay rin ito ng raffia at ng
+                    buntal, pinong hibla mula sa tangkay ng dahon na ginagamit sa sombrero.
+
+                    Karamihan ng trabaho niya ay bago pa ang unang hanay. Gumagamit siya ng murang
+                    dahong hindi pa bumubuka, hinihiwalay at nililinis ang mga dahon, pinakukuluan
+                    para pumusyaw, hinuhugasan at ibinibilad hanggang maputla at malambot, saka
+                    hinahati nang pantay: malapad para sa matibay na bag, makitid para sa mas pinong
+                    gawa.
+
+                    Simpleng habing parang dama ang gamit ni Manang Elena, isang ibabaw at isang
+                    ilalim, ang habing nagbibigay sa bag na buri ng malinis na itsura at
+                    nagpapanatili ng sarili nitong hugis.
+                    TXT),
             ],
             [
                 'slug' => 'rosa-basey',
@@ -69,6 +85,19 @@ final class SampleContent
 
                     Aling Rosa works in the banig tradition, building colour into the plait itself.
                     The same skill that patterns a mat gives a satchel its firm, even walls.
+                    TXT),
+                'story_fil' => self::prose(<<<'TXT'
+                    Naglalala ng tikog si Aling Rosa sa Basey, Samar, ang bayang kilala bilang banig
+                    capital ng Pilipinas, kung saan matagal nang hinahabi ng kababaihan ang
+                    katutubong damong ito para gawing banig na higaan.
+
+                    Sa sariling bukid ng bayan itinatanim ang tikog, at isa-isang binubunot ang
+                    tangkay sa halip na ginagapas. Ibinibilad ang mga tangkay, pinakukuluan sa
+                    tina, pinatutuyo ulit at pinapatag bago maging sapat na pino para ilala.
+
+                    Sumusunod si Aling Rosa sa tradisyon ng banig, kung saan kasama na sa paglala
+                    ang pagbuo ng kulay. Ang husay na nagbibigay-disenyo sa banig ang siya ring
+                    nagbibigay sa satchel ng matibay at pantay na gilid.
                     TXT),
             ],
             [
@@ -92,6 +121,22 @@ final class SampleContent
                     Nanay Lourdes joins the fibers into long threads and weaves them on a handloom,
                     setting colour into the cloth as it grows.
                     TXT),
+                'story_fil' => self::prose(<<<'TXT'
+                    Naghahabi ng abaka si Nanay Lourdes sa Albay, sa Bicol, isa sa mga rehiyong
+                    kilala sa hiblang ito. Katutubong kamag-anak ng saging ang abaka, kilala sa
+                    buong mundo bilang Manila hemp, at ang Pilipinas ang nangungunang prodyuser
+                    nito.
+
+                    Galing ang hibla sa magkakapatong na balot ng puno. Matapos putulin ang
+                    magulang na puno, hinihiwalay ang panlabas na suson ng bawat balot, hakbang na
+                    tinatawag na tuxying, saka hinihila sa ilalim ng talim para kayurin ang laman at
+                    pinatutuyo. Pinagbubukod-bukod ang malinis na hibla ayon sa kulay, tekstura at
+                    kalidad.
+
+                    Pinagdudugtong ni Nanay Lourdes ang mga hibla para maging mahabang sinulid at
+                    hinahabi ang mga ito sa habihang de-kamay, isinasama ang kulay habang nabubuo
+                    ang tela.
+                    TXT),
             ],
             [
                 'slug' => 'maricel-luisiana',
@@ -113,6 +158,19 @@ final class SampleContent
                     Ate Maricel works small, patterned pieces, plaiting coloured strips into a
                     motif as she goes so that the design is part of the weave rather than painted
                     on.
+                    TXT),
+                'story_fil' => self::prose(<<<'TXT'
+                    Naglalala ng pandan si Ate Maricel sa Luisiana, Laguna, kung saan karaniwang
+                    tanawin sa kalye ang mga dahon ng pandan na nakabilad, at sa bahay gumagawa ng
+                    bayong, banig at bag ang mga manghahabi.
+
+                    Pandanus simplex ang pandan ng Luisiana. Hinihimay ang mga dahon gamit ang kamay
+                    at ibinibilad bago ilala. Ang matiyagang paghahandang ito ang nagtatakda kung
+                    gaano kapino ang magiging habi.
+
+                    Maliliit at may disenyong piraso ang gawa ni Ate Maricel. Isinasalit niya ang
+                    mga hiblang may kulay habang naglalala, kaya bahagi mismo ng habi ang disenyo at
+                    hindi ipininta.
                     TXT),
             ],
         ];

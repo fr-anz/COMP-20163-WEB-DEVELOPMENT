@@ -4,7 +4,7 @@ import { ActiveChip } from '@/components/admin/chips';
 import { Dialog, Field, StaffForm, td, Th, type Errors } from '@/components/admin/ui';
 import StaffLayout from '@/layouts/StaffLayout';
 
-type Category = { id: number; name: string; slug: string; live: number; products: number; is_active: number | boolean };
+type Category = { id: number; name: string; slug: string; live: number; pending: number; blocking: number; products: number; is_active: number | boolean };
 type DialogState = { category: Category | null; values: { name: string }; errors: Errors } | null;
 
 /** Categories: add, rename, deactivate (only without live products), reactivate. */
@@ -44,11 +44,11 @@ export default function Categories({ categories, dialog, max_name }: { categorie
                 </Link>
             </div>
             <div className="relative overflow-x-auto rounded-control border border-line bg-surface">
-                <table className="w-full min-w-[420px] text-left text-small">
+                <table className="w-full min-w-[520px] text-left text-small">
                     <caption className="sr-only">Categories</caption>
                     <thead>
                         <tr>
-                            {['Category', 'Live products', 'All products', 'Status'].map((heading) => (
+                            {['Category', 'Live products', 'Pending review', 'All products', 'Status'].map((heading) => (
                                 <Th key={heading}>{heading}</Th>
                             ))}
                             <Th right>
@@ -64,6 +64,7 @@ export default function Categories({ categories, dialog, max_name }: { categorie
                                     <span className="block text-caption text-ink-2">{category.slug}</span>
                                 </td>
                                 <td className={`${td} tabular-nums`}>{category.live}</td>
+                                <td className={`${td} tabular-nums`}>{category.pending}</td>
                                 <td className={`${td} tabular-nums`}>{category.products}</td>
                                 <td className={td}>
                                     <ActiveChip active={category.is_active} />
@@ -74,13 +75,13 @@ export default function Categories({ categories, dialog, max_name }: { categorie
                                             <Icon name="edit" />
                                         </Link>
                                         <StaffForm action={`/admin/categories/${category.id}/${category.is_active ? 'deactivate' : 'reactivate'}`}>
-                                            {category.is_active && category.live > 0 ? (
+                                            {category.is_active && category.blocking > 0 ? (
                                                 <>
                                                     <button type="submit" className="btn btn--tertiary btn--sm" aria-describedby={`cat-${category.id}-live`} disabled>
                                                         Deactivate
                                                     </button>
                                                     <span id={`cat-${category.id}-live`} className="sr-only">
-                                                        Not available while it has live products.
+                                                        Not available while it has live or pending products.
                                                     </span>
                                                 </>
                                             ) : (

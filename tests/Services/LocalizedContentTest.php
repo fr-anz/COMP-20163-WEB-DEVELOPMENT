@@ -7,6 +7,8 @@ namespace Tests\Services;
 use App\Services\JournalService;
 use App\Services\ProductService;
 use App\Services\WeaverDirectoryService;
+use Database\Seeders\ProductCatalog;
+use Database\Seeders\SampleContent;
 use Tests\TestSupport\IsolatedDatabaseTestCase;
 
 /**
@@ -59,6 +61,26 @@ final class LocalizedContentTest extends IsolatedDatabaseTestCase
         self::assertSame('Paglalarawan.', $listed[$slugs[0]]);
         self::assertSame('Bayong ' . $category, (new ProductService($pdo, 'fil'))->categoryLabels()[$category]);
         self::assertSame($category, (new ProductService($pdo, 'en'))->categoryLabels()[$category]);
+    }
+
+    public function testSampleBagsAndWeaversAreSeededInFilipino(): void
+    {
+        $pdo = $this->database();
+        foreach (ProductCatalog::products() as $seeded) {
+            $fil = (new ProductService($pdo, 'fil'))->getBySlug($seeded['slug']);
+            self::assertSame($seeded['description_fil'], $fil['description']);
+            self::assertSame($seeded['story_fil'], $fil['story']);
+            self::assertSame('Hinabi ng kamay sa Pilipinas', $fil['place_of_make']);
+            $en = (new ProductService($pdo, 'en'))->getBySlug($seeded['slug']);
+            self::assertSame($seeded['description'], $en['description']);
+            self::assertSame('Handwoven in the Philippines', $en['place_of_make']);
+        }
+        foreach (SampleContent::weavers() as $seeded) {
+            self::assertSame(
+                $seeded['story_fil'],
+                (new WeaverDirectoryService($pdo, 'fil'))->findActiveBySlug($seeded['slug'])['story']
+            );
+        }
     }
 
     public function testLocaleDefaultsToTheRequestLocale(): void
