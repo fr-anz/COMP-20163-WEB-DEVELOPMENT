@@ -1225,14 +1225,17 @@ class Bag:
         pivot['openAngle'] = -math.radians(172 if clutch else 120)
         flap = self.empty('Flap', pivot)
         gap = .0045
-        # The centre path: across the top, then down the front following the wall.
-        path = [Vector((0, hinge_y, H + lift)), Vector((0, -top_b - gap * .4, H + lift))]
-        corner = [Vector((0, -top_b - gap * .4 - r * math.sin(t), H + lift - r + r * math.cos(t)))
-                  for r in [.006] for t in np.linspace(0, math.pi / 2, 6)[1:]]
+        r = min(.012, max(.006, D * .08))
+        front_top = max(top_b, self.half(max(self.base, H - r))[1]) + gap
+        # The centre path: across the top, tangent over the shoulder, then down the front wall.
+        path = [Vector((0, hinge_y, H + lift)), Vector((0, -front_top + r, H + lift))]
+        corner = [Vector((0, -front_top + r - r * math.sin(t), H + lift - r + r * math.cos(t)))
+                  for t in np.linspace(0, math.pi / 2, 6)[1:]]
         path += corner
         for z in np.linspace(path[-1].z - .004, self.base + H * .02, 30):
-            path.append(Vector((0, -self.half(z)[1] - gap, z)))
+            path.append(Vector((0, -max(front_top, self.half(z)[1] + gap), z)))
         arc = np.r_[0, np.cumsum([(b - a).length for a, b in zip(path, path[1:])])]
+        flat_len = arc[1]
         top_len = arc[len(corner) + 1]
 
         def drop(u):
@@ -1241,20 +1244,28 @@ class Bag:
             return H * .42 - .014 * (1 - math.sqrt(max(0.0, 1 - abs(u) ** 6)))
 
         half_w = self.half(H)[0] * (1.0 if clutch else .94)
-        cols, rows = 20, 26
+        cols = 20
+        n_flat, n_corner, n_drop = 8, 4, 14
+        rows = n_flat + n_corner + n_drop
         verts, faces, uvs, along = [], [], [], []
         perimeter = self.perimeter
         for i in range(cols + 1):
             u = i / cols * 2 - 1
-            reach = top_len + drop(u)
-            for j in range(rows + 1):
-                s = reach * j / rows
+            d_u = drop(u)
+            reach = top_len + d_u
+            samples = np.concatenate([
+                np.linspace(0, flat_len, n_flat, endpoint=False),
+                np.linspace(flat_len, top_len, n_corner, endpoint=False),
+                np.linspace(top_len, reach, n_drop + 1),
+            ])
+            for s in samples:
                 p = [np.interp(s, arc, [q[c] for q in path]) for c in range(3)]
                 x = u * half_w
-                # Pull the flap edges back to the rounded corners of the body.
-                back = (abs(u) ** 6) * .25 * (top_b - self.wall_y(min(abs(x), half_w * .999), p[2]))
-                verts.append((x, p[1] + back if s > top_len else p[1], p[2]))
-                along.append(s)
+                # Pull the flap edges back smoothly to the rounded corners of the body.
+                back = (abs(u) ** 6) * .25 * max(0.0, top_b - self.wall_y(min(abs(x), half_w * .999), p[2]))
+                ease = min(1.0, max(0.0, (s - top_len) / max(.018, d_u * .28)))
+                verts.append((x, p[1] + back * ease, p[2]))
+                along.append(float(s))
         front = np.array(self.rim[AROUND // 4:3 * AROUND // 4 + 1])
         front_u = np.linspace(.25, .75, len(front))
 
@@ -1399,9 +1410,7 @@ def main():
     del rgba
     if extracted is not None:
         panel, sampled, cfg['base_ratio'] = extracted
-        piping = None
-        if cfg['shape'] == 'clutch':
-            panel, piping = strip_clutch_flap(panel)
+        panel, piping = strip_clutch_flap(panel)
         cfg['panel'] = panel
         cfg['sampled_handle'] = sampled
         colors = cfg['colors']
