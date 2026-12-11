@@ -191,8 +191,15 @@
   .v3-menu-btn { display: none; }
   .v3-header__bar { padding: 0 clamp(24px, calc(8.5vw - 68px), 54px); }
 }
+/* Phones keep EN | FIL in the bar: a slimmer capsule, and below 25rem tighter padding and 40px icon buttons. */
 @container not (width >= 40rem) {
-  .v3-header__tools .v3-lang { display: none; }
+  .v3-lang { height: 40px; padding: 0 2px; font-size: 13px; }
+  .v3-lang button { min-height: 38px; padding: 0 6px; }
+}
+@container not (width >= 25rem) {
+  .v3-header__bar { gap: 4px; padding: 0 12px; }
+  .v3-header__tools { gap: 0; }
+  .v3-header__tools .v3-icon-btn { width: 40px; }
 }
 
 /* ---------- Home ---------- */
@@ -519,6 +526,9 @@ img.v3-hero__rim { object-fit: fill; pointer-events: none; }
 .v3-card__link:focus-visible::after { outline: 3px solid var(--color-focus-ring, #426A94); outline-offset: 4px; }
 .v3-card__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 .v3-card__price { color: var(--v3-body); font-family: 'DM Sans', var(--v3-font); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Two-up phone cards are ~170px wide: the label wraps inside the button (Filipino runs long). */
+.v3-card__add { padding: 8px 12px; line-height: 1.2; text-align: center; text-wrap: balance; white-space: normal; }
+.v3-card__add svg { flex: none; }
 .v3-pages { display: flex; justify-content: center; margin-top: 48px; padding-top: 24px; border-top: 2px solid #F3E7C8; }
 .v3-pages [aria-current='page'] { background: var(--v3-orange); color: #fff; }
 @container (width >= 48rem) { .v3-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -663,7 +673,6 @@ img.v3-hero__rim { object-fit: fill; pointer-events: none; }
  * the order summary on a cream panel that runs to the screen edge, so the page reads as one surface.
  * Below 896px the summary folds into a band under the header (one tap away, Baymard). */
 .v3-header--checkout .v3-header__tools { gap: 8px; margin-left: auto; }
-.v3-header--checkout .v3-header__tools .v3-lang { display: inline-flex; }
 .hx-secure { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; color: var(--v3-body); font-size: 14px; font-weight: 500; white-space: nowrap; }
 @media (max-width: 479px) {
   .hx-secure span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

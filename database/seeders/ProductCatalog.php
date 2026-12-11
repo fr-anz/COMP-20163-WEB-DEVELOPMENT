@@ -12,14 +12,17 @@ namespace Database\Seeders;
  * Image paths are public asset URLs served from public/assets/img/products/,
  * each a product photo (WebP, transparent background). The original SVG
  * drawings stay beside them for images chosen before Habi v3.
+ *
+ * description_fil and story_fil are the Filipino texts shown when the
+ * storefront is in Filipino (R33).
  */
 final class ProductCatalog
 {
     /**
      * @return list<array{
      *     sku: string, slug: string, name: string, category: string, weaver: string,
-     *     fiber: string, technique: string, story: string,
-     *     description: string, materials: string, place_of_make: string,
+     *     fiber: string, technique: string, story: string, story_fil: string,
+     *     description: string, description_fil: string, materials: string, place_of_make: string,
      *     price_centavos: int, stock: int, low_stock_threshold: int,
      *     dimensions: array{width: int, height: int, depth: int},
      *     three_config: array<string, mixed>
@@ -46,8 +49,22 @@ final class ProductCatalog
                     means a basket. The over-one, under-one checker gives the roomiest bag in the
                     collection firm sides for a full market load.
                     TXT),
+                'story_fil' => SampleContent::prose(<<<'TXT'
+                    Nilala ni Manang Elena ang Lakapati Buslo sa Bolinao, Pangasinan, mula sa
+                    murang dahon ng buri na pinipitas bago pa bumuka. Nililinis ang mga dahon,
+                    pinakukuluan para pumusyaw, hinuhugasan at ibinibilad hanggang maputla at
+                    malambot, saka hinahati sa malalapad at pantay na hibla para sa matibay na bag.
+
+                    Si Lakapati ay diyos ng pagkamayabong at pagsasaka sa sinaunang paniniwala ng
+                    mga Tagalog, at ang buslo ay basket. Ang habing parang dama, isang ibabaw at
+                    isang ilalim, ang nagbibigay ng matatag na gilid sa pinakamaluwang na bag ng
+                    koleksiyon kahit puno ng pinamalengke.
+                    TXT),
                 'description' => 'The roomiest bag in the collection: a buri tote in a two-tone checker with '
                     . 'mosaic bands of rust, gold, green and blue, for market days, errands, school, work and the beach.',
+                'description_fil' => 'Ang pinakamaluwang na bag sa koleksiyon: tote na buri sa dalawang kulay na habing '
+                    . 'parang dama, may mga guhit na mosaic na pulang-kalawang, ginto, berde at asul, pampalengke, '
+                    . 'panlakad, pang-eskuwela, pantrabaho at pang-beach.',
                 'materials' => 'Buri palm strips, cotton lining',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 165000,
@@ -93,8 +110,21 @@ final class ProductCatalog
                     Habagat is the southwest monsoon, and a tampipi is a woven case, usually
                     rectangular, that Filipinos once used as luggage for clothes and belongings.
                     TXT),
+                'story_fil' => SampleContent::prose(<<<'TXT'
+                    Nilala ni Aling Rosa ang Habagat Tampipi sa Basey, Samar, na kilala bilang
+                    banig capital ng Pilipinas, mula sa mga tangkay ng tikog na binunot nang
+                    mano-mano, ibinilad, kinulayan at pinatag. Ang pinong habing parang dama at ang
+                    mga guhit na berde, ginto at krema ay mula sa parehong tradisyon ng paglala ng
+                    makukulay na banig ng Basey.
+
+                    Ang habagat ay ang hanging monsoon mula sa timog-kanluran, at ang tampipi ay
+                    habing lalagyan, kadalasang parihaba, na dating ginagamit ng mga Pilipino
+                    bilang maleta ng damit at iba pang gamit.
+                    TXT),
                 'description' => 'A structured tikog satchel with a single top handle and green, gold and cream '
                     . 'mosaic bands, sized for a small tablet, an A5 notebook, a phone and a wallet.',
+                'description_fil' => 'Satchel na tikog na may maayos na hugis, iisang hawakan sa itaas at mga guhit na '
+                    . 'mosaic na berde, ginto at krema; kasya ang maliit na tablet, A5 na notebook, cellphone at pitaka.',
                 'materials' => 'Tikog grass, brass-style hardware, cotton twill lining',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 285000,
@@ -141,8 +171,22 @@ final class ProductCatalog
 
                     Tala means star, and kalupi is a purse or wallet.
                     TXT),
+                'story_fil' => SampleContent::prose(<<<'TXT'
+                    Nilala ni Ate Maricel ang Tala Kalupi sa Luisiana, Laguna, kung saan may
+                    salita ang mga manghahabi para sa bawat hakbang: pananagpas, ang pagkuha ng
+                    mga dahon; paghihininik, ang pag-aalis ng matinik na gilid; paglilinas, ang
+                    paghahati sa mga hibla; at pagyuyupi, ang pagpapatag sa mga ito sa ilalim ng
+                    mabigat na trosong panggulong hanggang lumambot. Paglala ang mismong
+                    paghahabi, at isa-isang isinasalit sa pulang-kalawang na katawan ang mga guhit
+                    na maitim na kayumanggi, krema at indigo.
+
+                    Ang tala ay bituin, at ang kalupi ay pitaka o lalagyan ng pera.
+                    TXT),
                 'description' => 'A compact pandan crossbody sling in rust red with stripes of dark brown, cream '
                     . 'and indigo, on a tan strap, for commuting, travel and hands-free weekends.',
+                'description_fil' => 'Compact na crossbody sling na pandan sa pulang-kalawang, may mga guhit na maitim '
+                    . 'na kayumanggi, krema at indigo at tan na strap, pang-commute, pambiyahe at para sa mga weekend '
+                    . 'na malaya ang kamay.',
                 'materials' => 'Pandan leaves, woven strap, cotton lining',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 125000,
@@ -187,8 +231,21 @@ final class ProductCatalog
                     purse. Abaca's strength and natural sheen suit a slim piece for dressier
                     occasions.
                     TXT),
+                'story_fil' => SampleContent::prose(<<<'TXT'
+                    Hinabi ni Nanay Lourdes ang Mayari Pitaka sa habihang de-kamay sa Albay, sa
+                    Bicol. Hinihimay ang abaka mula sa panlabas na suson ng bawat balot ng puno,
+                    kinakayod sa ilalim ng talim para luminis at pinatutuyo, saka pinagdudugtong
+                    para maging mahabang sinulid sa habihan. Doon hinahabi mismo sa gintong tela ang
+                    diyamanteng indigo sa halip na ipinipinta.
+
+                    Si Mayari ang diyosa ng buwan sa mitolohiyang Tagalog, at ang pitaka ay
+                    lalagyan ng pera. Bagay ang tibay at likas na kinang ng abaka sa isang manipis
+                    na piraso para sa mas pormal na okasyon.
+                    TXT),
                 'description' => 'A slim abaca clutch in golden yellow with an indigo diamond motif, cream accents '
                     . 'and a dark edge binding, for dinners, parties, weddings and Filipiniana.',
+                'description_fil' => 'Manipis na clutch na abaka sa gintong dilaw, may disenyong diyamanteng indigo, '
+                    . 'kremang palamuti at maitim na gilid, pang-hapunan, party, kasal at Filipiniana.',
                 'materials' => 'Abaca fiber, cotton backing, magnetic closure',
                 'place_of_make' => 'Handwoven in the Philippines',
                 'price_centavos' => 98000,

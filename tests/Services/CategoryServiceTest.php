@@ -96,6 +96,23 @@ final class CategoryServiceTest extends IsolatedDatabaseTestCase
         self::assertGreaterThanOrEqual($tote['live'], $tote['products']);
     }
 
+    public function testLiveCountsOnlyApprovedProductsOnTheStorefront(): void
+    {
+        $tote = $this->idOf('tote');
+        $this->database()->exec('UPDATE products SET listing_status = \'archived\' WHERE category_id = ' . $tote);
+        $this->insertProduct('HBI-CAT-4', 'Approved Tote', 100000, 3);
+        $this->insertProduct('HBI-CAT-5', 'Pending Tote', 100000, 3, 'pending_review');
+        $this->insertProduct('HBI-CAT-6', 'Archived Tote', 100000, 3, 'archived');
+        $row = array_values(array_filter(
+            $this->categories->list(),
+            static fn (array $c): bool => $c['slug'] === 'tote'
+        ))[0];
+
+        self::assertSame(1, $row['live'], 'A pending bag is not live.');
+        self::assertSame(1, $row['pending']);
+        self::assertSame(2, $row['blocking'], 'Approved and pending bags both block deactivation.');
+    }
+
     private function idOf(string $slug): int
     {
         $statement = $this->database()->prepare('SELECT id FROM categories WHERE slug = ?');

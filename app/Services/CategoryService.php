@@ -27,8 +27,11 @@ final class CategoryService
     }
 
     /**
+     * Live counts the approved bags shoppers see (ProductService::VISIBLE);
+     * blocking counts what the deactivation rule refuses on.
+     *
      * @return list<array{id: int, slug: string, name: string, sort_order: int, is_active: bool,
-     *     products: int, live: int}>
+     *     products: int, live: int, pending: int, blocking: int}>
      */
     public function list(): array
     {
@@ -36,7 +39,11 @@ final class CategoryService
             "SELECT c.id, c.slug, c.name, c.sort_order, c.is_active,
                     (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id) AS products,
                     (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id
-                        AND p.listing_status IN ('active', 'pending_review')) AS live
+                        AND " . ProductService::VISIBLE . ") AS live,
+                    (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id
+                        AND p.listing_status = 'pending_review') AS pending,
+                    (SELECT COUNT(*) FROM products p WHERE p.category_id = c.id
+                        AND p.listing_status IN ('active', 'pending_review')) AS blocking
              FROM categories c ORDER BY c.is_active DESC, c.sort_order, c.name COLLATE NOCASE"
         )->fetchAll();
 
@@ -48,6 +55,8 @@ final class CategoryService
             'is_active' => (int) $row['is_active'] === 1,
             'products' => (int) $row['products'],
             'live' => (int) $row['live'],
+            'pending' => (int) $row['pending'],
+            'blocking' => (int) $row['blocking'],
         ], $rows);
     }
 

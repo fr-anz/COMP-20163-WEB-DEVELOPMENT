@@ -544,7 +544,9 @@ final class ProductService
                 : (string) $row['category'],
             'description' => (string) $row[$this->locale === 'fil' ? 'description_fil' : 'description'],
             'materials' => (string) $row['materials'],
-            'place_of_make' => (string) $row['place_of_make'],
+            'place_of_make' => $row['place_of_make'] === AdminProductService::DEFAULT_ORIGIN
+                ? __('product.origin_default', [], $this->locale)
+                : (string) $row['place_of_make'],
             'price_centavos' => (int) $row['price_centavos'],
             'stock' => (int) $row['stock'],
             'low_stock_threshold' => (int) $row['low_stock_threshold'],
