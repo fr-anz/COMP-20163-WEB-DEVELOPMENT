@@ -204,6 +204,49 @@ final class AdminProductServiceTest extends IsolatedDatabaseTestCase
         self::assertArrayNotHasKey('handle_style', $sling['errors']);
     }
 
+    public function testDeleteRemovesProductWithoutOrdersAndReturnsOrphanImages(): void
+    {
+        $first = $this->products->validate($this->input(['sku' => 'HBI-DEL-1', 'name' => 'Delete Me']), null);
+        $second = $this->products->validate($this->input(['sku' => 'HBI-DEL-2', 'name' => 'Keep Me']), null);
+        $deleteId = $this->products->create($first['values'], '/uploads/unique.png', $this->adminId);
+        $keepId = $this->products->create($second['values'], '/uploads/shared.png', $this->adminId);
+        $this->database()->prepare(
+            'INSERT INTO product_images (product_id, path, sort_order, is_primary) VALUES (?, ?, 1, 0)'
+        )->execute([$deleteId, '/uploads/shared.png']);
+
+        $deleted = $this->products->delete($deleteId);
+
+        self::assertSame('Delete Me', $deleted['name']);
+        self::assertSame(['/uploads/unique.png'], $deleted['orphan_images']);
+        self::assertNull($this->products->find($deleteId));
+        self::assertSame(0, $this->countAudit($deleteId));
+        self::assertNotNull($this->products->find($keepId));
+    }
+
+    public function testDeleteRefusesProductWithOrderHistory(): void
+    {
+        $created = $this->products->validate($this->input(['sku' => 'HBI-DEL-ORD', 'name' => 'Ordered Bag']), null);
+        $id = $this->products->create($created['values'], '/uploads/ordered.png', $this->adminId);
+        $this->database()->exec(
+            "INSERT INTO orders (order_number, status, payment_method, payment_status, customer_name, customer_email,
+                 shipping_region, created_at, updated_at)
+             VALUES ('H-20261211-0001', 'pending', 'cod', 'unpaid', 'Maria', 'maria@example.test',
+                 'luzon', datetime('now'), datetime('now'))"
+        );
+        $orderId = (int) $this->database()->lastInsertId();
+        $this->database()->prepare(
+            'INSERT INTO order_items (order_id, product_id, name_snapshot, price_centavos, qty, line_total_centavos)
+             VALUES (?, ?, ?, 165000, 1, 165000)'
+        )->execute([$orderId, $id, 'Ordered Bag']);
+
+        $found = $this->products->find($id);
+        self::assertSame(1, $found['order_count']);
+
+        $this->expectException(\App\Services\AdminActionException::class);
+        $this->expectExceptionMessage('order history');
+        $this->products->delete($id);
+    }
+
     /** @param array<string, mixed> $overrides @return array<string, mixed> */
     private function input(array $overrides = []): array
     {

@@ -204,6 +204,8 @@ final class AdminProductService
              ORDER BY is_primary DESC, sort_order ASC, id ASC'
         );
         $images->execute([$id]);
+        $orders = $this->pdo->prepare('SELECT COUNT(*) FROM order_items WHERE product_id = ?');
+        $orders->execute([$id]);
         $dimensions = json_decode((string) $row['dimensions'], true);
         $config = $row['three_config'] === null ? null : json_decode((string) $row['three_config'], true);
 
@@ -231,6 +233,7 @@ final class AdminProductService
             'has_3d' => is_array($config),
             'is_active' => $row['listing_status'] === 'active',
             'listing_status' => (string) $row['listing_status'],
+            'order_count' => (int) $orders->fetchColumn(),
             'images' => $images->fetchAll(),
         ];
     }
@@ -587,6 +590,56 @@ final class AdminProductService
         if ($statement->rowCount() !== 1) {
             throw new AdminActionException('That product no longer exists.');
         }
+    }
+
+    /**
+     * Permanently deletes a product when it has no order history. Cascaded
+     * image rows and stock audit rows are removed in the same transaction;
+     * unreferenced image paths are returned so the caller can discard uploads.
+     *
+     * @return array{slug: string, name: string, orphan_images: list<string>}
+     *
+     * @throws AdminActionException When missing or referenced by order items.
+     */
+    public function delete(int $id): array
+    {
+        return $this->transaction(function () use ($id): array {
+            $lookup = $this->pdo->prepare('SELECT slug, name FROM products WHERE id = ?');
+            $lookup->execute([$id]);
+            $product = $lookup->fetch();
+            if ($product === false) {
+                throw new AdminActionException('That product no longer exists.');
+            }
+
+            $orders = $this->pdo->prepare('SELECT COUNT(*) FROM order_items WHERE product_id = ?');
+            $orders->execute([$id]);
+            if ((int) $orders->fetchColumn() > 0) {
+                throw new AdminActionException('This product is part of existing order history and cannot be deleted. Archive it instead.');
+            }
+
+            $images = $this->pdo->prepare('SELECT path FROM product_images WHERE product_id = ?');
+            $images->execute([$id]);
+            $paths = array_values(array_unique(array_map('strval', $images->fetchAll(PDO::FETCH_COLUMN))));
+
+            $this->pdo->prepare('DELETE FROM products WHERE id = ?')->execute([$id]);
+
+            $orphanImages = [];
+            if ($paths !== []) {
+                $check = $this->pdo->prepare('SELECT COUNT(*) FROM product_images WHERE path = ?');
+                foreach ($paths as $path) {
+                    $check->execute([$path]);
+                    if ((int) $check->fetchColumn() === 0) {
+                        $orphanImages[] = $path;
+                    }
+                }
+            }
+
+            return [
+                'slug' => (string) $product['slug'],
+                'name' => (string) $product['name'],
+                'orphan_images' => $orphanImages,
+            ];
+        });
     }
 
     /**

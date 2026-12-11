@@ -34,6 +34,8 @@ Route::middleware(NoIndex::class)->prefix('admin')->group(function (): void {
             Route::get('/products/{id}/archive', 'archiveForm');
             Route::post('/products/{id}/archive', 'archive');
             Route::post('/products/{id}/restore', 'restore');
+            Route::get('/products/{id}/delete', 'deleteForm');
+            Route::post('/products/{id}/delete', 'delete');
             Route::post('/products/{id}/stock', 'adjust');
             Route::post('/products/{id}/approve', 'approve');
             Route::get('/products/{id}/deactivate', 'deactivateForm');

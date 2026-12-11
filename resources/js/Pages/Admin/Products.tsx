@@ -18,6 +18,7 @@ type Row = {
     low_stock_threshold: number;
     is_active: boolean | number;
     listing_status: string;
+    order_count?: number;
 };
 type FullProduct = Row & { images: { path: string }[] };
 type Values = Record<string, string | boolean | string[]>;
@@ -34,14 +35,14 @@ type Options = {
 };
 type DialogState =
     | { type: 'product'; product: FullProduct | null; values: Values; errors: Errors; message: string | null }
-    | { type: 'archive' | 'deactivate'; product: Row }
+    | { type: 'archive' | 'deactivate' | 'delete'; product: Row }
     | null;
 
 type Props = { products: Row[]; q: string; stock: string; list_query: string; dialog: DialogState; options: Options };
 
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 
-/** Products (R17–R18, R34 review): list, add/edit dialog, approve, archive, deactivate, restore. */
+/** Products (R17–R18, R34 review): list, add/edit dialog, approve, archive, deactivate, restore, delete. */
 export default function Products({ products, q, stock, list_query, dialog, options }: Props) {
     const close = `/admin/products${list_query}`;
     return (
@@ -122,6 +123,51 @@ export default function Products({ products, q, stock, list_query, dialog, optio
 }
 
 function ProductDialog({ dialog, options, listQuery, close }: { dialog: NonNullable<DialogState>; options: Options; listQuery: string; close: string }) {
+    if (dialog.type === 'delete') {
+        const orders = dialog.product.order_count ?? 0;
+        if (orders > 0) {
+            return (
+                <Dialog
+                    id="delete-dialog"
+                    title={`Cannot delete ${dialog.product.name}`}
+                    description={`This product appears in ${orders} order ${orders === 1 ? 'item' : 'items'} and cannot be permanently deleted. Archive it instead to hide it from the storefront while keeping order history.`}
+                    closeHref={close}
+                    footer={
+                        <>
+                            <Link className="btn btn--secondary" href={close}>
+                                <span>Close</span>
+                            </Link>
+                            {dialog.product.is_active && (
+                                <Link className="btn btn--destructive" href={`/admin/products/${dialog.product.id}/archive${listQuery}`}>
+                                    <span>Archive instead…</span>
+                                </Link>
+                            )}
+                        </>
+                    }
+                />
+            );
+        }
+        return (
+            <Dialog
+                id="delete-dialog"
+                title={`Delete ${dialog.product.name}?`}
+                description="This permanently removes the product, its stock history, uploaded photo, and generated 3D model. This cannot be undone."
+                closeHref={close}
+                form={{ action: `/admin/products/${dialog.product.id}/delete${listQuery}` }}
+                footer={
+                    <>
+                        <Link className="btn btn--secondary" href={close}>
+                            <span>Cancel</span>
+                        </Link>
+                        <button type="submit" className="btn btn--destructive">
+                            <span>Delete product</span>
+                        </button>
+                    </>
+                }
+            />
+        );
+    }
+
     if (dialog.type !== 'product') {
         const archive = dialog.type === 'archive';
         return (
@@ -167,19 +213,26 @@ function ProductDialog({ dialog, options, listQuery, close }: { dialog: NonNulla
                 form={{ action: `${product ? `/admin/products/${product.id}` : '/admin/products'}${listQuery}` }}
                 footer={
                     <>
-                        {product && product.is_active ? (
-                            <Link className="btn btn--destructive mr-auto" href={`/admin/products/${product.id}/archive${listQuery}`}>
-                                Archive…
-                            </Link>
-                        ) : product && product.listing_status === 'pending_review' ? (
-                            <Link className="btn btn--destructive mr-auto" href={`/admin/products/${product.id}/deactivate${listQuery}`}>
-                                Deactivate…
-                            </Link>
-                        ) : product ? (
-                            <button type="submit" form="restore-form" className="btn btn--secondary mr-auto">
-                                Restore to storefront
-                            </button>
-                        ) : null}
+                        {product && (
+                            <div className="mr-auto flex flex-wrap items-center gap-2">
+                                {product.is_active ? (
+                                    <Link className="btn btn--secondary" href={`/admin/products/${product.id}/archive${listQuery}`}>
+                                        Archive…
+                                    </Link>
+                                ) : product.listing_status === 'pending_review' ? (
+                                    <Link className="btn btn--secondary" href={`/admin/products/${product.id}/deactivate${listQuery}`}>
+                                        Deactivate…
+                                    </Link>
+                                ) : (
+                                    <button type="submit" form="restore-form" className="btn btn--secondary">
+                                        Restore to storefront
+                                    </button>
+                                )}
+                                <Link className="btn btn--destructive" href={`/admin/products/${product.id}/delete${listQuery}`}>
+                                    Delete…
+                                </Link>
+                            </div>
+                        )}
                         <Link className="btn btn--secondary" href={close}>
                             <span>Cancel</span>
                         </Link>

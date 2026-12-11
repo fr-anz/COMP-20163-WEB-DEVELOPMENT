@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Jobs\GenerateBagModel;
 use App\Services\AdminActionException;
 use App\Services\AdminProductService;
+use App\Services\BagModelService;
 use App\Services\ImageUploadService;
 use App\Services\StockService;
 use App\Support\Catalog;
@@ -31,6 +32,7 @@ final class AdminProductController extends AdminScreen
         private readonly AdminProductService $products,
         private readonly StockService $stock,
         private readonly ImageUploadService $uploads,
+        private readonly BagModelService $models,
     ) {
     }
 
@@ -164,6 +166,32 @@ final class AdminProductController extends AdminScreen
     public function restore(Request $request, string $id): Response
     {
         return $this->setActive($request, (int) $id, true);
+    }
+
+    public function deleteForm(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
+
+        return $this->renderProducts($request, ['type' => 'delete', 'product' => $product]);
+    }
+
+    public function delete(Request $request, string $id): Response
+    {
+        $product = $this->products->find((int) $id);
+        abort_if($product === null, 404);
+        try {
+            $deleted = $this->products->delete($product['id']);
+            foreach ($deleted['orphan_images'] as $path) {
+                $this->uploads->discard($path);
+            }
+            $this->models->delete($deleted['slug']);
+            $this->flash('success', sprintf('%s was permanently deleted.', $deleted['name']));
+        } catch (AdminActionException $failure) {
+            $this->flash('error', $failure->getMessage());
+        }
+
+        return $this->redirect('/admin/products' . $this->query($request));
     }
 
     /** Approves a weaver's pending listing (R40): it goes live in the storefront. */

@@ -52,7 +52,7 @@ final class AdminRoutesTest extends HttpTestCase
 
     protected function tearDown(): void
     {
-        foreach (['/proofs/tmp', '/proofs', '/uploads'] as $directory) {
+        foreach (['/proofs/tmp', '/proofs', '/uploads', '/models'] as $directory) {
             foreach (glob($this->dataDir . $directory . '/*') ?: [] as $file) {
                 if (is_file($file)) {
                     @unlink($file);
@@ -129,7 +129,7 @@ final class AdminRoutesTest extends HttpTestCase
     public function testEveryAdminRouteNeedsAnAdministratorAndChangesNothingOtherwise(): void
     {
         $routes = self::adminRoutes();
-        self::assertCount(54, $routes, 'A new admin route must be added here and tested.');
+        self::assertCount(56, $routes, 'A new admin route must be added here and tested.');
         $before = $this->snapshot();
 
         foreach ([[], ['weaver_id' => $this->weaver, 'weaver_email' => 'lita@weavers.test']] as $session) {
@@ -304,7 +304,8 @@ final class AdminRoutesTest extends HttpTestCase
         return [
             'dashboard' => ['/admin'], 'audit' => ['/admin/audit'], 'products' => ['/admin/products'],
             'product new' => ['/admin/products/new'], 'product edit' => ['/admin/products/{product}/edit'],
-            'archive' => ['/admin/products/{product}/archive'], 'inventory' => ['/admin/inventory'],
+            'archive' => ['/admin/products/{product}/archive'], 'delete product' => ['/admin/products/{product}/delete'],
+            'inventory' => ['/admin/inventory'],
             'adjust' => ['/admin/inventory/{product}/adjust'], 'review' => ['/admin/inventory/{product}/review?change=2&reason=Restock+received'],
             'orders' => ['/admin/orders'],
             'weavers' => ['/admin/weavers'], 'weaver new' => ['/admin/weavers/new'],
@@ -341,5 +342,40 @@ final class AdminRoutesTest extends HttpTestCase
         if (preg_match('#/(reject|refuse|cancel)$#', $path) === 1) {
             $response->assertInertia(fn (Page $page) => $page->where('dialog', fn ($dialog) => in_array($dialog, ['reject', 'refuse', 'cancel'], true)));
         }
+    }
+
+    public function testAdminCanDeleteUnusedProductAndCleansUpAssets(): void
+    {
+        $this->signIn();
+        $slug = (string) DB::table('products')->where('id', $this->product)->value('slug');
+        $uploadName = str_repeat('c', 32) . '.png';
+        mkdir($this->dataDir . '/uploads', 0o775, true);
+        mkdir($this->dataDir . '/models', 0o775, true);
+        $uploadFile = $this->dataDir . '/uploads/' . $uploadName;
+        $modelFile = $this->dataDir . '/models/' . $slug . '.glb';
+        file_put_contents($uploadFile, 'img');
+        file_put_contents($modelFile, 'glb');
+        DB::table('product_images')->where('product_id', $this->product)->delete();
+        DB::table('product_images')->insert([
+            'product_id' => $this->product, 'path' => '/uploads/' . $uploadName, 'sort_order' => 0, 'is_primary' => 1,
+        ]);
+
+        $this->post('/admin/products/' . $this->product . '/delete')
+            ->assertRedirect('/admin/products');
+
+        self::assertNull(DB::table('products')->where('id', $this->product)->first());
+        self::assertFileDoesNotExist($uploadFile);
+        self::assertFileDoesNotExist($modelFile);
+    }
+
+    public function testAdminCannotDeleteProductReferencedByOrders(): void
+    {
+        $this->place('cod', 'keep-ordered-product');
+        $this->signIn();
+
+        $this->post('/admin/products/' . $this->product . '/delete')
+            ->assertRedirect('/admin/products');
+
+        self::assertNotNull(DB::table('products')->where('id', $this->product)->first());
     }
 }
