@@ -69,6 +69,7 @@ export default function ChatWidget() {
     const [sending, setSending] = useState(false);
     // True once the first words of the reply have arrived (hides "thinking").
     const [streaming, setStreaming] = useState(false);
+    const root = useRef<HTMLDivElement>(null);
     const launcher = useRef<HTMLButtonElement>(null);
     const input = useRef<HTMLTextAreaElement>(null);
     const log = useRef<HTMLDivElement>(null);
@@ -91,6 +92,38 @@ export default function ChatWidget() {
     useEffect(() => {
         log.current?.scrollTo({ top: log.current.scrollHeight });
     }, [messages, sending, open]);
+
+    // Mobile browsers open the keyboard over the page (the layout viewport keeps its height)
+    // and pan to the focused field, which pushed the panel's header under the address bar.
+    // The panel follows the visible area instead: it sits on the keyboard and is no taller
+    // than what is left above it.
+    useEffect(() => {
+        const viewport = window.visualViewport;
+        const node = root.current;
+        if (!open || !viewport || !node) {
+            return;
+        }
+        let lastKeyboard = 0;
+        const fit = () => {
+            const zoomed = viewport.scale > 1.01;
+            const keyboard = zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - viewport.height - viewport.offsetTop));
+            node.style.setProperty('--chat-kb', `${keyboard}px`);
+            node.style.setProperty('--chat-vh', zoomed ? '100dvh' : `${viewport.height}px`);
+            if (keyboard !== lastKeyboard) {
+                lastKeyboard = keyboard;
+                log.current?.scrollTo({ top: log.current.scrollHeight });
+            }
+        };
+        fit();
+        viewport.addEventListener('resize', fit);
+        viewport.addEventListener('scroll', fit);
+        return () => {
+            viewport.removeEventListener('resize', fit);
+            viewport.removeEventListener('scroll', fit);
+            node.style.removeProperty('--chat-kb');
+            node.style.removeProperty('--chat-vh');
+        };
+    }, [open]);
 
     const close = () => {
         returnFocus.current = true;
@@ -155,7 +188,7 @@ export default function ChatWidget() {
     };
 
     return (
-        <div className={`v3 v3-chat${open ? ' v3-chat--open' : ''}`}>
+        <div ref={root} className={`v3 v3-chat${open ? ' v3-chat--open' : ''}`}>
             {open && (
                 <section
                     id={panelId}
