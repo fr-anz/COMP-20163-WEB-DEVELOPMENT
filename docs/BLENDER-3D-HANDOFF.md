@@ -226,7 +226,9 @@ The viewer reads the optional `openAngle` on `FlapPivot` in radians. This clutch
 
 ## 10. Generated Models for New Bags
 
-Bags added after the catalog get a model built from the product's `three_config`: the shape, size, colors, handle style, material, lining, pockets and pattern set in the admin product form. `tools/bag-models/generate.py` runs in headless Blender 4.5 LTS and writes a GLB that follows §3–§7: the node names from §4, a generated woven texture with normal and roughness maps, a lining with pockets, and darker shading toward the interior floor. It needs nothing outside Blender, and a bag builds in about two seconds at 10k–15k triangles and 0.5–0.8 MB.
+Bags added after the catalog get a model built from the product's `three_config`: the shape, size, colors, handle style, material, lining, pockets and pattern set in the admin product form. `tools/bag-models/generate.py` runs in headless Blender 4.5 LTS and writes a GLB that follows §3–§7: the node names from §4, a generated woven texture with normal and roughness maps, a lining with pockets, and darker shading toward the interior floor. Blender and its bundled NumPy run entirely on CPU. The four catalog review builds take about two seconds each locally and produce 0.49–0.79 MB GLBs.
+
+The generator reads the primary local JPEG, PNG, or WebP and removes the source image before export. Alpha or an edge-connected studio backdrop mask isolates the body. Inset samples follow each row’s silhouette. A mirrored exterior atlas carries the front weave around the gussets, with gentle lighting correction, photo-derived normal and roughness maps, and a base taper adjustment of at most 10%. Upper handle or rim samples supply default trim colors. Explicit colors saved by the admin take precedence. Missing, unreadable, tiny, and low-confidence photos use the procedural material and original profile.
 
 | Shape | Closure and handles | Viewer pivots |
 |---|---|---|
@@ -238,7 +240,7 @@ Bags added after the catalog get a model built from the product's `three_config`
 ### How it runs
 
 - **Automatically:** when Blender can run on the server, saving a product with a 3D view in **Admin → Products** builds the model after the response is sent. The admin never waits, and a failed build is only logged. Turning the 3D view off removes the model.
-- **By hand:** `php artisan bags:model <slug>…`, `--missing` for every 3D product without a model, `--all` to rebuild every generated one, and `--out=file.glb` to write a copy elsewhere for review.
+- **By hand:** `php artisan bags:model <slug>…`, `--missing` for every 3D product without a model, `--all` to rebuild every generated one, and `--out=file.glb` to write a copy elsewhere for review. For one slug, `--photo=/path/to/reference.webp` overrides the primary image.
 
 Generated files live in the data directory (`data/models/{slug}.glb`, served at `/models/{slug}.glb`), never in `public/`. A hand-made GLB in `public/assets/models/` always wins, so the generator never replaces the four catalog bags or the reference clutch. A bag with neither file keeps the procedural model from `bagFactory.js`.
 
@@ -246,6 +248,6 @@ Generated files live in the data directory (`data/models/{slug}.glb`, served at 
 
 Set `HABI_BLENDER` in `.env` to the Blender executable when it is not on `PATH`, and `HABI_BAG_MODELS_AUTO=false` to build only with the command.
 
-The production image includes Blender 4.5 LTS at `/opt/blender/blender`, and CI builds a model with it before every deploy. A build peaks at about 370 MB of memory, which an e2-small (2 GB) handles. On an e2-micro (1 GB), add `HABI_BAG_MODELS_AUTO=false` to `/srv/habi/habi.env` and build models locally instead: run `php artisan bags:model <slug> --out=<slug>.glb`, then copy the file to `/srv/habi/data/models/` on the VM. `tests/Conventions/GeneratedBagModelsTest.php` builds every shape in real Blender and checks each GLB against this document. It is skipped where Blender is not installed, such as CI.
+The production image includes Blender 4.5 LTS at `/opt/blender/blender`, and CI builds a model with it before every deploy. All builds, including review exports, acquire the same filesystem lock in `data/models/.build.lock` before starting Blender. The four catalog photo builds peaked below 350 MiB each in local two-thread runs. Large uploads also need memory to decode the original before Blender scales it down. On an e2-micro (1 GB), add `HABI_BAG_MODELS_AUTO=false` to `/srv/habi/habi.env` and build models locally instead: run `php artisan bags:model <slug> --out=<slug>.glb`, then copy the file to `/srv/habi/data/models/` on the VM. `tests/Conventions/GeneratedBagModelsTest.php` builds every shape in real Blender and checks each GLB against this document. It is skipped where Blender is not installed, such as CI.
 
 A generated model is a good stand-in, not a replica of the photo. For a bag that needs its exact silhouette, hardware or interior, model it by hand as in §2 and place it in `public/assets/models/`. Then add it to `BagModelsTest`.

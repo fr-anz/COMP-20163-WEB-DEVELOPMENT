@@ -5,7 +5,7 @@
 
 CONFIG.json holds the three_config object that the admin form saves:
 shape, dimensions (cm), colors, handle_style, material, lining, pockets
-and an optional pattern. The script reads it defensively, so a missing
+and an optional pattern and local raster photo. The script reads it defensively, so a missing
 or unknown value falls back to a default. It never fails on bad input.
 
 The output follows docs/BLENDER-3D-HANDOFF.md: metres, +Y up, front
@@ -193,8 +193,477 @@ def grid_weave(x, y, cell):
     return col, row, height, tone
 
 
+# Keep the working photograph byte-sized after transferring Blender pixels.
+def load_photo(path):
+    if not isinstance(path, str) or Path(path).suffix.lower() not in {'.webp', '.png', '.jpg', '.jpeg'}:
+        return None
+    source = None
+    try:
+        source = bpy.data.images.load(path, check_existing=False)
+        w, h = source.size
+        if min(w, h) < 48 or max(w, h) > 6000:
+            return None
+        scale = min(1, 832 / max(w, h))
+        if scale < 1:
+            w, h = max(1, round(w * scale)), max(1, round(h * scale))
+            source.scale(w, h)
+        # Blender byte-image pixels expose normalized encoded samples. Float
+        # images (e.g. 16-bit RGBA PNG) expose premultiplied scene-linear RGB.
+        rgba = np.empty((h, w, 4), np.float32)
+        source.pixels.foreach_get(rgba.ravel())
+        if source.is_float:
+            rgb = rgba[:, :, :3]
+            np.clip(rgb, 0, 1, out=rgb)
+            if source.alpha_mode == 'STRAIGHT':
+                np.divide(rgb, rgba[:, :, 3:], out=rgb, where=rgba[:, :, 3:] > .01)
+            rgb[:] = np.where(rgb <= .0031308, 12.92 * rgb, 1.055 * rgb ** (1 / 2.4) - .055)
+        np.clip(rgba, 0, 1, out=rgba)
+        rgba *= 255
+        np.rint(rgba, out=rgba)
+        return rgba.astype(np.uint8)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    finally:
+        if source is not None:
+            bpy.data.images.remove(source)
+
+
+def border_seeds(h, w):
+    return ([(y, x) for y in range(h) for x in (0, w - 1)]
+            + [(y, x) for x in range(w) for y in (0, h - 1)])
+
+
+def flood(mask, seeds):
+    """Consume four-connected horizontal runs, including from every border seed."""
+    pending = list(seeds)
+    reached = np.zeros_like(mask)
+    h, w = mask.shape
+    while pending:
+        y, x = pending.pop()
+        if not mask[y, x] or reached[y, x]:
+            continue
+        left, right = x, x + 1
+        while left and mask[y, left - 1]:
+            left -= 1
+        while right < w and mask[y, right]:
+            right += 1
+        reached[y, left:right] = True
+        for row in (y - 1, y + 1):
+            if 0 <= row < h:
+                fresh = mask[row, left:right] & ~reached[row, left:right]
+                starts = np.flatnonzero(fresh & ~np.r_[False, fresh[:-1]])
+                pending.extend((row, left + s) for s in starts)
+    return reached
+
+
+def foreground(rgba):
+    # Flood on a ~144 px grid. Resolve the final silhouette against native
+    # alpha/color below; the grid decides connectivity, not textile detail.
+    step = max(1, math.ceil(max(rgba.shape[:2]) / 144))
+    small = rgba[::step, ::step]
+    h, w = small.shape[:2]
+    if min(w, h) < 16:
+        return None
+    alpha = small[:, :, 3]
+    transparent = np.mean(alpha < 32) > .025
+    if transparent:
+        mask = alpha > 210
+        solid = rgba[:, :, 3] > 235
+    else:
+        rgb = small[:, :, :3].astype(np.int16)
+        borders = [rgb[:2].reshape(-1, 3), rgb[-2:].reshape(-1, 3),
+                   rgb[:, :2].reshape(-1, 3), rgb[:, -2:].reshape(-1, 3)]
+        border = np.concatenate(borders)
+        center = np.median(border, axis=0)
+        distance = np.max(abs(border - center), axis=1)
+        if np.quantile(distance, .73) > 38:
+            return None
+        tolerance = np.clip(np.quantile(distance, .75) * 1.7 + 9, 14, 44)
+        # Robust per-edge offsets allow a softly graded studio sweep.
+        centers = [center + np.clip(np.median(edge, axis=0) - center, -16, 16) for edge in borders]
+
+        def backdrop(pixels):
+            bg = np.zeros(pixels.shape[:2], bool)
+            for color in centers:
+                # Per-channel comparisons avoid full-resolution float RGB copies.
+                close = np.ones_like(bg)
+                for c in range(3):
+                    close &= (pixels[:, :, c] >= color[c] - tolerance) & (pixels[:, :, c] <= color[c] + tolerance)
+                bg |= close
+            return bg
+
+        candidate = backdrop(rgb)
+        mask = ~flood(candidate, border_seeds(h, w))
+        solid = ~backdrop(rgba[:, :, :3])
+
+    remaining = mask.copy()
+    largest = None
+    largest_area = 0
+    for y, x in zip(*np.nonzero(mask)):
+        if remaining[y, x]:
+            component = flood(remaining, [(y, x)])
+            area = np.count_nonzero(component)
+            if area > largest_area:
+                largest, largest_area = component, area
+            remaining[component] = False
+    if not (.065 * mask.size < largest_area < .92 * mask.size and largest_area >= mask.sum() * .83):
+        return None
+    if np.mean(np.r_[largest[0], largest[-1], largest[:, 0], largest[:, -1]]) > .38:
+        return None
+    # One grid cell of leeway, then native-resolution confirmation. Retain
+    # enclosed backdrop-colored fabric inside an opaque silhouette.
+    def expand(grid):
+        return grid.repeat(step, 0).repeat(step, 1)[:rgba.shape[0], :rgba.shape[1]]
+
+    pad = np.pad(largest, 1)
+    neighbors = [pad[j:j + h, i:i + w] for j in range(3) for i in range(3)]
+    allowed = expand(np.logical_or.reduce(neighbors))
+    inside = allowed & solid
+    fabric = inside if transparent else inside | expand(np.logical_and.reduce(neighbors))
+    return fabric, inside
+
+
+def spans(mask):
+    """Longest continuous opaque run per scanline; ignores dangling straps."""
+    ends = np.zeros((len(mask), 2), int)
+    for y, row in enumerate(mask):
+        edges = np.flatnonzero(np.diff(np.r_[False, row, False])).reshape(-1, 2)
+        if len(edges):
+            ends[y] = edges[(edges[:, 1] - edges[:, 0]).argmax()]
+    return ends
+
+
+def extract_panel(rgba):
+    masks = foreground(rgba)
+    if masks is None:
+        return None
+    fabric, solid = masks
+    ends = spans(fabric)
+    width = ends[:, 1] - ends[:, 0]
+    if not np.any(width):
+        return None
+    reference = np.quantile(width[width > 0], .85)
+    # Color evidence separates an enclosed handle arch from the body on an
+    # opaque backdrop. The actual sampling mask still includes pale panels.
+    dense = (width > reference * .57) & (solid.sum(axis=1) > reference * .40)
+    runs = np.flatnonzero(np.diff(np.r_[False, dense, False])).reshape(-1, 2)
+    if not len(runs):
+        return None
+    bottom, rim = max(runs, key=lambda pair: pair[1] - pair[0])
+    n = rim - bottom
+    if n < 36 or reference < 42 or not .24 < n / reference < 2.4:
+        return None
+    # Exclude the rounded base, rim hardware and any border-color halo.
+    start, stop = bottom + max(2, round(n * .025)), rim - max(2, round(n * .035))
+    rows = ends[start:stop].copy()
+    # Strap intersections may briefly enlarge one edge. Limit excursions
+    # relative to the robust top/bottom trend, always staying inside the run.
+    lower, upper = (np.median(chunk, axis=0) for chunk in np.array_split(rows, 2))
+    t = np.linspace(-.5, 1.5, len(rows))[:, None]
+    trend = lower + t * (upper - lower)
+    left = np.maximum(rows[:, 0], trend[:, 0] - reference * .025)
+    right = np.minimum(rows[:, 1], trend[:, 1] + reference * .025) - 1
+    tx = np.linspace(.065, .935, min(640, round(reference)), dtype=np.float32)
+    x = np.rint(left[:, None] + (right - left)[:, None] * tx).astype(np.int32)
+    y = np.arange(start, stop)[:, None]
+    if np.any(right <= left) or not np.all(fabric[y, x]):
+        return None
+    panel = rgba[y, x, :3]
+    top = rgba[rim + max(2, n // 30)::2, ::2]
+    valid = solid[rim + max(2, n // 30)::2, ::2]
+    handle = None
+    pixels = top[:, :, :3][valid] if valid.sum() > 60 else panel[-max(1, n // 40):, ::3].reshape(-1, 3)
+    if len(pixels):
+        # Densest coarse RGB bin avoids backdrop edges and specular glints.
+        bins = pixels.astype(np.int32) // 32
+        ids = bins @ [64, 8, 1]
+        group = np.bincount(ids).argmax()
+        handle = '#%02X%02X%02X' % tuple(np.median(pixels[ids == group], axis=0).astype(int))
+    ratio = (lower[1] - lower[0]) / max(1, upper[1] - upper[0])
+    return panel, handle, ratio ** 2
+
+
+def moving_mean(values, radius, axis, mode='reflect'):
+    pad = [(0, 0)] * values.ndim
+    pad[axis] = (radius + 1, radius)
+    sums = np.cumsum(np.pad(values, pad, mode=mode), axis=axis, dtype=np.float32)
+    window = 2 * radius + 1
+    along = np.moveaxis(sums, axis, 0)
+    mean = along[window:] - along[:-window]
+    mean /= window
+    return np.moveaxis(mean, 0, axis)
+
+
+def strip_clutch_flap(panel):
+    """Remove a baked envelope flap crease/piping from a uniform clutch weave."""
+    h, w = panel.shape[:2]
+    if h < 80 or w < 80:
+        return panel, None
+    f = panel.astype(np.float32)
+    macro = moving_mean(moving_mean(f, max(4, w // 25), 1), max(4, h // 25), 0)
+    lo_y0, lo_y1 = round(h * .06), round(h * .30)
+    hi_y0, hi_y1 = round(h * .70), round(h * .94)
+    lo_med = np.median(macro[lo_y0:lo_y1].reshape(-1, 3), axis=0)
+    hi_med = np.median(macro[hi_y0:hi_y1].reshape(-1, 3), axis=0)
+    lo_std = float(np.mean(np.std(macro[lo_y0:lo_y1].reshape(-1, 3), axis=0)))
+    hi_std = float(np.mean(np.std(macro[hi_y0:hi_y1].reshape(-1, 3), axis=0)))
+    if lo_std > 12 or hi_std > 12 or float(np.linalg.norm(lo_med - hi_med)) > 28:
+        return panel, None
+    mid_y0, mid_y1 = round(h * .28), round(h * .72)
+    mid = f[mid_y0:mid_y1]
+    dist_lo = np.linalg.norm(f[lo_y0:lo_y1] - lo_med, axis=2)
+    dist_mid = np.minimum(np.linalg.norm(mid - lo_med, axis=2), np.linalg.norm(mid - hi_med, axis=2))
+    seam = dist_mid > max(36.0, float(np.quantile(dist_lo, .992)) * 1.15)
+    if seam.any(axis=0).mean() < .80 or not .01 < seam.mean() < .25:
+        return panel, None
+
+    piping = None
+    px = mid[seam]
+    u_px = px / np.maximum(1e-3, np.linalg.norm(px, axis=1, keepdims=True))
+    u_base = lo_med / max(1e-3, float(np.linalg.norm(lo_med)))
+    colored = px[(np.linalg.norm(u_px - u_base, axis=1) > .18) & (np.ptp(px, axis=1) > 25)]
+    if len(colored) >= max(40, w // 2):
+        lum = colored @ np.array([.2126, .7152, .0722], np.float32)
+        lit = colored[lum >= np.quantile(lum, .65)]
+        piping = '#%02X%02X%02X' % tuple(np.clip(np.median(lit, axis=0), 0, 255).astype(int))
+
+    cols = np.arange(w)
+    has = seam.any(axis=0)
+    y_lo = np.full(w, np.nan, np.float32)
+    y_hi = np.full(w, np.nan, np.float32)
+    for x in np.flatnonzero(has):
+        ys = np.flatnonzero(seam[:, x])
+        y_lo[x] = mid_y0 + ys[0]
+        y_hi[x] = mid_y0 + ys[-1]
+    good = ~np.isnan(y_lo)
+    y_lo = np.interp(cols, cols[good], y_lo[good]).astype(np.float32)
+    y_hi = np.interp(cols, cols[good], y_hi[good]).astype(np.float32)
+    smooth = max(3, w // 40)
+    y_lo = np.clip(moving_mean(y_lo, smooth, 0) - max(6, round(h * .028)), 2, h - 4)
+    y_hi = np.clip(moving_mean(y_hi, smooth, 0) + max(5, round(h * .020)), y_lo + 4, h - 2)
+
+    out = f.copy()
+    yy = np.arange(h, dtype=np.float32)[:, None]
+    tone = np.clip(lo_med / np.maximum(1.0, hi_med), .86, 1.14)
+    upper_w = np.clip((yy - y_lo[None, :]) / np.maximum(1.0, (y_hi - y_lo)[None, :]), 0.0, 1.0)
+    out *= 1.0 + upper_w[:, :, None] * (tone[None, None, :] - 1.0)
+    np.clip(out, 0, 255, out=out)
+
+    band = (yy >= y_lo[None, :]) & (yy <= y_hi[None, :])
+    span = np.maximum(4.0, (y_hi - y_lo + 1.0)[None, :])
+    src_lo = np.clip(np.rint(yy - span).astype(np.int32), 0, h - 1)
+    src_hi = np.clip(np.rint(yy + span).astype(np.int32), 0, h - 1)
+    xx = np.broadcast_to(cols[None, :], (h, w))
+    blended = out[src_lo, xx] * (1.0 - upper_w[:, :, None]) + out[src_hi, xx] * upper_w[:, :, None]
+    out[band] = blended[band]
+    return np.rint(np.clip(out, 0, 255)).astype(np.uint8), piping
+
+
+def remove_fittings(panel, shape, handle):
+    """Use clean weave on either side of a narrow strap/tab as a fabric donor."""
+    h, w = panel.shape[:2]
+    if shape == 'satchel':
+        # On a vertically striped flap bag, the exposed lower panel continues
+        # behind the closure. Verify that the distinctive column profile is
+        # present at both heights before extending it past the tongue and lock.
+        strips = [panel[round(h * a):round(h * b)].mean(axis=0) for a, b in
+                  ((.08, .2), (.25, .37), (.68, .82))]
+        profiles = [moving_mean(s, max(1, w // 45), 0) for s in strips]
+        contrast = np.mean(np.std(profiles[0], axis=0))
+        if contrast > 15 and all(np.median(abs(p - profiles[0])) < .55 * contrast for p in profiles[1:]):
+            end = max(2, round(h * .40))
+            index = np.arange(h) % (2 * end)
+            return panel[np.minimum(index, 2 * end - index - 1)]
+
+    rgb = panel.astype(np.int16)
+    mark = fitting_mask(rgb, handle)
+    return repair_weave(panel, rgb, mark) if mark.any() else panel
+
+
+def fitting_mask(rgb, handle):
+    h, w = rgb.shape[:2]
+    # Learn the palette of the exposed lower front. Quantize luminance and
+    # two opponent channels separately, so brown leather stays distinct from
+    # shadows on cream reed or navy yarn. Leave widespread new dye bands alone.
+    r, g, b = rgb.transpose(2, 0, 1)
+    bins = np.stack([(r + 2*g + b) // 64, (r - g + 256) // 16, (g - b + 256) // 16], axis=-1)
+
+    def ids(v):
+        return (v[..., 0].astype(np.int32) * 32 + v[..., 1]) * 32 + v[..., 2]
+
+    base = bins[h // 14:max(h // 14 + 1, h // 5), w // 5:w - w // 5]
+    counts = np.bincount(ids(base).ravel(), minlength=16 * 32 * 32).reshape(16, 32, 32)
+    # Allow small exposure and chroma variation around each observed color.
+    known = counts >= max(3, base.shape[0] * base.shape[1] * .0006)
+    pad = np.pad(known, 1)
+    known = np.logical_or.reduce([pad[i:i+16, j:j+32, k:k+32] for i in range(3)
+                                  for j in range(3) for k in range(3)])
+    novel = ~known.ravel()[ids(bins)]
+    if handle:
+        tone = srgb(handle) * 255
+        if tone.max() < 90 and np.ptp(tone) < 18:
+            novel = (rgb.max(axis=2) < 100) & (np.ptp(rgb, axis=2) < 20)
+    density = moving_mean(moving_mean(novel, max(2, w // 95), 1), max(2, h // 100), 0)
+    mark = density > .43
+    # Fill small gaps (silver rivets/clasp inside a leather fitting).
+    for axis, radius in ((1, max(2, w // 54)), (0, max(2, h // 20))):
+        grown = moving_mean(mark, radius, axis) > .005
+        mark = moving_mean(grown, radius, axis) > .995
+    # A metal insert can sit wholly inside the leather silhouette.
+    coarse = mark[::3, ::3]
+    outside = flood(~coarse, border_seeds(*coarse.shape))
+    mark |= (~outside).repeat(3, 0).repeat(3, 1)[:h, :w]
+    mark = moving_mean(moving_mean(mark, max(2, w // 135), 1), max(2, h // 110), 0) > .025
+    mark[mark.mean(axis=1) > .55] = False
+    # Only retouch fittings connected to the opening. Isolated accent dyes
+    # inside the body can be just as rare as leather in the lower palette.
+    coarse = mark[::3, ::3]
+    top_rows = range(len(coarse) - max(1, len(coarse) // 12), len(coarse))
+    attached = flood(coarse, [(y, x) for y in top_rows for x in np.flatnonzero(coarse[y])])
+    mark &= attached.repeat(3, 0).repeat(3, 1)[:h, :w]
+    return mark
+
+
+def repair_weave(panel, rgb, mark):
+    h, w = mark.shape
+    # Search for a translation of clean weave that continues the visible
+    # pattern on both sides of each fitting. Diagonal offsets matter on plait.
+    result = panel.copy()
+    block, margin = max(8, h // 28), max(4, w // 78)
+    integral = np.pad(mark.astype(np.int32), ((1, 0), (1, 0)))
+    np.cumsum(integral, axis=0, dtype=np.int32, out=integral)
+    np.cumsum(integral, axis=1, dtype=np.int32, out=integral)
+    for y in range(0, h, block):
+        stop = min(h, y + block)
+        bad = moving_mean(mark[y:stop].any(axis=0), margin, 0) > .01
+        runs = np.flatnonzero(np.diff(np.r_[False, bad, False])).reshape(-1, 2)
+        for left, right in runs:
+            width = right - left
+            if not 2 * margin <= width <= .35 * w:
+                continue
+            # Stencil includes the already restored preceding row band. It
+            # discourages a change of weave phase between adjacent patches.
+            by, bx = np.mgrid[y:stop:max(2, block // 4), left-2*margin:right+2*margin:3]
+            edge = ((bx < left) | (bx >= right)) & (bx >= 0) & (bx < w)
+            yy, xx = by[edge], bx[edge]
+            if y:
+                top = np.arange(left, right, max(2, width // 15))
+                yy = np.r_[yy, np.full_like(top, y - 1)]
+                xx = np.r_[xx, top]
+            if not len(yy):
+                continue
+            sample = result[yy, xx].astype(np.int16)
+
+            def match(dy, dx):
+                y0, x0, y1, x1 = y + dy, left + dx, stop + dy, right + dx
+                keep = ((y0 >= int(y > 0)) & (y1 <= h) & (x0 >= 0) & (x1 <= w)
+                        & (xx.min() + dx >= 0) & (xx.max() + dx < w))
+                y0, x0, y1, x1, dy, dx = (v[keep] for v in (y0, x0, y1, x1, dy, dx))
+                clear = integral[y1, x1] - integral[y1, x0] - integral[y0, x1] + integral[y0, x0] == 0
+                dy, dx = dy[clear], dx[clear]
+                if not len(dy):
+                    return None
+                donors = rgb[dy[:, None] + yy, dx[:, None] + xx]
+                error = abs(donors - sample).mean(axis=(1, 2))
+                # Prefer fabric with the local dye palette through the patch,
+                # as well as a phase match along its two edges.
+                mid = np.linspace(left, right - 1, 11, dtype=int)
+                interior = rgb[(dy + (y + stop) // 2)[:, None], dx[:, None] + mid]
+                color_error = abs(interior.mean(axis=1) - sample.mean(axis=0)).mean(axis=1)
+                cost = error + .38 * color_error + 7 * abs(dx) / w + 26 * abs(dy) / h
+                k = cost.argmin()
+                return dy[k], dx[k]
+
+            step = max(5, min(h, w) // 42)
+            dy, dx = np.mgrid[-h//3:h//3+1:step, -w//2:w//2+1:step]
+            best = match(dy.ravel(), dx.ravel())
+            if best is None:
+                continue
+            dy, dx = np.mgrid[-step:step+1, -step:step+1]
+            sy, sx = match(dy.ravel() + best[0], dx.ravel() + best[1])
+            result[y:stop, left:right] = panel[y+sy:stop+sy, left+sx:right+sx]
+    return result
+
+
+def photo_surface(cfg, perimeter_cm, height_cm):
+    panel = cfg['panel']
+    if cfg['shape'] == 'sling':
+        # A gathered cloth collar has a smooth, narrowing band above the
+        # textured body. Stop the atlas at the last woven rim on such bags.
+        grain = abs(np.diff(panel[:, ::2].astype(np.int16), axis=1)).mean(axis=(1, 2))
+        if grain[-max(2, len(grain) // 25):].mean() < .45 * np.median(grain):
+            textured_rows = np.flatnonzero(grain > .68 * np.median(grain))
+            if len(textured_rows) and textured_rows[-1] > .75 * len(grain):
+                panel = panel[:textured_rows[-1] + 1]
+    panel = remove_fittings(panel, cfg['shape'], cfg['sampled_handle'])
+    ph, pw = panel.shape[:2]
+    # Enough texels for the source panel, with a fixed cap on map memory.
+    ppcm = min(24, 1408 / perimeter_cm, 576 / height_cm)
+    w, h = round(perimeter_cm * ppcm), round(height_cm * ppcm)
+    u = (np.arange(w, dtype=np.float32) + .5) / w
+    # The outward-facing sides turn at u=.25/.75. A panel and its reflection
+    # meet there. The two halves of the back join at its center, even across u=1.
+    distance = .25 - np.abs((u - .25) % 1 - .5)
+    face = min(.245, cfg['W'] * 50 / perimeter_cm)
+    # Constant detail density on the front face. Ease the last few percent
+    # of the donor image around each gusset with a horizontal tangent.
+    d = np.abs(distance)
+    side = np.clip((d - face) / (.25 - face), 0, 1)
+    slope = 1 / (face + .25)
+    tx = .5 + np.sign(distance) * slope * (np.minimum(d, face) + (.25 - face) * (side - .5 * side ** 2))
+    # distance is negative on the left half of the front.
+    px = np.clip(tx * (pw - 1), 0, pw - 1)
+    # Bilinear sampling retains diagonals and single-reed highlights.
+    py = np.linspace(0, ph - 1, h, dtype=np.float32)
+    ix, iy = px.astype(int), py.astype(int)
+    jx = np.minimum(ix + 1, pw - 1)
+    fx = (px - ix).astype(np.float32)[:, None]
+    samples = np.arange(256, dtype=np.float32) / 255
+    lut = np.where(samples <= .04045, samples / 12.92, ((samples + .055) / 1.055) ** 2.4)
+    weights = np.array([.2126, .7152, .0722], np.float32)
+    # Only correct a broad horizontal irradiance ramp. Estimate it on the
+    # donor columns in linear light, preserving horizontal bands and checks.
+    columns = sum(weight * lut[panel[:, :, c]].mean(axis=0) for c, weight in enumerate(weights))
+    light = moving_mean(columns[ix] * (1 - fx[:, 0]) + columns[jx] * fx[:, 0], max(1, w // 9), 0, 'wrap')
+    gain = np.clip(((np.median(light) + .025) / (light + .025)) ** .23, .80, 1.22)
+    albedo = np.empty((h, w, 3), np.uint8)
+    height = np.empty((h, w), np.float32)
+    for first in range(0, h, 24):
+        block = slice(first, first + 24)
+        row = iy[block, None]
+        next_row = np.minimum(row + 1, ph - 1)
+        fy = (py[block] - iy[block]).astype(np.float32)[:, None, None]
+        lower = lut[panel[row, ix]] * (1 - fx) + lut[panel[row, jx]] * fx
+        upper = lut[panel[next_row, ix]] * (1 - fx) + lut[panel[next_row, jx]] * fx
+        rgb = lower * (1 - fy) + upper * fy
+        # Perceptual luminance retains ridge contrast on dark dyed fabric.
+        np.sqrt(rgb @ weights, out=height[block])
+        rgb *= gain[:, None]
+        np.minimum(rgb, 1, out=rgb)
+        encoded = np.where(rgb <= .0031308, 12.92 * rgb, 1.055 * rgb ** (1 / 2.4) - .055)
+        albedo[block] = np.rint(encoded * 255)
+    blur = moving_mean(moving_mean(height, 3, 1, 'wrap'), 3, 0)
+    height -= blur
+    height *= 1.9
+    np.clip(height, -.38, .38, out=height)
+    # Reuse the blur buffer for the matched roughness map.
+    rough = blur
+    np.multiply(height, -.18, out=rough)
+    rough += ROUGHNESS[cfg['material']]
+    np.clip(rough, .30, .98, out=rough)
+    x = (u * perimeter_cm)[None, :]
+    strand = fit(perimeter_cm, STRAND_CM[cfg['material']] * 2) / 2
+    for first in range(0, h, 24):
+        y = ((np.arange(first, min(h, first + 24), dtype=np.float32) + .5) / ppcm)[:, None]
+        micro = pebble(x, y, strand) if cfg['material'] == 'leather' else twill(x, y, strand / 3)
+        height[first:first + 24] += .095 * micro
+    return albedo, height, rough, ppcm
+
+
 def body_surface(cfg, perimeter_cm, height_cm):
     """Albedo (sRGB), height and roughness covering perimeter x height cm."""
+    if 'panel' in cfg:
+        return photo_surface(cfg, perimeter_cm, height_cm)
     ppcm = min(20, 2048 / perimeter_cm, 2048 / height_cm)
     w, h = int(round(perimeter_cm * ppcm)), int(round(height_cm * ppcm))
     y, x = np.indices((h, w), dtype=np.float32)
@@ -268,9 +737,12 @@ def twill(x, y, thread):
     return .5 + .5 * np.sin(TAU * (x + y) / (thread * 2)) * (.7 + .3 * np.sin(TAU * x / thread))
 
 
-def normal_map(height, strength):
+def normal_map(height, strength, wrap_v=True):
     dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * .5
     dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * .5
+    if not wrap_v:
+        dy[0] = height[1] - height[0]
+        dy[-1] = height[-1] - height[-2]
     n = np.stack((-strength * dx, -strength * dy, np.ones_like(dx)), axis=-1)
     return .5 + .5 * n / np.linalg.norm(n, axis=-1, keepdims=True)
 
@@ -279,9 +751,12 @@ def image(name, rgb, color_data=True):
     h, w = rgb.shape[:2]
     img = bpy.data.images.new(name, w, h, alpha=False)
     img.colorspace_settings.name = 'sRGB' if color_data else 'Non-Color'
-    rgba = np.concatenate([rgb.reshape(h, w, -1)[..., :3] if rgb.ndim == 3 else
-                           np.repeat(rgb[..., None], 3, axis=2), np.ones((h, w, 1))], axis=2)
-    img.pixels.foreach_set(rgba.astype(np.float32).ravel())
+    rgba = np.empty((h, w, 4), np.float32)
+    rgba[:, :, :3] = rgb if rgb.ndim == 3 else rgb[:, :, None]
+    if rgb.dtype == np.uint8:
+        rgba[:, :, :3] *= 1 / 255
+    rgba[:, :, 3] = 1
+    img.pixels.foreach_set(rgba.ravel())
     img.file_format = 'PNG'
     img.pack()
     return img
@@ -360,6 +835,9 @@ class Bag:
         self.pk = [p[0] for p in profile]
         self.psx = [p[1] for p in profile]
         self.psy = [p[2] for p in profile]
+        if 'base_ratio' in cfg:
+            adjustment = np.clip(cfg['base_ratio'] * self.psx[-1] / self.psx[0] - 1, -.10, .10)
+            self.psx = [w * (1 + adjustment * (1 - k)) for k, w in zip(self.pk, self.psx)]
         self.base = .005 if cfg['shape'] == 'satchel' else 0.0
         self.collection = bpy.context.collection
 
@@ -502,7 +980,7 @@ class Bag:
         f = max(0.0, 1 - abs(x / a) ** self.exp)
         return b * f ** (1 / self.exp)
 
-    def loft(self, name, rings, mat, parent, uv_scale, invert=False, cap=None, cap_uv=(1, 1)):
+    def loft(self, name, rings, mat, parent, uv_scale, invert=False, cap=None, cap_uv=(1, 1), cap_v=.5, uv_floor=0):
         """Rings of AROUND points. uv: u around (fraction), v = z * uv_scale."""
         n = AROUND
         verts, faces, uvs = [], [], []
@@ -513,7 +991,7 @@ class Bag:
             for i in range(n):
                 s, t = (j - 1) * n + i, (j - 1) * n + (i + 1) % n
                 quad = [s, t, t + n, s + n]
-                za, zb = rings[j - 1][0][2] * uv_scale, ring[0][2] * uv_scale
+                za, zb = (rings[j - 1][0][2] - uv_floor) * uv_scale, (ring[0][2] - uv_floor) * uv_scale
                 coords = [(i / n, za), ((i + 1) / n, za), ((i + 1) / n, zb), (i / n, zb)]
                 faces.append(quad[::-1] if invert else quad)
                 uvs.append(coords[::-1] if invert else coords)
@@ -522,7 +1000,7 @@ class Bag:
             if (cap == 0) != invert:
                 ids.reverse()
             faces.append(ids)
-            uvs.append([(verts[i][0] * cap_uv[0] + .5, verts[i][1] * cap_uv[1] + .5) for i in ids])
+            uvs.append([(verts[i][0] * cap_uv[0] + .5, verts[i][1] * cap_uv[1] + cap_v) for i in ids])
         return self.mesh(name, verts, faces, mat, parent, uvs)
 
     # --- build
@@ -541,7 +1019,12 @@ class Bag:
             pts, perimeter = self.outline(*self.half(z))
             rings.append([(x, y, z) for x, y in pts])
         self.perimeter = perimeter
-        self.loft('Woven body', rings, self.weave, self.body, 1 / H, cap=0, cap_uv=(1 / perimeter, 1 / H))
+        photo = 'panel' in cfg
+        cap_scale = min(1 / H, .72 / D) if photo else 1 / H
+        cap_v = D * cap_scale / 2 + .025 if photo else .5
+        floor = self.base if photo else 0
+        self.loft('Woven body', rings, self.weave, self.body, 1 / (H - floor), cap=0,
+                  cap_uv=(1 / perimeter, cap_scale), cap_v=cap_v, uv_floor=floor)
         self.rim = rings[-1]
 
         lining = []
@@ -603,8 +1086,10 @@ class Bag:
         perimeter_cm = self.outline(*self.half(self.H))[1] * 100
         albedo, height, rough, ppcm = body_surface(cfg, perimeter_cm, self.H * 100)
         strength = 2.2 if cfg['material'] in ('canvas', 'leather') else 3.0
-        self.weave = textured('Woven ' + cfg['material'], image('weave-albedo', albedo),
-                              image('weave-normal', normal_map(height, strength * 20 / ppcm), False),
+        photo = 'panel' in cfg
+        slope = .14 * ppcm if photo else strength * 20 / ppcm
+        self.weave = textured('Woven ' + cfg['material'], image('photo-weave-albedo' if photo else 'weave-albedo', albedo),
+                              image('weave-normal', normal_map(height, slope, wrap_v=not photo), False),
                               image('weave-roughness', rough, False), .9)
         canvas = cfg['lining'] == 'canvas'
         cloth, relief = cloth_tile(colors['lining'], canvas)
@@ -731,7 +1216,11 @@ class Bag:
         clutch = cfg['shape'] == 'clutch'
         top_b = self.half(H)[1]
         hinge_y = top_b - (.004 if clutch else .012)
-        lift = .0035
+        photo = 'panel' in cfg
+        if photo and not clutch:
+            hinge_y = max(-.4 * top_b, hinge_y - .006)
+        # Leave room for the lining thickness above the rolled rim.
+        lift = .0065 if photo else .0035
         pivot = self.empty('FlapPivot', self.root, (0, hinge_y, H + lift))
         pivot['openAngle'] = -math.radians(172 if clutch else 120)
         flap = self.empty('Flap', pivot)
@@ -766,11 +1255,23 @@ class Bag:
                 back = (abs(u) ** 6) * .25 * (top_b - self.wall_y(min(abs(x), half_w * .999), p[2]))
                 verts.append((x, p[1] + back if s > top_len else p[1], p[2]))
                 along.append(s)
+        front = np.array(self.rim[AROUND // 4:3 * AROUND // 4 + 1])
+        front_u = np.linspace(.25, .75, len(front))
+
+        def flap_uv(k):
+            if 'panel' in cfg:
+                # The closed flap registers with the upright front panel. Fold
+                # the upper weave back over the lid at the rounded shoulder.
+                u = np.interp(verts[k][0], front[:, 0], front_u)
+                v = min(1, (verts[k][2] - self.base) / (H - self.base)) - max(0, top_len - along[k]) / H
+                return u, max(0, v)
+            return verts[k][0] / perimeter + .5, 1 - along[k] / H
+
         for i in range(cols):
             for j in range(rows):
                 a, b = i * (rows + 1) + j, (i + 1) * (rows + 1) + j
                 faces.append([a, a + 1, b + 1, b])
-                uvs.append([(verts[k][0] / perimeter + .5, 1 - along[k] / H) for k in (a, a + 1, b + 1, b)])
+                uvs.append([flap_uv(k) for k in (a, a + 1, b + 1, b)])
         outer = self.mesh('Woven flap', verts, faces, self.weave, flap, uvs)
         bpy.context.view_layer.update()
         normals = [v.normal.copy() for v in outer.data.vertices]
@@ -806,8 +1307,9 @@ class Bag:
         span = W * .22
         tall = min(H * .6, .2)
         for side, label in ((-1, 'Front'), (1, 'Back')):
-            y0 = side * (self.wall_y(0, H) + .0035)
-            pivot = self.empty('HandlePivot_' + label, self.root, (0, y0, H - .006))
+            y0 = side * (self.wall_y(0, H) + (.006 if 'panel' in self.cfg else .0035))
+            anchor_z = H - (.03 if 'panel' in self.cfg else .006)
+            pivot = self.empty('HandlePivot_' + label, self.root, (0, y0, anchor_z))
             path = [(-span * math.cos(t), y0 + side * .004 * math.sin(t),
                      H - .03 + (tall + .024) * max(0.0, math.sin(t)) ** .85) for t in np.linspace(0, math.pi, 49)]
             self.tube('Handle_' + label, path, .0075, .0024, self.handle_leather, pivot, (0, side, 0), 10)
@@ -823,7 +1325,9 @@ class Bag:
         if cfg['shape'] == 'satchel':
             # Fixed handle behind the flap hinge, leaning back so the open flap clears it.
             span = W * .24
-            y0 = self.half(H)[1] - .006
+            # Photo flaps register with the front panel. Seat the fixed
+            # mounts on the rear welt, clear of the hinge throughout Peek.
+            y0 = self.half(H)[1] + (.004 if 'panel' in cfg else -.006)
             tall = min(H * .45, .1)
             path = [(-span * math.cos(t), y0 + .85 * tall * max(0.0, math.sin(t)) ** .9,
                      H + .012 + tall * max(0.0, math.sin(t)) ** .9) for t in np.linspace(0, math.pi, 49)]
@@ -836,7 +1340,8 @@ class Bag:
         a = self.half(H)[0]
         pivot = self.empty('HandlePivot_Back', self.root, (0, 0, H - .012))
         tall = min(H * .55, .12)
-        path = [(-a * .96 * math.cos(t), 0, H - .012 + tall * max(0.0, math.sin(t)) ** .8)
+        span = max(a, self.half(H - .012)[0]) + .010 if 'panel' in cfg else a * .96
+        path = [(-span * math.cos(t), 0, H - .012 + tall * max(0.0, math.sin(t)) ** .8)
                 for t in np.linspace(0, math.pi, 49)]
         self.tube('Handle_Back', path, .0065, .0065, self.handle_leather, pivot, (0, -1, 0), 12)
         for s in (-1, 1):
@@ -889,6 +1394,23 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = 'METRIC'
     bpy.context.scene['generator'] = GENERATOR
+    rgba = load_photo(raw.get('photo') if isinstance(raw, dict) else None)
+    extracted = extract_panel(rgba) if rgba is not None else None
+    del rgba
+    if extracted is not None:
+        panel, sampled, cfg['base_ratio'] = extracted
+        piping = None
+        if cfg['shape'] == 'clutch':
+            panel, piping = strip_clutch_flap(panel)
+        cfg['panel'] = panel
+        cfg['sampled_handle'] = sampled
+        colors = cfg['colors']
+        if sampled:
+            for key in ('trim', 'handle', 'binding'):
+                if colors[key].upper() == DEFAULT_COLORS['trim']:
+                    colors[key] = sampled
+        if piping and colors['binding'].upper() in (DEFAULT_COLORS['trim'], (sampled or '').upper()):
+            colors['binding'] = piping
     bag = Bag(cfg)
     bag.build()
 
@@ -904,7 +1426,7 @@ def main():
     triangles = sum(len(p.vertices) - 2 for o in bag.root.children_recursive if o.type == 'MESH'
                     for p in o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)
     print(json.dumps({'ok': True, 'shape': cfg['shape'], 'triangles': triangles,
-                      'bytes': target.stat().st_size}), flush=True)
+                      'photo': extracted is not None, 'bytes': target.stat().st_size}), flush=True)
 
 
 main()

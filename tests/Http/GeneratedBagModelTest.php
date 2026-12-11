@@ -29,7 +29,7 @@ final class GeneratedBagModelTest extends HttpTestCase
         mkdir($this->dataDir . '/models', 0o777, true);
         // Stands in for Blender: writes the output path (last argument) and the summary line.
         $this->blender = $this->dataDir . '/blender';
-        file_put_contents($this->blender, "#!/bin/sh\nfor last; do :; done\nprintf 'glTF-stub' > \"\$last\"\n"
+        file_put_contents($this->blender, "#!/bin/sh\nfor arg; do prev=\$last; last=\$arg; done\ncp \"\$prev\" \"\$(dirname \"\$0\")/config.json\"\nprintf 'glTF-stub' > \"\$last\"\n"
             . "echo '{\"ok\": true, \"shape\": \"tote\", \"triangles\": 1234, \"bytes\": 9}'\n");
         chmod($this->blender, 0o755);
         config(['habi.data_dir' => $this->dataDir, 'habi.bag_models.blender' => $this->blender]);
@@ -42,6 +42,12 @@ final class GeneratedBagModelTest extends HttpTestCase
         foreach (glob($this->dataDir . '/models/{,.}*.glb', GLOB_BRACE) ?: [] as $file) {
             @unlink($file);
         }
+        @unlink($this->dataDir . '/models/.build.lock');
+        @unlink($this->dataDir . '/config.json');
+        foreach (glob($this->dataDir . '/uploads/*') ?: [] as $file) {
+            unlink($file);
+        }
+        @rmdir($this->dataDir . '/uploads');
         @rmdir($this->dataDir . '/models');
         @unlink($this->blender);
         @rmdir($this->dataDir);
@@ -144,6 +150,79 @@ final class GeneratedBagModelTest extends HttpTestCase
 
         config(['habi.bag_models.blender' => $this->dataDir . '/no-blender']);
         $this->artisan('bags:model', ['--all' => true])->expectsOutputToContain('HABI_BLENDER')->assertFailed();
+    }
+
+    public function testJobAndCommandPassOnlyTheResolvedPrimaryPhotoToBlender(): void
+    {
+        $slug = 'woven-test-sling';
+        $id = DB::table('products')->where('slug', $slug)->value('id');
+        $rows = DB::table('product_images')->where('product_id', $id);
+        $rows->delete();
+        $asset = '/assets/img/products/tala-kalupi.webp';
+        $name = str_repeat('a', 32) . '.png';
+        mkdir($this->dataDir . '/uploads');
+        $stored = $this->dataDir . '/uploads/' . $name;
+        copy(base_path('tests/Fixtures/images/tiny.png'), $stored);
+        $link = str_repeat('b', 32) . '.png';
+        symlink(base_path('tests/Fixtures/images/tiny.png'), $this->dataDir . '/uploads/' . $link);
+        $paths = [
+            '/uploads/' . $link => null,
+            '/uploads/' . $name => $stored, $asset => public_path(ltrim($asset, '/')),
+            '/uploads/not-an-upload.png' => null, '/assets/../assets/img/products/tala-kalupi.webp' => null,
+            '/assets/img/products/tala-kalupi.svg' => null, 'https://example.com/photo.jpg' => null,
+            '/assets/missing.png' => null,
+        ];
+        // Lower sort order alone cannot outrank a primary. Within primary
+        // rows, first sort order then id selects the photo consistently.
+        DB::table('product_images')->insert([
+            ['product_id' => $id, 'is_primary' => 0, 'sort_order' => 0, 'path' => $asset],
+            ['product_id' => $id, 'is_primary' => 1, 'sort_order' => 10, 'path' => $asset],
+        ]);
+        $primary = DB::table('product_images')->insertGetId([
+            'product_id' => $id, 'is_primary' => 1, 'sort_order' => 2, 'path' => $asset,
+        ]);
+        DB::table('product_images')->insert(['product_id' => $id, 'is_primary' => 1, 'sort_order' => 2, 'path' => $asset]);
+        foreach ($paths as $path => $expected) {
+            DB::table('product_images')->where('id', $primary)->update(['path' => $path]);
+            app()->call([new GenerateBagModel((int) $id), 'handle']);
+            $this->assertPhoto($expected);
+            $this->artisan('bags:model', ['slugs' => [$slug]])->assertSuccessful();
+            $this->assertPhoto($expected);
+        }
+        $this->artisan('bags:model', ['slugs' => [$slug], '--photo' => $stored])->assertSuccessful();
+        $this->assertPhoto($stored);
+        $this->artisan('bags:model', ['--all' => true, '--photo' => $stored])->assertExitCode(2);
+    }
+
+    public function testBlenderHoldsTheSharedLockEvenWithAReviewOutput(): void
+    {
+        file_put_contents($this->blender, '#!' . PHP_BINARY . "\n" . <<<'PHP'
+            <?php
+            $lock = fopen(__DIR__ . '/models/.build.lock', 'c');
+            if (flock($lock, LOCK_EX | LOCK_NB)) {
+                exit(1);
+            }
+            file_put_contents(end($argv), 'glTF-stub');
+            echo '{"ok":true,"triangles":1234}';
+            PHP);
+        $out = $this->dataDir . '/locked-review.glb';
+        try {
+            $this->artisan('bags:model', ['slugs' => ['woven-test-sling'], '--out' => $out])->assertSuccessful();
+            $lock = fopen($this->dataDir . '/models/.build.lock', 'c');
+            self::assertTrue(flock($lock, LOCK_EX | LOCK_NB));
+            fclose($lock);
+        } finally {
+            @unlink($out);
+        }
+    }
+
+    private function assertPhoto(?string $expected): void
+    {
+        $file = $this->dataDir . '/config.json';
+        $input = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('photo', $input);
+        self::assertSame($expected, $input['photo']);
+        unlink($file);
     }
 
     public function testServiceRejectsUnsafeSlugs(): void

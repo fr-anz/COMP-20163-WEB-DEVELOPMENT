@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Conventions;
 
 use App\Services\BagModelService;
+use Database\Seeders\ProductCatalog;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -16,7 +17,7 @@ use Tests\TestCase;
  */
 final class GeneratedBagModelsTest extends TestCase
 {
-    /** @return array<string, array{array<string, mixed>, list<string>}> config, expected pivots */
+    /** @return array<string, array{array<string, mixed>, list<string>, 2?: string, 3?: bool}> config, expected pivots */
     public static function configs(): array
     {
         $base = [
@@ -25,7 +26,7 @@ final class GeneratedBagModelsTest extends TestCase
             'material' => 'tikog', 'lining' => 'cotton',
         ];
 
-        return [
+        $cases = [
             'tote, double handles, every pocket' => [$base + ['shape' => 'tote', 'handle_style' => 'double_handles',
                 'pockets' => ['interior_zip', 'slip_pocket', 'pen_slip', 'bottle_slip', 'back_slip', 'divider_pocket',
                     'key_leash', 'exterior_zip']], ['HandlePivot_Front', 'HandlePivot_Back']],
@@ -44,6 +45,20 @@ final class GeneratedBagModelsTest extends TestCase
                 'colors' => ['body' => 'red'], 'pockets' => 'all', 'pattern' => ['kind' => 'plaid']],
                 ['HandlePivot_Front', 'HandlePivot_Back']],
         ];
+        foreach (ProductCatalog::products() as $product) {
+            $config = $product['three_config'];
+            $cases[$product['slug']] = [$config, match ($config['shape']) {
+                'tote' => ['HandlePivot_Front', 'HandlePivot_Back'],
+                'sling' => ['HandlePivot_Back'],
+                default => ['FlapPivot'],
+            }, $product['slug'] . '.webp', true];
+        }
+        foreach (['missing.png', 'corrupt.png', 'tiny.png'] as $file) {
+            $cases[$file] = [[], ['HandlePivot_Front', 'HandlePivot_Back'], $file, false];
+        }
+        $cases['opaque studio'] = [[], ['HandlePivot_Front', 'HandlePivot_Back'], 'studio-bag.png', true];
+
+        return $cases;
     }
 
     /**
@@ -51,8 +66,12 @@ final class GeneratedBagModelsTest extends TestCase
      * @param list<string> $pivots
      */
     #[DataProvider('configs')]
-    public function testGeneratedModelMeetsTheViewerContract(array $config, array $pivots): void
-    {
+    public function testGeneratedModelMeetsTheViewerContract(
+        array $config,
+        array $pivots,
+        ?string $fixture = null,
+        bool $textured = false,
+    ): void {
         $models = new BagModelService(
             sys_get_temp_dir() . '/habi-generated-' . getmypid(),
             (string) config('habi.bag_models.blender'),
@@ -63,11 +82,50 @@ final class GeneratedBagModelsTest extends TestCase
         }
         $target = sys_get_temp_dir() . '/habi-generated-' . getmypid() . '/' . uniqid('bag-') . '.glb';
 
+        $photo = match ($fixture) {
+            null => null,
+            'missing.png', 'corrupt.png' => $target . '-' . $fixture,
+            'tiny.png', 'studio-bag.png' => base_path('tests/Fixtures/images/' . $fixture),
+            default => public_path('assets/img/products/' . $fixture),
+        };
+        if ($fixture === 'corrupt.png') {
+            mkdir(dirname($target), 0o775, true);
+            file_put_contents($photo, 'invalid raster data');
+        }
         try {
-            $result = $models->generate('test-bag', $config, $target);
+            $result = $models->generate('test-bag', $config, $target, $photo);
             $json = self::gltf($target);
+            $images = array_column($json['images'], 'name');
+            self::assertContains($textured ? 'photo-weave-albedo' : 'weave-albedo', $images);
+            self::assertContains('weave-normal', $images);
+            self::assertContains('weave-roughness', $images);
+            foreach ($json['images'] as $image) {
+                self::assertSame('image/webp', $image['mimeType']);
+                self::assertContains($image['name'], [
+                    'photo-weave-albedo', 'weave-albedo', 'weave-normal', 'weave-roughness',
+                    'leather-normal', 'lining-albedo', 'cloth-normal', 'pocket-albedo',
+                ]);
+            }
+            if ($fixture === 'studio-bag.png' || ($textured && isset($config['colors']['handle']))) {
+                $materials = array_column($json['materials'], null, 'name');
+                $actual = $materials['Handle leather']['pbrMetallicRoughness']['baseColorFactor'];
+                // Studio handle samples #854724. Catalog bags retain their explicit leather color.
+                $hex = $config['colors']['handle'] ?? '#854724';
+                foreach (str_split(substr($hex, 1), 2) as $index => $channel) {
+                    $v = hexdec($channel) / 255;
+                    $linear = $v <= .04045 ? $v / 12.92 : (($v + .055) / 1.055) ** 2.4;
+                    self::assertEqualsWithDelta($linear, $actual[$index], .004);
+                }
+            }
+            if ($textured) {
+                self::assertStringNotContainsString(file_get_contents($photo), file_get_contents($target));
+            }
         } finally {
             @unlink($target);
+            @unlink(dirname($target) . '/.build.lock');
+            if ($fixture === 'corrupt.png') {
+                @unlink($photo);
+            }
             @rmdir(dirname($target));
         }
 
@@ -85,7 +143,20 @@ final class GeneratedBagModelsTest extends TestCase
         self::assertSame('habi-bag-models/1', $json['scenes'][0]['extras']['generator'] ?? null);
         self::assertEmpty($json['cameras'] ?? [], 'no cameras');
         self::assertArrayNotHasKey('KHR_lights_punctual', $json['extensions'] ?? [], 'no lights');
-        // Handoff budget: 10k–30k triangles and at most ~2.5 MB.
+        if ($textured && ($config['shape'] ?? null) === 'satchel' && ($config['handle_style'] ?? null) === 'top_handle') {
+            $mount = $json['nodes'][array_search('Handle mount', $names, true)];
+            // The fixed top handle must sit behind the open flap's sweep.
+            self::assertLessThan($flap['translation'][2] - .016, $mount['translation'][2]);
+        }
+        $triangles = 0;
+        foreach ($json['meshes'] as $mesh) {
+            foreach ($mesh['primitives'] as $primitive) {
+                self::assertSame(4, $primitive['mode'] ?? 4);
+                $triangles += intdiv($json['accessors'][$primitive['indices']]['count'], 3);
+            }
+        }
+        self::assertSame($triangles, $result['triangles']);
+        // Handoff mesh and download budgets.
         self::assertGreaterThan(5_000, $result['triangles']);
         self::assertLessThan(30_000, $result['triangles']);
         self::assertLessThan(2_500_000, $result['bytes']);

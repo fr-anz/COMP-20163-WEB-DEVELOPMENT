@@ -26,7 +26,7 @@ final class GenerateBagModel
 
     public function handle(PDO $pdo, BagModelService $models): void
     {
-        $statement = $pdo->prepare('SELECT slug, three_config FROM products WHERE id = ?');
+        $statement = $pdo->prepare(BagModelService::PRODUCT_SELECT . ' WHERE p.id = ?');
         $statement->execute([$this->productId]);
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         if (!is_array($row) || preg_match(BagModelService::SLUG, (string) $row['slug']) !== 1) {
@@ -43,7 +43,7 @@ final class GenerateBagModel
             return;
         }
         try {
-            $models->generate($slug, $config);
+            $models->generate($slug, $config, photo: $models->photo($row['image_path']));
         } catch (Throwable $failure) {
             // The storefront keeps the procedural viewer; the admin's save already succeeded.
             Log::warning('Bag model generation failed', ['slug' => $slug, 'error' => $failure->getMessage()]);

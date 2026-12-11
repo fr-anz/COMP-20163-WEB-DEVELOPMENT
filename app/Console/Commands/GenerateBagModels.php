@@ -27,6 +27,7 @@ final class GenerateBagModels extends Command
         {slugs?* : Product slugs to build}
         {--missing : Every product with a 3D view and no model yet}
         {--all : Every product with a 3D view and no hand-made model}
+        {--photo= : Local reference image (one slug only)}
         {--out= : Write the GLB to this path instead (one slug only)}';
 
     protected $description = 'Generate 3D bag models from product three_config with Blender';
@@ -46,16 +47,23 @@ final class GenerateBagModels extends Command
 
             return self::INVALID;
         }
-        $out = $this->option('out');
+        $out = $this->option('out') ?: null;
         if (is_string($out) && $out !== '' && count($slugs) !== 1) {
             $this->error('--out needs exactly one slug.');
 
             return self::INVALID;
         }
 
-        $rows = $pdo->query(
-            "SELECT slug, three_config FROM products WHERE three_config IS NOT NULL AND TRIM(three_config) <> '' ORDER BY id"
-        )->fetchAll(PDO::FETCH_KEY_PAIR);
+        $override = $this->option('photo');
+        if ($override !== null && count($slugs) !== 1) {
+            $this->error('--photo needs exactly one slug.');
+
+            return self::INVALID;
+        }
+
+        $rows = array_column($pdo->query(
+            BagModelService::PRODUCT_SELECT . " WHERE p.three_config IS NOT NULL AND TRIM(p.three_config) <> '' ORDER BY p.id"
+        )->fetchAll(PDO::FETCH_ASSOC), null, 'slug');
         foreach ($slugs as $slug) {
             if (!isset($rows[$slug])) {
                 $this->error("No product with a 3D view has the slug {$slug}.");
@@ -80,13 +88,14 @@ final class GenerateBagModels extends Command
             if ($missing && is_file($models->path($slug))) {
                 continue;
             }
-            $config = json_decode((string) $rows[$slug], true);
+            $config = json_decode((string) $rows[$slug]['three_config'], true);
             if (!is_array($config)) {
                 $this->warn("{$slug}: three_config is not valid JSON, skipped.");
                 continue;
             }
             try {
-                $result = $models->generate($slug, $config, is_string($out) && $out !== '' ? $out : null);
+                $photo = is_string($override) ? $override : $models->photo($rows[$slug]['image_path']);
+                $result = $models->generate($slug, $config, is_string($out) && $out !== '' ? $out : null, $photo);
                 $built++;
                 $this->info(sprintf(
                     '%s: %s triangles, %.2f MB → %s',
